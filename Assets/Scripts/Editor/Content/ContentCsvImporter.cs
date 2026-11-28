@@ -135,7 +135,8 @@ public static class ContentCsvImporter
     [MenuItem(ContentEditorUtility.MenuRoot + "Export CSV/AI Messages", priority = 60)]
     private static void ExportAIMessages() => Export(new AIMessageTable());
 
-    public static void ImportSingle(ContentTable table)
+    /// <summary>Imports one table's CSV. showDialog = false only logs the report (for scripts and automation).</summary>
+    public static ContentImportReport ImportSingle(ContentTable table, bool showDialog = true)
     {
         string path = $"{ContentEditorUtility.SourceRoot}/{table.FileName}";
         var report = new ContentImportReport();
@@ -143,7 +144,8 @@ public static class ContentCsvImporter
             ImportFile(table, path, report);
         else
             report.Error($"{path} not found. Use Tools > Content > Export CSV to create it from the current assets.");
-        Finish("Import " + table.FileName, report);
+        Finish("Import " + table.FileName, report, showDialog);
+        return report;
     }
 
     private static void ImportFile(ContentTable table, string path, ContentImportReport report)
@@ -247,7 +249,7 @@ public static class ContentCsvImporter
                     (notInSheet > 0 ? $", {notInSheet} existing asset(s) not in the sheet left as is." : "."));
     }
 
-    private static void Finish(string title, ContentImportReport report)
+    private static void Finish(string title, ContentImportReport report, bool showDialog = true)
     {
         AssetDatabase.SaveAssets();
         ContentDatabaseBuilder.Rebuild();
@@ -258,7 +260,8 @@ public static class ContentCsvImporter
             Debug.LogError($"[Content] {title} finished with problems.\n{text}");
         else
             Debug.Log($"[Content] {title} finished.\n{text}");
-        EditorUtility.DisplayDialog(title, text, "OK");
+        if (showDialog)
+            EditorUtility.DisplayDialog(title, text, "OK");
     }
 
     public static void Export(ContentTable table)

@@ -8,6 +8,7 @@ internal static class SessionInspectorGUI
     public const int LedgerRowsShown = 20;
 
     private static GUIStyle mono;
+    public static GUIStyle MonoStyle => Mono;
     private static GUIStyle Mono => mono ??= new GUIStyle(EditorStyles.miniLabel)
     {
         font = Font.CreateDynamicFontFromOSFont(new[] { "Consolas", "Courier New" }, 11),
@@ -116,8 +117,36 @@ public class GameSessionInspector : Editor
         foreach (Ship ship in FindObjectsByType<Ship>())
             SessionInspectorGUI.Cargo(ship);
 
+        Markets(session);
+
         SessionInspectorGUI.Ledger(session.Ledger.Latest(SessionInspectorGUI.LedgerRowsShown),
             $"Ledger (last {SessionInspectorGUI.LedgerRowsShown}, newest first)");
+    }
+
+    /// <summary>Every port market row made so far: stock against target, and the port's buy / sell price.</summary>
+    private static void Markets(GameSession session)
+    {
+        MarketService markets = session.Markets;
+        List<PortMarketRow> rows = session.Universe.markets;
+        EditorGUILayout.Space();
+        EditorGUILayout.LabelField($"Port markets ({rows?.Count ?? 0} rows)", EditorStyles.boldLabel);
+        if (markets == null || rows == null || rows.Count == 0)
+        {
+            EditorGUILayout.LabelField("  (none yet: rows appear when an item is priced at a port)", EditorStyles.miniLabel);
+            return;
+        }
+
+        EditorGUILayout.LabelField("  port              item                    stock/target   port buys  port sells", SessionInspectorGUI.MonoStyle);
+        foreach (PortMarketRow row in rows)
+        {
+            CollectibleItem item = null;
+            if (session.Content != null)
+                session.Content.TryGet(row.itemId, out item);
+            int target = markets.TargetStock(markets.FindDemand(row.portId, item));
+            string buy = item != null ? markets.PortBuyPrice(row.portId, item).ToString() : "?";
+            string sell = item != null && markets.SellsItem(row.portId, item) ? markets.PortSellPrice(row.portId, item).ToString() : "-";
+            EditorGUILayout.LabelField($"  {row.portId,-17} {row.itemId,-23} {row.stock,6:0.#}/{target,-6}  {buy,9}  {sell,10}", SessionInspectorGUI.MonoStyle);
+        }
     }
 
     private static void SaveButtons(GameSession session, int slot)

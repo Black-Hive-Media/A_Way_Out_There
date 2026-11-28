@@ -1,11 +1,13 @@
 using System;
 using UnityEngine;
 
-/// <summary>How a crew got an item. More sources (Bought, Salvaged, Gifted...) come with later steps.</summary>
+/// <summary>How a crew got an item. More sources (Salvaged, Gifted...) come with later steps. Only append.</summary>
 public enum AcquisitionSource
 {
     Debris,
     Mined,
+    /// <summary>Bought at a port market; purchasedPortId and purchasePrice are set.</summary>
+    Bought,
 }
 
 /// <summary>
@@ -31,9 +33,9 @@ public class ItemInstance
     public string acquiredByPlayerId = "";
     /// <summary>Sim time (seconds of play) when the item was acquired.</summary>
     public double acquiredAt;
-    /// <summary>Port the item was bought at; empty until markets (step 6).</summary>
+    /// <summary>Port the item was bought at, or empty. With purchasePrice, enforces the buyback rule.</summary>
     public string purchasedPortId = "";
-    /// <summary>Price paid; 0 until markets (step 6).</summary>
+    /// <summary>Price paid at purchasedPortId; 0 if it wasn't bought.</summary>
     public int purchasePrice;
     /// <summary>Sim time the item perishes, or NoPerish.</summary>
     public double perishAt = NoPerish;

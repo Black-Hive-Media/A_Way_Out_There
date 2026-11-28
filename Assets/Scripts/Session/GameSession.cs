@@ -49,6 +49,8 @@ public class GameSession : MonoBehaviour
     public ItemLedger Ledger => universe.ledger;
     public ContentDatabase Content => content;
     public SaveService Saves { get; private set; }
+    /// <summary>Port markets: prices, buying and selling. State is in Universe.markets.</summary>
+    public MarketService Markets { get; private set; }
     public int AutosaveSlot => autosaveSlot;
 
     /// <summary>True when autosave is off because the slot couldn't be loaded (so it isn't overwritten).</summary>
@@ -81,6 +83,7 @@ public class GameSession : MonoBehaviour
         current = this;
         quitting = false;
         Saves = new SaveService(this, new PcSaveStorage());
+        Markets = new MarketService(() => universe, content, MarketService.FindSettings(content));
         if (content == null)
             Debug.LogWarning("[GameSession] No Content Database assigned. Items still work, but ids can't be looked up.", this);
     }

@@ -1,0 +1,13 @@
+/// <summary>
+/// Item category ids. Each item subclass reports one; PortDemand rows and industries refer to
+/// them. They become ItemCategory content (with handling Trade / Deliver / Install) later.
+/// </summary>
+public static class ItemCategories
+{
+    public const string Refinable = "cat_refinable";
+    public const string Medical = "cat_medical";
+    public const string FoodDrink = "cat_food_drink";
+    public const string Tech = "cat_tech";
+    public const string ShipPart = "cat_ship_part";
+    public const string LivingCargo = "cat_living_cargo";
+}
