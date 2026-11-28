@@ -43,6 +43,8 @@ public class Ship : MonoBehaviour
     public event Action<ItemInstance> CargoRejected;
     /// <summary>(new cargo_units_max).</summary>
     public event Action<int> CargoCapacityChanged;
+    /// <summary>A cargo item went off and is now its perished item (same instanceId).</summary>
+    public event Action<ItemInstance> CargoPerished;
     /// <summary>The whole state was replaced (load or new game); views should redraw everything.</summary>
     public event Action StateReplaced;
 
@@ -188,6 +190,31 @@ public class Ship : MonoBehaviour
     }
 
     public ItemInstance FindCargo(string instanceId) => State.FindCargo(instanceId);
+
+    /// <summary>
+    /// Turns cargo whose perish time has passed into its perished item (same instance, new item).
+    /// Raises CargoPerished for each. Returns the items that perished.
+    /// </summary>
+    public List<ItemInstance> ExpirePerished(double now, ContentDatabase content)
+    {
+        var perished = new List<ItemInstance>();
+        foreach (ItemInstance item in State.cargo)
+        {
+            if (item == null || !item.HasPerished(now))
+                continue;
+            CollectibleItem definition = item.Resolve(content);
+            if (definition == null || definition.perishedItem == null)
+            {
+                item.perishAt = ItemInstance.NoPerish; // nothing to become: it just stops perishing
+                continue;
+            }
+            item.BecomePerished(definition.perishedItem);
+            perished.Add(item);
+        }
+        foreach (ItemInstance item in perished)
+            CargoPerished?.Invoke(item);
+        return perished;
+    }
 
     // ---------------------------------------------------------------- Upgrades
 

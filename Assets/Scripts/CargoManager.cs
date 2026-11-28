@@ -52,6 +52,7 @@ public class CargoManager : MonoBehaviour
         ship.CargoRemoved += OnCargoRemoved;
         ship.CargoRejected += OnCargoRejected;
         ship.CargoCapacityChanged += OnCargoCapacityChanged;
+        ship.CargoPerished += OnCargoPerished;
         ship.StateReplaced += OnStateReplaced;
 
         OnStateReplaced(); // draw whatever the ship holds now (it may already be loaded)
@@ -65,6 +66,7 @@ public class CargoManager : MonoBehaviour
         ship.CargoRemoved -= OnCargoRemoved;
         ship.CargoRejected -= OnCargoRejected;
         ship.CargoCapacityChanged -= OnCargoCapacityChanged;
+        ship.CargoPerished -= OnCargoPerished;
         ship.StateReplaced -= OnStateReplaced;
     }
 
@@ -109,6 +111,20 @@ public class CargoManager : MonoBehaviour
         UpdateFill();
         HideFullBannerIfRoom();
         AI_Manager.Instance.TriggerMessage("CargoUpgraded");
+    }
+
+    /// <summary>An item went off: swap its icon for the perished item's, in the same slot.</summary>
+    private void OnCargoPerished(ItemInstance item)
+    {
+        if (iconsById.TryGetValue(item.instanceId, out HudIcon hud))
+        {
+            if (hud.icon != null)
+                Destroy(hud.icon);
+            iconsById.Remove(item.instanceId);
+        }
+        SpawnHudIcon(item);
+        UpdateFill();
+        AI_Manager.Instance.TriggerMessage("ItemPerished");
     }
 
     /// <summary>Loaded save or new game: redraw everything without AI lines or animations.</summary>

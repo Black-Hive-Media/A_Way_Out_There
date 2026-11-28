@@ -117,10 +117,70 @@ public class GameSessionInspector : Editor
         foreach (Ship ship in FindObjectsByType<Ship>())
             SessionInspectorGUI.Cargo(ship);
 
+        Economy(session);
         Markets(session);
 
         SessionInspectorGUI.Ledger(session.Ledger.Latest(SessionInspectorGUI.LedgerRowsShown),
             $"Ledger (last {SessionInspectorGUI.LedgerRowsShown}, newest first)");
+    }
+
+    /// <summary>Tick timing, market events (with Start / End) and NPC traders.</summary>
+    private static void Economy(GameSession session)
+    {
+        EconomySimulation economy = session.Economy;
+        if (economy == null)
+            return;
+        EconomyState state = economy.State;
+        double now = session.Clock.Now;
+
+        EditorGUILayout.Space();
+        EditorGUILayout.LabelField($"Economy: tick {state.tickCount}, next in {state.nextTickAt - now:0.0}s   Seed {session.Universe.seed}", EditorStyles.boldLabel);
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            if (GUILayout.Button(new GUIContent("Run 1 Tick", "Runs one economy tick now, outside the schedule.")))
+                economy.RunTick(now);
+            if (GUILayout.Button(new GUIContent("Run 60 Ticks", "Ten sim minutes of economy at once (the sim clock doesn't move).")))
+                for (int i = 0; i < 60; i++)
+                    economy.RunTick(now);
+        }
+
+        EditorGUILayout.LabelField("  Market events", EditorStyles.miniBoldLabel);
+        if (economy.Events.Count == 0)
+            EditorGUILayout.LabelField("    (none in the ContentDatabase)", EditorStyles.miniLabel);
+        foreach (MarketEventDefinition def in economy.Events)
+        {
+            ActiveMarketEvent active = state.activeEvents.Find(a => a.eventId == def.Id);
+            double cooldown = TimedEntry.Get(state.eventCooldowns, def.Id) - now;
+            string status = active != null ? $"ACTIVE, ends in {active.endsAt - now:0}s"
+                : cooldown > 0 ? $"cooling down {cooldown:0}s" : $"{def.chancePerHour:0.##}/hour";
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                EditorGUILayout.LabelField($"    {def.displayName} ({def.Id})", status, SessionInspectorGUI.MonoStyle);
+                if (active == null ? GUILayout.Button("Start", GUILayout.Width(60)) : GUILayout.Button("End", GUILayout.Width(60)))
+                {
+                    if (active == null) economy.StartEvent(def.Id, now);
+                    else economy.EndEvent(def.Id, now);
+                }
+            }
+        }
+
+        EditorGUILayout.LabelField($"  NPC traders ({state.npcs.Count})", EditorStyles.miniBoldLabel);
+        if (state.npcs.Count == 0)
+            EditorGUILayout.LabelField("    (none yet: they appear one per tick)", EditorStyles.miniLabel);
+        foreach (NpcTraderState npc in state.npcs)
+        {
+            string trip = now >= npc.arriveAt ? $"at {npc.destinationPortId}"
+                : $"{npc.originPortId} -> {npc.destinationPortId} ({npc.Progress(now) * 100:0}%, {npc.arriveAt - now:0}s)";
+            var cargo = new Dictionary<string, int>();
+            foreach (ItemInstance item in npc.cargo)
+                if (item != null)
+                    cargo[item.itemId] = cargo.TryGetValue(item.itemId, out int n) ? n + 1 : 1;
+            var parts = new List<string>();
+            foreach (KeyValuePair<string, int> pair in cargo)
+                parts.Add($"{pair.Value}x {pair.Key}");
+            string hold = parts.Count > 0 ? string.Join(", ", parts) : "empty";
+            EditorGUILayout.LabelField($"    {npc.id} {npc.name,-15} {npc.credits,6} CR  {trip}  [{hold}]", SessionInspectorGUI.MonoStyle);
+        }
     }
 
     /// <summary>Every port market row made so far: stock against target, and the port's buy / sell price.</summary>

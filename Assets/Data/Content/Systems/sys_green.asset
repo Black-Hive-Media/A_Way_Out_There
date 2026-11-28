@@ -17,7 +17,7 @@ MonoBehaviour:
   difficultyTier: 2
   primaryIndustry: {fileID: 0}
   secondaryIndustry: {fileID: 0}
-  mapPosition: {x: 0, y: 0}
+  mapPosition: {x: -8, y: 10}
   debrisDensity: 1
   asteroidDensity: 1
   ambienceKey: 

@@ -18,6 +18,14 @@ public class MarketService
 
     public EconomySettings Settings { get; }
 
+    /// <summary>
+    /// Extra price multiplier for an item at a port (active market events). Set by the economy
+    /// simulation; null = none.
+    /// </summary>
+    public Func<string, CollectibleItem, float> PriceModifier { get; set; }
+
+    public ContentDatabase Content => content;
+
     public MarketService(Func<UniverseState> universe, ContentDatabase content, EconomySettings settings)
     {
         this.universe = universe ?? throw new ArgumentNullException(nameof(universe));
@@ -113,6 +121,7 @@ public class MarketService
 
         var row = new PortMarketRow { portId = portId ?? "", itemId = itemId, stock = TargetStock(FindDemand(portId, item)) };
         rows.Add(row);
+        row.mid = RawMidPrice(portId, item);
         row.lastPrice = PortBuyPrice(portId, item);
         return row;
     }
@@ -126,16 +135,60 @@ public class MarketService
         return null;
     }
 
-    public float MidPrice(string portId, CollectibleItem item)
+    /// <summary>The mid price the stock calls for right now (formula only, before the tick's step limit).</summary>
+    public float RawMidPrice(string portId, CollectibleItem item)
     {
         if (item == null)
             return 0;
         PortDemandDefinition demand = FindDemand(portId, item);
         PortMarketRow row = PeekRow(portId, item.Id);
         float stock = row != null ? row.stock : TargetStock(demand);
-        return MarketMath.Mid(item.baseValue, 1f, demand != null ? demand.priceMultiplier : 1f,
+        float portMultiplier = demand != null ? demand.priceMultiplier : 1f;
+        if (PriceModifier != null)
+            portMultiplier *= PriceModifier(portId, item);
+        return MarketMath.Mid(item.baseValue, 1f, portMultiplier,
             stock, TargetStock(demand), Settings.elasticity,
             MarketMath.MinPrice(item, Settings), MarketMath.MaxPrice(item, Settings));
+    }
+
+    /// <summary>The mid price shown now: the row's smoothed price, or the formula if there's no row yet.</summary>
+    public float MidPrice(string portId, CollectibleItem item)
+    {
+        if (item == null)
+            return 0;
+        PortMarketRow row = PeekRow(portId, item.Id);
+        if (row == null || row.mid <= 0)
+            return RawMidPrice(portId, item);
+        return Mathf.Clamp(row.mid, MarketMath.MinPrice(item, Settings), MarketMath.MaxPrice(item, Settings));
+    }
+
+    /// <summary>
+    /// A trade's stock change: the shown price moves at once by exactly the change it causes, so
+    /// every unit is repriced (the tick's step limit only smooths production, NPCs and events).
+    /// </summary>
+    private void ChangeStockByTrade(string portId, CollectibleItem item, float delta)
+    {
+        PortMarketRow row = GetRow(portId, item);
+        float before = RawMidPrice(portId, item);
+        row.stock = Mathf.Clamp(row.stock + delta, 0f, Mathf.Max(row.stock, MaxStock(FindDemand(portId, item))));
+        float after = RawMidPrice(portId, item);
+        if (row.mid <= 0)
+            row.mid = before;
+        row.mid = Mathf.Clamp(row.mid + (after - before), MarketMath.MinPrice(item, Settings), MarketMath.MaxPrice(item, Settings));
+        row.lastPrice = PortBuyPrice(portId, item);
+    }
+
+    /// <summary>The tick's price step: moves the shown price toward the formula by at most max_price_step.</summary>
+    public void StepPrice(PortMarketRow row, CollectibleItem item)
+    {
+        if (row == null || item == null)
+            return;
+        float target = RawMidPrice(row.portId, item);
+        float step = item.maxPriceStep > 0 ? item.maxPriceStep : Mathf.Max(0.01f, item.baseValue * Settings.maxPriceStepRate);
+        if (row.mid <= 0)
+            row.mid = target;
+        row.mid = Mathf.MoveTowards(row.mid, target, step);
+        row.lastPrice = PortBuyPrice(row.portId, item);
     }
 
     /// <summary>What this port pays a player for one unit right now.</summary>
@@ -191,21 +244,19 @@ public class MarketService
     /// The port takes one unit of this instance: pays the quote, adds it to stock (up to max stock;
     /// past that the item still sells at the floor), and writes a Sold ledger row. Returns the price.
     /// </summary>
-    public int RecordSale(string portId, ItemInstance instance, string fromShipId)
+    public int RecordSale(string portId, ItemInstance instance, string fromShipId, string npcId = "")
     {
         CollectibleItem item = instance != null ? instance.Resolve(content) : null;
         if (item == null)
         {
             Debug.LogWarning($"[Market] Sold {instance} for 0: its item isn't in the ContentDatabase.");
-            Ledger(LedgerEvent.Sold, instance, fromShipId, "", portId, 0);
+            Ledger(LedgerEvent.Sold, instance, fromShipId, "", portId, 0, npcId);
             return 0;
         }
 
         int price = QuoteSale(portId, instance);
-        PortMarketRow row = GetRow(portId, item);
-        row.stock = Mathf.Min(row.stock + 1f, MaxStock(FindDemand(portId, item)));
-        row.lastPrice = PortBuyPrice(portId, item);
-        Ledger(LedgerEvent.Sold, instance, fromShipId, "", portId, price);
+        ChangeStockByTrade(portId, item, +1f);
+        Ledger(LedgerEvent.Sold, instance, fromShipId, "", portId, price, npcId);
         return price;
     }
 
@@ -228,25 +279,24 @@ public class MarketService
     /// instance stamped with this port and price (for the buyback rule). Call CanBuy first; the
     /// caller charges the credits and puts the instance aboard.
     /// </summary>
-    public ItemInstance RecordPurchase(string portId, CollectibleItem item, string toShipId, string systemId, double simTime, out int price)
+    public ItemInstance RecordPurchase(string portId, CollectibleItem item, string toShipId, string systemId, double simTime, out int price, string npcId = "")
     {
         price = PortSellPrice(portId, item);
-        PortMarketRow row = GetRow(portId, item);
-        row.stock = Mathf.Max(0f, row.stock - 1f);
-        row.lastPrice = PortBuyPrice(portId, item);
+        ChangeStockByTrade(portId, item, -1f);
 
         ItemInstance bought = ItemInstance.Create(item, AcquisitionSource.Bought, systemId, simTime);
         bought.purchasedPortId = portId;
         bought.purchasePrice = price;
-        Ledger(LedgerEvent.Bought, bought, "", toShipId, portId, price);
+        Ledger(LedgerEvent.Bought, bought, "", toShipId, portId, price, npcId);
         return bought;
     }
 
-    private void Ledger(LedgerEvent eventType, ItemInstance instance, string fromShipId, string toShipId, string portId, int price)
+    private void Ledger(LedgerEvent eventType, ItemInstance instance, string fromShipId, string toShipId, string portId, int price, string npcId = "")
     {
         UniverseState u = universe();
-        u.ledger.Record(eventType, instance != null ? instance.instanceId : "", instance != null ? instance.itemId : "",
+        LedgerRow row = u.ledger.Record(eventType, instance != null ? instance.instanceId : "", instance != null ? instance.itemId : "",
             u.clock.Now, fromShipId, toShipId, portId, price);
+        row.npcId = npcId ?? "";
     }
 
     // ---------------------------------------------------------------- Trades with a ship
@@ -292,9 +342,7 @@ public class MarketService
     /// <summary>Puts the unit back in stock and drops the ledger row (the checks above make this rare).</summary>
     private BuyResult UndoPurchase(string portId, CollectibleItem item, ItemInstance instance, BuyResult reason)
     {
-        PortMarketRow row = GetRow(portId, item);
-        row.stock = Mathf.Min(row.stock + 1f, MaxStock(FindDemand(portId, item)));
-        row.lastPrice = PortBuyPrice(portId, item);
+        ChangeStockByTrade(portId, item, +1f);
         List<LedgerRow> rows = universe().ledger.rows;
         if (rows.Count > 0 && rows[rows.Count - 1].instanceId == instance.instanceId)
             rows.RemoveAt(rows.Count - 1);

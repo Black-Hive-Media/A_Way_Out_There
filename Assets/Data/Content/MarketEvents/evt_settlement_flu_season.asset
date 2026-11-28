@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f2db84dad588d848a70061327e31f27, type: 3}
+  m_Name: evt_settlement_flu_season
+  m_EditorClassIdentifier: Assembly-CSharp::MarketEventDefinition
+  id: evt_settlement_flu_season
+  displayName: Flu Season
+  description: Sniffles all round! The Settlement needs medical supplies.
+  port: {fileID: 11400000, guid: cdf6201b4b6bfee49b1f5d042aa06d30, type: 2}
+  system: {fileID: 0}
+  item: {fileID: 0}
+  categoryId: cat_medical
+  priceMultiplier: 1.6
+  productionMultiplier: 1
+  consumptionMultiplier: 3
+  durationSeconds: 600
+  chancePerHour: 0.5
+  cooldownSeconds: 1800

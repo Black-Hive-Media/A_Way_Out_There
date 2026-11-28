@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f752958b4f4b30247b612f4913da37eb, type: 3}
+  m_Name: npc_hauler
+  m_EditorClassIdentifier: Assembly-CSharp::NpcTraderArchetype
+  id: npc_hauler
+  displayName: Hauler
+  namePool:
+  - Big Bertha
+  - Slow Moe
+  - Rusty Rita
+  - Dusty Dan
+  cargoUnits: 10
+  speed: 4
+  allowedCategories:
+  - cat_refinable
+  - cat_medical
+  homeSystems:
+  - {fileID: 11400000, guid: e5c424d799bc78e4bb33b7a8f531f2eb, type: 2}
+  minProfitMargin: 0
+  maxCredits: 0
+  startingCredits: 600
+  population: 3
+  personalityKey: hauler_gruff
