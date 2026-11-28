@@ -16,7 +16,7 @@ MonoBehaviour:
   system: {fileID: 11400000, guid: e5c424d799bc78e4bb33b7a8f531f2eb, type: 2}
   displayName: Refinery Port
   portType: 2
-  position: {x: 0, y: 0}
+  position: {x: 0, y: -21}
   services: 7
   personalityKey: 
   dockingCapacity: 4

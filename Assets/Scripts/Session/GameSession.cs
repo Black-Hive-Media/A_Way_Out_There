@@ -51,6 +51,8 @@ public class GameSession : MonoBehaviour
     public SaveService Saves { get; private set; }
     /// <summary>Port markets: prices, buying and selling. State is in Universe.markets.</summary>
     public MarketService Markets { get; private set; }
+    /// <summary>The economy tick: production, NPC traders, market events, price drift, perishing.</summary>
+    public EconomySimulation Economy { get; private set; }
     public int AutosaveSlot => autosaveSlot;
 
     /// <summary>True when autosave is off because the slot couldn't be loaded (so it isn't overwritten).</summary>
@@ -84,6 +86,8 @@ public class GameSession : MonoBehaviour
         quitting = false;
         Saves = new SaveService(this, new PcSaveStorage());
         Markets = new MarketService(() => universe, content, MarketService.FindSettings(content));
+        Economy = new EconomySimulation(() => universe, content, Markets);
+        Economy.Ticked += OnEconomyTick;
         if (content == null)
             Debug.LogWarning("[GameSession] No Content Database assigned. Items still work, but ids can't be looked up.", this);
     }
@@ -107,10 +111,26 @@ public class GameSession : MonoBehaviour
         }
     }
 
-    private void Update() => universe.clock.Advance(Time.deltaTime);
+    private void Update()
+    {
+        universe.clock.Advance(Time.deltaTime); // deltaTime is 0 while paused, so the economy pauses too
+        Economy.Advance(universe.clock.Now);
+    }
 
     /// <summary>Replaces the universe (load / new game).</summary>
-    public void SetUniverse(UniverseState state) => universe = state ?? new UniverseState();
+    public void SetUniverse(UniverseState state)
+    {
+        universe = state ?? new UniverseState();
+        Economy?.EnsureSeed();
+    }
+
+    /// <summary>After each economy tick: the crews' perishables go off, with a ledger row each.</summary>
+    private void OnEconomyTick(double now)
+    {
+        foreach (Ship ship in FindObjectsByType<Ship>())
+            foreach (ItemInstance item in ship.ExpirePerished(now, content))
+                Record(LedgerEvent.Perished, item, fromShipId: ship.Id);
+    }
 
     // ---------------------------------------------------------------- Autosave
 

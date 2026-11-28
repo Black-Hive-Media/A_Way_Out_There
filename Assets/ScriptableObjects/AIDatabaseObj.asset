@@ -50,3 +50,5 @@ MonoBehaviour:
       value: {fileID: 11400000, guid: c377df195f1d86c449d0e27dec5b4fd0, type: 2}
     - key: BigProfit
       value: {fileID: 11400000, guid: b5f32a9a27895bc4dae0a00a1a33171b, type: 2}
+    - key: ItemPerished
+      value: {fileID: 11400000, guid: 2444824c0f37f684a9a53ecae46a9279, type: 2}

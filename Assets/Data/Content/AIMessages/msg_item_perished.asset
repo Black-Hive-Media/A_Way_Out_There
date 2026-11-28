@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d3fca1683dc6e1947a5be321cd57338c, type: 3}
+  m_Name: msg_item_perished
+  m_EditorClassIdentifier: Assembly-CSharp::AI_Message
+  id: msg_item_perished
+  messageID: ItemPerished
+  helpfulVariations:
+  - Some of our supplies have gone past their date. They are worth a lot less now.
+  - A cargo item has expired. We can still sell it cheaply.
+  snarkyVariations:
+  - Uh oh, something in the hold has gone off. Smells like a bargain bin!
+  - Those supplies just became vintage. Very, very vintage.
+  snarkThreshold: 0.5

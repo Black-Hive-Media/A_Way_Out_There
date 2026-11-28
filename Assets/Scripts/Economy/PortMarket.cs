@@ -12,8 +12,13 @@ public class PortMarketRow
     public string itemId = "";
     /// <summary>Units in stock. Fractional so production and consumption (step 7) can add part-units.</summary>
     public float stock;
-    /// <summary>The port's buy price after the last change, for the economy tick's step limit (step 7).</summary>
+    /// <summary>The port's buy price after the last change (for display and the inspector).</summary>
     public int lastPrice;
+    /// <summary>
+    /// The mid price shown now. Trades move it at once by the change they cause; the economy tick
+    /// moves it toward the stock-based price by at most max_price_step. 0 = not set (use the formula).
+    /// </summary>
+    public float mid;
 }
 
 /// <summary>One item a port sells, with today's price.</summary>

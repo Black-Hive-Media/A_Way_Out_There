@@ -42,6 +42,12 @@ public class SpacePortUI : MonoBehaviour
     [Tooltip("Optional: text shown on the Buy page when the port has nothing for sale.")]
     [SerializeField] private GameObject emptyMarketMessage;
 
+    [Header("Market events")]
+    [Tooltip("Optional: shows the market events running at this port (hidden when there are none).")]
+    [SerializeField] private TMPro.TextMeshProUGUI marketEventText;
+
+    private EconomySimulation subscribedEconomy;
+
     private enum Page { Sell, Upgrades, Buy }
     private Page page = Page.Sell;
 
@@ -82,6 +88,8 @@ public class SpacePortUI : MonoBehaviour
         RefreshList();
         RefreshMarket();
         ShowSellPage();
+        SubscribeToEconomy();
+        UpdateEventBanner();
         GameSession.Autosave("dock");
 
         if (autoSellOnDock)
@@ -341,6 +349,67 @@ public class SpacePortUI : MonoBehaviour
                 Debug.LogWarning($"[Market] Couldn't buy {item.Id} at {CurrentPortId}: {result}.");
                 break;
         }
+    }
+
+    // ---------------------------------------------------------------- Economy tick
+
+    /// <summary>While docked, NPC trades, production and events move prices: refresh after every tick.</summary>
+    private void SubscribeToEconomy()
+    {
+        EconomySimulation economy = GameSession.Current != null ? GameSession.Current.Economy : null;
+        if (economy == subscribedEconomy)
+            return;
+        UnsubscribeFromEconomy();
+        subscribedEconomy = economy;
+        if (economy == null)
+            return;
+        economy.Ticked += OnEconomyTicked;
+        economy.EventStarted += OnMarketEventChanged;
+        economy.EventEnded += OnMarketEventChanged;
+    }
+
+    private void UnsubscribeFromEconomy()
+    {
+        if (subscribedEconomy == null)
+            return;
+        subscribedEconomy.Ticked -= OnEconomyTicked;
+        subscribedEconomy.EventStarted -= OnMarketEventChanged;
+        subscribedEconomy.EventEnded -= OnMarketEventChanged;
+        subscribedEconomy = null;
+    }
+
+    private void OnDestroy() => UnsubscribeFromEconomy();
+
+    private bool MenuOpen => menuPanel != null && menuPanel.activeInHierarchy;
+
+    private void OnEconomyTicked(double now)
+    {
+        if (!MenuOpen)
+            return;
+        UpdateSellPrices(); // also renames items that just perished
+        UpdateBuyPrices();
+        UpdateEventBanner();
+    }
+
+    private void OnMarketEventChanged(MarketEventDefinition _)
+    {
+        if (MenuOpen)
+            UpdateEventBanner();
+    }
+
+    private void UpdateEventBanner()
+    {
+        if (marketEventText == null)
+            return;
+        EconomySimulation economy = GameSession.Current != null ? GameSession.Current.Economy : null;
+        List<MarketEventDefinition> active = economy != null ? economy.ActiveEventsAt(CurrentPort) : new List<MarketEventDefinition>();
+        marketEventText.gameObject.SetActive(active.Count > 0);
+        if (active.Count == 0)
+            return;
+        var lines = new List<string>();
+        foreach (MarketEventDefinition e in active)
+            lines.Add(string.IsNullOrEmpty(e.description) ? e.displayName : $"<b>{e.displayName}</b>: {e.description}");
+        marketEventText.text = string.Join("\n", lines);
     }
 
     // ---------------------------------------------------------------- Shared

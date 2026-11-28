@@ -38,6 +38,8 @@ public sealed class SaveService
 
             // Bound the ledger: rows for items no ship owns any more become per-item totals.
             var owned = new HashSet<string>(ships.SelectMany(s => s.State.cargo).Where(i => i != null).Select(i => i.instanceId));
+            if (session.Economy != null)
+                owned.UnionWith(session.Economy.NpcOwnedInstanceIds()); // NPC cargo keeps its rows too
             int rolled = session.Ledger.RollUp(owned, session.Universe.itemHistory);
 
             var data = new SaveData

@@ -17,7 +17,7 @@ public enum AcquisitionSource
 [Serializable]
 public class ItemInstance
 {
-    /// <summary>Value of perishAt when the item doesn't perish (perishing is step 7).</summary>
+    /// <summary>Value of perishAt when the item doesn't perish.</summary>
     public const double NoPerish = -1;
 
     public string instanceId;
@@ -54,7 +54,7 @@ public class ItemInstance
             Debug.LogWarning($"{item.name} has no content id; run Tools > Content > Assign Missing IDs.", item);
 
         GameSession session = GameSession.Current;
-        return new ItemInstance
+        var instance = new ItemInstance
         {
             instanceId = Guid.NewGuid().ToString("N"),
             itemId = item.Id,
@@ -63,6 +63,27 @@ public class ItemInstance
             acquiredAt = simTime ?? (session != null ? session.Clock.Now : 0),
             definition = item,
         };
+        if (item.Perishes)
+            instance.perishAt = instance.acquiredAt + item.perishSeconds;
+        return instance;
+    }
+
+    public bool Perishes => perishAt != NoPerish;
+
+    /// <summary>True once the sim clock has passed perishAt.</summary>
+    public bool HasPerished(double now) => Perishes && now >= perishAt;
+
+    /// <summary>
+    /// The item goes off: it becomes the perished item, keeping its instance id, history and
+    /// purchase fields (so the buyback rule still applies to it). It doesn't perish again.
+    /// </summary>
+    public void BecomePerished(CollectibleItem perishedItem)
+    {
+        if (perishedItem == null)
+            throw new ArgumentNullException(nameof(perishedItem));
+        itemId = perishedItem.Id;
+        definition = perishedItem;
+        perishAt = NoPerish;
     }
 
     /// <summary>The content item this instance is, looked up by itemId in the database (cached).</summary>

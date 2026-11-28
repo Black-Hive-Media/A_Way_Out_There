@@ -28,6 +28,14 @@ public abstract class CollectibleItem : ContentDefinition//ShipItem
     [Tooltip("Largest price move per economy tick, in credits (step 7). 0 = Economy Settings' Max Price Step Rate × base value.")]
     [Min(0)] public int maxPriceStep;
 
+    [Header("Perishing")]
+    [Tooltip("Sim seconds after it's acquired that it goes off and becomes Perished Item. 0 = never.")]
+    [Min(0)] public float perishSeconds;
+    [Tooltip("The low-value item it becomes when it perishes (e.g. Expired Medicine). Needed for it to perish.")]
+    public CollectibleItem perishedItem;
+
+    public bool Perishes => perishSeconds > 0 && perishedItem != null;
+
     [Header("Ship Cargo Info")]
     [Range(1,5)]
     public int cargoUnitsRequired;

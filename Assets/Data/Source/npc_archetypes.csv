@@ -1,0 +1,4 @@
+id,name,name_pool,cargo_units,speed,allowed_categories,home_system_ids,min_profit_margin,max_credits,starting_credits,population,personality_key,notes
+npc_hauler,Hauler,Big Bertha|Slow Moe|Rusty Rita|Dusty Dan,10,4,cat_refinable|cat_medical,sys_sol,,,600,3,hauler_gruff,Slow and roomy; moves ore and supplies
+npc_medic_runner,Medic Runner,Doc Dash|Nurse Nova|Patch|Bandit Bandage,6,7,cat_medical,sys_sol,0.2,,400,2,medic_cheerful,Quick; only carries medical supplies
+npc_scrapper,Scrapper,Wrench|Sprocket|Bolt,8,5,cat_ship_part,sys_sol,,,500,1,scrapper_cheeky,Deals in ship parts

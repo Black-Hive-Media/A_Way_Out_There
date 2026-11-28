@@ -19,5 +19,5 @@ MonoBehaviour:
   priceMultiplier: 1.1
   targetStock: 10
   maxStock: 0
-  productionPerHour: 0
+  productionPerHour: 6
   consumptionPerHour: 0

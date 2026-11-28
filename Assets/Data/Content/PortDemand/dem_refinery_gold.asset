@@ -20,4 +20,4 @@ MonoBehaviour:
   targetStock: 30
   maxStock: 0
   productionPerHour: 0
-  consumptionPerHour: 0
+  consumptionPerHour: 20

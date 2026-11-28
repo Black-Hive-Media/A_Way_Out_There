@@ -16,7 +16,7 @@ MonoBehaviour:
   system: {fileID: 11400000, guid: e5c424d799bc78e4bb33b7a8f531f2eb, type: 2}
   displayName: Settlement Port
   portType: 1
-  position: {x: 0, y: 0}
+  position: {x: -65, y: 20}
   services: 5
   personalityKey: 
   dockingCapacity: 4

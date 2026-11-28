@@ -1,0 +1,5 @@
+id,name,description,port_id,system_id,item_id,category_id,price_multiplier,production_multiplier,consumption_multiplier,duration_seconds,chance_per_hour,cooldown_seconds,notes
+evt_settlement_flu_season,Flu Season,Sniffles all round! The Settlement needs medical supplies.,port_settlement,,,cat_medical,1.6,1,3,600,0.5,1800,
+evt_refinery_ore_rush,Ore Rush,The Refinery's furnaces are hungry. Ore pays extra!,port_refinery,,,cat_refinable,1.4,1,2,480,0.5,1800,
+evt_city_gold_glut,Gold Glut,The City's vaults are overflowing with gold.,port_city,,itm_gold,,0.7,3,1,600,0.3,2400,
+evt_sol_starfall_festival,Starfall Festival,Sol's yearly festival! Every port wants medical supplies for the crowds.,,sys_sol,,cat_medical,2,1,2,900,0.2,3600,Sol-wide; food will join when food items exist

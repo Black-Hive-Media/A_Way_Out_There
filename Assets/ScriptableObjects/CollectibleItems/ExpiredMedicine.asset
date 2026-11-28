@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099bc6f437dfb14429a1bd54d2b3866c, type: 3}
+  m_Name: ExpiredMedicine
+  m_EditorClassIdentifier: Assembly-CSharp::SpoiledGoods
+  id: itm_expired_medicine
+  movementStyle: 2
+  driftSpeed: 1
+  rotationSpeed: 20
+  jitterIntensity: 0.5
+  itemName: Expired Medicine
+  description: Medical supplies past their date. Ports still take them, cheaply.
+  visualPrefab: {fileID: 7963463850076906481, guid: 448a1db7f36797d4eacfc6801e5f1891, type: 3}
+  foundInSystem: {fileID: 11400000, guid: 699598187797f1345bc046d51b36447e, type: 2}
+  baseValue: 10
+  targetSpacePort: {fileID: 0}
+  minPrice: 0
+  maxPrice: 0
+  maxPriceStep: 0
+  perishSeconds: 0
+  perishedItem: {fileID: 0}
+  cargoUnitsRequired: 1
+  prefabForHud: {fileID: 9066168658963401772, guid: 4a784662a2599ca458900a4b934b262d, type: 3}

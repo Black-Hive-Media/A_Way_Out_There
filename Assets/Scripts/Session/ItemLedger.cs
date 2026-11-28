@@ -9,6 +9,8 @@ public enum LedgerEvent
     Jettisoned,
     /// <summary>Bought from a port market (price = what was paid).</summary>
     Bought,
+    /// <summary>Went off and became its perished item (itemId is the item it became).</summary>
+    Perished,
 }
 
 /// <summary>One thing that happened to one item instance.</summary>
@@ -22,14 +24,18 @@ public class LedgerRow
     public string fromShipId = "";
     public string toShipId = "";
     public string portId = "";
+    /// <summary>NPC trader involved (instead of a ship), or empty.</summary>
+    public string npcId = "";
     public int price;
     public double simTime;
+
+    public bool IsNpc => !string.IsNullOrEmpty(npcId);
 
     public override string ToString()
     {
         string shortId = string.IsNullOrEmpty(instanceId) ? "?" : instanceId.Substring(0, Math.Min(8, instanceId.Length));
         string where = !string.IsNullOrEmpty(portId) ? $" at {portId}" : "";
-        string who = !string.IsNullOrEmpty(fromShipId) ? fromShipId : "";
+        string who = IsNpc ? npcId : !string.IsNullOrEmpty(fromShipId) ? fromShipId : "";
         if (!string.IsNullOrEmpty(toShipId))
             who += (who.Length > 0 ? " -> " : "-> ") + toShipId;
         string money = price != 0 ? $" for {price} CR" : "";
@@ -109,6 +115,11 @@ public class ItemLedger
                 return true;
             if (ownedInstanceIds != null && ownedInstanceIds.Contains(row.instanceId))
                 return false;
+            if (row.IsNpc)
+            {
+                rolled++; // NPC trades are dropped: the totals are the crews' own history
+                return true;
+            }
 
             string key = row.itemId ?? "";
             if (!byItem.TryGetValue(key, out ItemHistoryTotals t))

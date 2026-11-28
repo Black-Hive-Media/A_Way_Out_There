@@ -36,8 +36,42 @@ public class EconomySettings : ContentDefinition
     [Min(1)] public float maxStockMultiplier = 4f;
 
     [Header("Simulation")]
-    [Tooltip("Sim seconds between economy ticks (step 7).")]
+    [Tooltip("Sim seconds between economy ticks.")]
     [Min(0.1f)] public float tickSeconds = 10f;
+
+    [Tooltip("Most ticks run in one frame when the game falls behind (a hitch). The rest run on later frames.")]
+    [Min(1)] public int maxTicksPerFrame = 5;
+
+    [Tooltip("Distance between two systems = their map distance × this, for NPC travel time.")]
+    [Min(0)] public float systemDistanceScale = 100f;
+
+    [Header("NPC traders")]
+    [Tooltip("Most NPC traders in the whole universe.")]
+    [Min(0)] public int maxNpcsTotal = 24;
+
+    [Tooltip("Most NPC traders in one system, visible or simulated.")]
+    [Min(0)] public int maxNpcsPerSystem = 6;
+
+    [Tooltip("NPC wallet cap; earnings above it are dropped. Archetypes can set their own.")]
+    [Min(0)] public int npcMaxCredits = 5000;
+
+    [Tooltip("Most units of one item an NPC buys or sells in one visit.")]
+    [Min(1)] public int npcMaxUnitsPerTrade = 6;
+
+    [Tooltip("Most of a port's stock of an item an NPC buys in one visit (leaves goods for players).")]
+    [Range(0, 1)] public float npcMaxShareOfStock = 0.25f;
+
+    [Tooltip("Sim seconds before the same NPC trades at the same port again.")]
+    [Min(0)] public float npcPortCooldown = 120f;
+
+    [Tooltip("An NPC won't buy or sell below this profit over cost. Archetypes can set their own.")]
+    [Range(0, 2)] public float npcMinProfitMargin = 0.15f;
+
+    [Tooltip("After carrying an item this long (sim seconds), an NPC sells it at any price instead of hoarding it.")]
+    [Min(0)] public float npcMaxHoldSeconds = 600f;
+
+    [Tooltip("Shortest NPC trip in sim seconds, even between ports that are very close.")]
+    [Min(0)] public float npcMinTravelSeconds = 15f;
 
     /// <summary>Settings with the starting values, for tests and when no asset is found.</summary>
     public static EconomySettings CreateDefaults()

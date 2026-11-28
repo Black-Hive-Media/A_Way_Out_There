@@ -10,4 +10,6 @@ public static class ItemCategories
     public const string Tech = "cat_tech";
     public const string ShipPart = "cat_ship_part";
     public const string LivingCargo = "cat_living_cargo";
+    /// <summary>What perishable goods become (Expired Medicine...). Ports buy it cheaply; none sell it.</summary>
+    public const string Spoiled = "cat_spoiled";
 }
