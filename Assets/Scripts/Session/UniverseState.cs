@@ -12,4 +12,6 @@ public class UniverseState
     public ItemLedger ledger = new ItemLedger();
     /// <summary>Totals for ledger rows of items no longer owned (see ItemLedger.RollUp).</summary>
     public List<ItemHistoryTotals> itemHistory = new List<ItemHistoryTotals>();
+    /// <summary>Live stock and price per port and item (static settings are PortDemand content).</summary>
+    public List<PortMarketRow> markets = new List<PortMarketRow>();
 }

@@ -21,10 +21,20 @@ public abstract class CollectibleItem : ContentDefinition//ShipItem
     public int baseValue;
     public SpacePortDefinition targetSpacePort;
 
+    [Tooltip("Price floor in credits: a port always pays at least this. 0 = Economy Settings' Min Price Rate × base value.")]
+    [Min(0)] public int minPrice;
+    [Tooltip("Price ceiling in credits. 0 = Economy Settings' Max Price Rate × base value.")]
+    [Min(0)] public int maxPrice;
+    [Tooltip("Largest price move per economy tick, in credits (step 7). 0 = Economy Settings' Max Price Step Rate × base value.")]
+    [Min(0)] public int maxPriceStep;
+
     [Header("Ship Cargo Info")]
     [Range(1,5)]
     public int cargoUnitsRequired;
 
     [Header("Hud Info")]
     public GameObject prefabForHud;
+
+    /// <summary>ItemCategories id of this kind of item (each subclass sets its own).</summary>
+    public virtual string CategoryId => "";
 }

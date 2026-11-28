@@ -7,6 +7,8 @@ public enum LedgerEvent
     Mined,
     Sold,
     Jettisoned,
+    /// <summary>Bought from a port market (price = what was paid).</summary>
+    Bought,
 }
 
 /// <summary>One thing that happened to one item instance.</summary>
@@ -45,6 +47,8 @@ public class ItemHistoryTotals
     public int countSold;
     public int totalEarned;
     public int bestPrice;
+    public int countBought;
+    public int totalSpent;
 }
 
 /// <summary>
@@ -121,6 +125,10 @@ public class ItemLedger
                     t.countSold++;
                     t.totalEarned += row.price;
                     t.bestPrice = Math.Max(t.bestPrice, row.price);
+                    break;
+                case LedgerEvent.Bought:
+                    t.countBought++;
+                    t.totalSpent += row.price;
                     break;
             }
             rolled++;

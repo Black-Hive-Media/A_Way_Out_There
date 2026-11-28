@@ -21,19 +21,34 @@ public class SpacePortUI : MonoBehaviour
     [SerializeField] private GameObject[] sellPage = new GameObject[0];
     [Tooltip("Objects shown on the Upgrades page: the upgrade buttons.")]
     [SerializeField] private GameObject[] upgradesPage = new GameObject[0];
+    [Tooltip("Objects shown on the Buy page: the market list.")]
+    [SerializeField] private GameObject[] buyPage = new GameObject[0];
     [Tooltip("Tab button that opens the Sell page (greyed out while that page is showing).")]
     [SerializeField] private Button sellTab;
     [Tooltip("Tab button that opens the Upgrades page (greyed out while that page is showing).")]
     [SerializeField] private Button upgradesTab;
+    [Tooltip("Tab button that opens the Buy page. Hidden at ports without the Buy service.")]
+    [SerializeField] private Button buyTab;
     [Tooltip("Optional: greyed out when there's nothing to sell.")]
     [SerializeField] private Button sellAllButton;
     [Tooltip("Optional: text shown on the Sell page when the hold is empty.")]
     [SerializeField] private GameObject emptyCargoMessage;
 
-    private bool showingUpgrades;
+    [Header("Buy page")]
+    [Tooltip("Parent of the market rows (a scroll view's Content).")]
+    [SerializeField] private Transform buyContentParent;
+    [Tooltip("Row template with \"Name\" and \"Value\" texts. Empty = the sell row template.")]
+    [SerializeField] private GameObject buyItemPrefab;
+    [Tooltip("Optional: text shown on the Buy page when the port has nothing for sale.")]
+    [SerializeField] private GameObject emptyMarketMessage;
 
-    /// <summary>The sell button for each cargo instance, by instanceId.</summary>
+    private enum Page { Sell, Upgrades, Buy }
+    private Page page = Page.Sell;
+
+    /// <summary>The sell row for each cargo instance, by instanceId.</summary>
     private readonly Dictionary<string, GameObject> sellButtons = new Dictionary<string, GameObject>();
+    /// <summary>The market row for each item, by itemId.</summary>
+    private readonly Dictionary<string, GameObject> buyButtons = new Dictionary<string, GameObject>();
 
     /// <summary>The ship at the port (one ship for now; several is step 11).</summary>
     private Ship CurrentShip
@@ -47,37 +62,63 @@ public class SpacePortUI : MonoBehaviour
             return ship;
         }
     }
+
+    private static SpacePortDefinition CurrentPort => SpacePortManager.Instance != null ? SpacePortManager.Instance.Port : null;
+    private static string CurrentPortId => CurrentPort != null ? CurrentPort.Id : "";
+    private static MarketService Markets => GameSession.Current != null ? GameSession.Current.Markets : null;
+
+    private static bool PortOffers(SpacePortDefinition.PortServices service) =>
+        CurrentPort != null && (CurrentPort.services & service) != 0;
+
     public void OpenMenu()
     {
         menuPanel.SetActive(true);
         //Swap Cameras:
         gameCam.SetActive(false);
 
+        if (buyTab != null)
+            buyTab.gameObject.SetActive(PortOffers(SpacePortDefinition.PortServices.Buy));
 
         RefreshList();
+        RefreshMarket();
         ShowSellPage();
         GameSession.Autosave("dock");
+
+        if (autoSellOnDock)
+            StartCoroutine(sellAll());
     }
 
-    /// <summary>Shows the item list and Sell All; hides the upgrade buttons. Hook the Sell tab here.</summary>
-    public void ShowSellPage() => ShowPage(upgrades: false);
+    /// <summary>Shows the item list and Sell All. Hook the Sell tab here.</summary>
+    public void ShowSellPage() => ShowPage(Page.Sell);
 
-    /// <summary>Shows the upgrade buttons; hides the item list. Hook the Upgrades tab here.</summary>
-    public void ShowUpgradesPage() => ShowPage(upgrades: true);
+    /// <summary>Shows the upgrade buttons. Hook the Upgrades tab here.</summary>
+    public void ShowUpgradesPage() => ShowPage(Page.Upgrades);
 
-    private void ShowPage(bool upgrades)
+    /// <summary>Shows what the port sells. Hook the Buy tab here.</summary>
+    public void ShowBuyPage() => ShowPage(Page.Buy);
+
+    private void ShowPage(Page newPage)
     {
-        showingUpgrades = upgrades;
+        if (newPage == Page.Buy && !PortOffers(SpacePortDefinition.PortServices.Buy))
+            newPage = Page.Sell;
+        page = newPage;
+
         foreach (GameObject go in sellPage)
-            if (go != null) go.SetActive(!upgrades);
+            if (go != null) go.SetActive(page == Page.Sell);
+        foreach (GameObject go in buyPage)
+            if (go != null) go.SetActive(page == Page.Buy);
         foreach (GameObject go in upgradesPage)
-            if (go != null) go.SetActive(upgrades); // enabling an UpgradeButton refreshes its price text
-        if (sellTab != null) sellTab.interactable = upgrades;
-        if (upgradesTab != null) upgradesTab.interactable = !upgrades;
+            if (go != null) go.SetActive(page == Page.Upgrades); // enabling an UpgradeButton refreshes its price text
+        if (sellTab != null) sellTab.interactable = page != Page.Sell;
+        if (upgradesTab != null) upgradesTab.interactable = page != Page.Upgrades;
+        if (buyTab != null) buyTab.interactable = page != Page.Buy;
+
+        if (page == Page.Buy)
+            RefreshMarket();
         UpdateSellControls();
     }
 
-    /// <summary>Greys out Sell All and shows the empty message when there's no cargo.</summary>
+    /// <summary>Greys out Sell All and shows the empty messages.</summary>
     private void UpdateSellControls()
     {
         Ship current = CurrentShip;
@@ -85,7 +126,9 @@ public class SpacePortUI : MonoBehaviour
         if (sellAllButton != null)
             sellAllButton.interactable = hasCargo;
         if (emptyCargoMessage != null)
-            emptyCargoMessage.SetActive(!showingUpgrades && !hasCargo);
+            emptyCargoMessage.SetActive(page == Page.Sell && !hasCargo);
+        if (emptyMarketMessage != null)
+            emptyMarketMessage.SetActive(page == Page.Buy && buyButtons.Count == 0);
     }
 
     public void CloseMenu()
@@ -99,12 +142,14 @@ public class SpacePortUI : MonoBehaviour
 
     }
 
-    IEnumerator LeavePort() 
+    IEnumerator LeavePort()
     {
         yield return new WaitForSeconds(5f);
         gameCam.SetActive(true);
         menuPanel.SetActive(false);
     }
+
+    // ---------------------------------------------------------------- Sell page
 
     public void RefreshList()
     {
@@ -119,53 +164,63 @@ public class SpacePortUI : MonoBehaviour
 
         foreach (ItemInstance item in current.State.cargo)
         {
-            CollectibleItem definition = item.Definition;
             GameObject btnObj = Instantiate(soldItemPrefab, contentParent);
             btnObj.name = $"Sell {item.itemId} [{item.ShortId}]";
 
-            // 3. Setup button visuals: the template has a "Name" and a "Value" text
-            string itemName = definition != null ? definition.itemName : item.itemId;
-            string value = definition != null ? $"{definition.baseValue} CR" : "?";
-            SetText(btnObj, "Name", itemName, out bool hasName);
-            SetText(btnObj, "Value", value, out bool hasValue);
-            if (!hasName && !hasValue)
-                btnObj.GetComponentInChildren<TMPro.TextMeshProUGUI>().text = $"{itemName} - {value}";
-
-            // 4. Hook up the click event, keyed by the instance (not its position in the list)
-            Button button = btnObj.GetComponent<Button>();
-            if (button == null)
-            {
-                button = btnObj.AddComponent<Button>();
-                button.targetGraphic = btnObj.GetComponentInChildren<Graphic>();
-            }
+            // 3. Hook up the click event, keyed by the instance (not its position in the list)
+            Button button = EnsureButton(btnObj);
             string instanceId = item.instanceId;
             button.onClick.AddListener(() => SellItem(instanceId));
             sellButtons[instanceId] = btnObj;
         }
 
+        UpdateSellPrices();
         UpdateSellControls();
-
-        if (autoSellOnDock)
-            StartCoroutine(sellAll());
     }
 
-    IEnumerator sellAll() 
+    /// <summary>
+    /// Writes each cargo row's name and what it sells for here right now. Prices move after every
+    /// unit sold, so this runs after each sale. Items bought here show the buyback price.
+    /// </summary>
+    private void UpdateSellPrices()
+    {
+        Ship current = CurrentShip;
+        if (current == null)
+            return;
+        MarketService markets = Markets;
+        string portId = CurrentPortId;
+
+        foreach (ItemInstance item in current.State.cargo)
+        {
+            if (!sellButtons.TryGetValue(item.instanceId, out GameObject row) || row == null)
+                continue;
+            CollectibleItem definition = item.Definition;
+            string itemName = definition != null ? definition.itemName : item.itemId;
+            if (MarketService.IsBuyback(portId, item))
+                itemName += " (bought here)";
+            string value = definition == null ? "?" :
+                markets != null ? $"{markets.QuoteSale(portId, item)} CR" : $"{definition.baseValue} CR";
+            SetRowText(row, itemName, value);
+        }
+    }
+
+    IEnumerator sellAll()
     {
         yield return new WaitForSeconds(2.0f);
         SellAll();
     }
 
-    /// <summary>Sells one cargo instance at its base value (markets are step 6).</summary>
+    /// <summary>Sells one cargo instance at this port's current price.</summary>
     public void SellItem(string instanceId)
     {
         if (Sell(instanceId))
         {
             AI_Manager.Instance.TriggerMessage("ItemSold");
-            RefreshCredits();
+            AfterTrade();
         }
     }
 
-    /// <summary>Sells everything in the docked ship's cargo at base value. Hook a Sell All button here.</summary>
+    /// <summary>Sells everything in the docked ship's cargo, one unit at a time (each unit pays a little less). Hook a Sell All button here.</summary>
     public void SellAll()
     {
         Ship current = CurrentShip;
@@ -180,31 +235,20 @@ public class SpacePortUI : MonoBehaviour
         if (soldCount > 0)
         {
             AI_Manager.Instance.TriggerMessage("ItemSold");
-            RefreshCredits();
+            AfterTrade();
         }
     }
 
-    /// <summary>Removes the instance from the ship, pays for it, writes the ledger row and removes its button.</summary>
+    /// <summary>Sells the instance through the market (pays the ship, moves stock, writes the ledger) and removes its row.</summary>
     private bool Sell(string instanceId)
     {
         Ship current = CurrentShip;
-        if (current == null)
+        MarketService markets = Markets;
+        if (current == null || markets == null)
             return false;
 
-        ItemInstance sold = current.RemoveCargo(instanceId);
-        if (sold == null)
+        if (!markets.Sell(current, instanceId, CurrentPortId, out _))
             return false;
-
-        CollectibleItem definition = sold.Definition;
-        int price = definition != null ? definition.baseValue : 0;
-        if (definition == null)
-            Debug.LogWarning($"Sold {sold} for 0: its item '{sold.itemId}' isn't in the ContentDatabase.");
-        current.AddCredits(price);
-
-        string portId = SpacePortManager.Instance != null ? SpacePortManager.Instance.PortId : "";
-        GameSession session = GameSession.Current;
-        if (session != null)
-            session.Record(LedgerEvent.Sold, sold, fromShipId: current.Id, portId: portId, price: price);
 
         if (sellButtons.TryGetValue(instanceId, out GameObject button))
         {
@@ -212,8 +256,125 @@ public class SpacePortUI : MonoBehaviour
                 Destroy(button);
             sellButtons.Remove(instanceId);
         }
-        UpdateSellControls();
         return true;
+    }
+
+    // ---------------------------------------------------------------- Buy page
+
+    /// <summary>Rebuilds the market list: every item the port sells, with price and stock.</summary>
+    public void RefreshMarket()
+    {
+        if (buyContentParent == null)
+            return;
+        foreach (Transform child in buyContentParent) Destroy(child.gameObject);
+        buyButtons.Clear();
+
+        MarketService markets = Markets;
+        if (markets == null || !PortOffers(SpacePortDefinition.PortServices.Buy))
+        {
+            UpdateSellControls();
+            return;
+        }
+
+        GameObject template = buyItemPrefab != null ? buyItemPrefab : soldItemPrefab;
+        foreach (MarketListing listing in markets.Listings(CurrentPortId))
+        {
+            GameObject row = Instantiate(template, buyContentParent);
+            row.name = $"Buy {listing.item.Id}";
+            Button button = EnsureButton(row);
+            CollectibleItem item = listing.item;
+            button.onClick.AddListener(() => BuyItem(item));
+            buyButtons[item.Id] = row;
+            UpdateBuyRow(row, listing);
+        }
+        UpdateSellControls();
+    }
+
+    private static void UpdateBuyRow(GameObject row, MarketListing listing)
+    {
+        string name = listing.InStock ? $"{listing.item.itemName} ({listing.stock} in stock)" : $"{listing.item.itemName} (sold out)";
+        SetRowText(row, name, $"{listing.price} CR");
+        Button button = row.GetComponent<Button>();
+        if (button != null)
+            button.interactable = listing.InStock;
+    }
+
+    /// <summary>Updates price and stock on the existing market rows (after a trade).</summary>
+    private void UpdateBuyPrices()
+    {
+        MarketService markets = Markets;
+        if (markets == null)
+            return;
+        foreach (MarketListing listing in markets.Listings(CurrentPortId))
+            if (buyButtons.TryGetValue(listing.item.Id, out GameObject row) && row != null)
+                UpdateBuyRow(row, listing);
+    }
+
+    /// <summary>Buys one unit of this item for the docked ship.</summary>
+    public void BuyItem(CollectibleItem item)
+    {
+        Ship current = CurrentShip;
+        MarketService markets = Markets;
+        if (current == null || markets == null || item == null)
+            return;
+
+        GameSession session = GameSession.Current;
+        BuyResult result = markets.Buy(current, CurrentPortId, item, session != null ? session.CurrentSystemId : "", out _);
+        switch (result)
+        {
+            case BuyResult.Bought:
+                AI_Manager.Instance.TriggerMessage("PurchaseSuccess");
+                RefreshList(); // the new item can be sold back from the Sell page
+                AfterTrade();
+                GameSession.Autosave("purchase");
+                break;
+            case BuyResult.NotEnoughCredits:
+                AI_Manager.Instance.TriggerMessage("InsufficientFunds");
+                break;
+            case BuyResult.NoRoom:
+                AI_Manager.Instance.TriggerMessage("CargoBayUpgradeNeeded");
+                break;
+            case BuyResult.OutOfStock:
+                UpdateBuyPrices();
+                break;
+            default:
+                Debug.LogWarning($"[Market] Couldn't buy {item.Id} at {CurrentPortId}: {result}.");
+                break;
+        }
+    }
+
+    // ---------------------------------------------------------------- Shared
+
+    private void AfterTrade()
+    {
+        UpdateSellPrices();
+        UpdateBuyPrices();
+        UpdateSellControls();
+        RefreshCredits();
+    }
+
+    private static Button EnsureButton(GameObject row)
+    {
+        Button button = row.GetComponent<Button>();
+        if (button == null)
+        {
+            button = row.AddComponent<Button>();
+            button.targetGraphic = row.GetComponentInChildren<Graphic>();
+        }
+        return button;
+    }
+
+    /// <summary>The template has a "Name" and a "Value" text; else its first text gets "name - value".</summary>
+    private static void SetRowText(GameObject row, string name, string value)
+    {
+        SetText(row, "Name", name, out bool hasName);
+        SetText(row, "Value", value, out bool hasValue);
+        if (!hasName && !hasValue)
+        {
+            var tmp = row.GetComponentInChildren<TMPro.TextMeshProUGUI>();
+            if (tmp != null)
+                tmp.text = $"{name} - {value}";
+        }
     }
 
     /// <summary>Sets the TextMeshPro on the child called childName (or its children).</summary>

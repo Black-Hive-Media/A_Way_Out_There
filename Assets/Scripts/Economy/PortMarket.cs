@@ -1,0 +1,36 @@
+using System;
+
+/// <summary>
+/// Live market state for one item at one port: a row of the save's PortMarket table. Static
+/// settings stay in PortDemandDefinition. Rows are made the first time an item is priced at a
+/// port, starting at the demand's target stock.
+/// </summary>
+[Serializable]
+public class PortMarketRow
+{
+    public string portId = "";
+    public string itemId = "";
+    /// <summary>Units in stock. Fractional so production and consumption (step 7) can add part-units.</summary>
+    public float stock;
+    /// <summary>The port's buy price after the last change, for the economy tick's step limit (step 7).</summary>
+    public int lastPrice;
+}
+
+/// <summary>One item a port sells, with today's price.</summary>
+public struct MarketListing
+{
+    public CollectibleItem item;
+    public int price;
+    public int stock;
+    public bool InStock => stock >= 1;
+}
+
+public enum BuyResult
+{
+    Bought,
+    NoShip,
+    NotSoldHere,
+    OutOfStock,
+    NoRoom,
+    NotEnoughCredits,
+}
