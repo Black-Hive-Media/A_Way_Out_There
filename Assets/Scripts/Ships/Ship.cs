@@ -13,7 +13,9 @@ public class Ship : MonoBehaviour
     [Header("Identity")]
     [SerializeField] private string shipId = "ship_1";
     [SerializeField] private string shipName = "Ship 1";
-    [Tooltip("ShipHull content id; hull assets come with upgrades (step 8).")]
+    [Tooltip("The ship's hull: base hold and starting parts (laser, tractor, thrusters).")]
+    [SerializeField] private ShipHullDefinition hull;
+    [Tooltip("Old: hull id from before hull assets. Used only when Hull is empty; removed once the step 8 migration is confirmed.")]
     [SerializeField] private string hullId = "";
 
     [Header("Starting values")]
@@ -22,16 +24,18 @@ public class Ship : MonoBehaviour
     [SerializeField, Min(0)] private float startingFuel = 100f;
 
     [Header("Cargo")]
-    [Tooltip("Cargo units before any Cargo upgrade.")]
+    [Tooltip("Cargo units before any Cargo upgrade, when no Hull is set (the hull's base hold wins).")]
     [SerializeField, Min(0)] private int baseCargoUnits = 3;
 
     private ShipState state;
     private LaserController laser;
-    private MiningLaserStats startingLaserStats;
+    private TractorBeam tractor;
+    private PlayerMovement movement;
+    private bool startingPartsInstalled;
 
     /// <summary>Installed upgrade per slot: the content asset and its save record.</summary>
-    private readonly Dictionary<UpgradeSlot, (ShipUpgrade upgrade, InstalledUpgrade record)> installed =
-        new Dictionary<UpgradeSlot, (ShipUpgrade, InstalledUpgrade)>();
+    private readonly Dictionary<UpgradeSlot, (UpgradeDefinition upgrade, InstalledUpgrade record)> installed =
+        new Dictionary<UpgradeSlot, (UpgradeDefinition, InstalledUpgrade)>();
 
     /// <summary>(new balance, change). Change is negative when spending.</summary>
     public event Action<int, int> CreditsChanged;
@@ -47,6 +51,8 @@ public class Ship : MonoBehaviour
     public event Action<ItemInstance> CargoPerished;
     /// <summary>The whole state was replaced (load or new game); views should redraw everything.</summary>
     public event Action StateReplaced;
+    /// <summary>A part was installed (slot); stats are already applied.</summary>
+    public event Action<UpgradeSlot> UpgradeInstalled;
 
     public ShipState State
     {
@@ -63,17 +69,32 @@ public class Ship : MonoBehaviour
     public int CargoUnitsMax => State.cargoUnitsMax;
     public bool IsCargoFull => State.IsCargoFull;
 
+    public ShipHullDefinition Hull => hull;
+    public int BaseCargoUnits => hull != null ? hull.baseCargoUnits : baseCargoUnits;
+
     /// <summary>The installed Cargo upgrade, or null for the base hold.</summary>
-    public ShipUpgrade CargoUpgrade => GetInstalled(UpgradeSlot.Cargo);
+    public UpgradeDefinition CargoUpgrade => GetInstalled(UpgradeSlot.Cargo);
 
     /// <summary>The upgrade installed in a slot, or null.</summary>
-    public ShipUpgrade GetInstalled(UpgradeSlot slot) => installed.TryGetValue(slot, out var entry) ? entry.upgrade : null;
+    public UpgradeDefinition GetInstalled(UpgradeSlot slot)
+    {
+        EnsureStartingParts();
+        return installed.TryGetValue(slot, out var entry) ? entry.upgrade : null;
+    }
+
+    /// <summary>The save record (condition, trade-in basis...) of the part in a slot, or null.</summary>
+    public InstalledUpgrade GetInstalledRecord(UpgradeSlot slot)
+    {
+        EnsureStartingParts();
+        return installed.TryGetValue(slot, out var entry) ? entry.record : null;
+    }
 
     /// <summary>Save records for every installed upgrade (InstalledUpgrade rows).</summary>
     public List<InstalledUpgrade> InstalledUpgrades
     {
         get
         {
+            EnsureStartingParts();
             var list = new List<InstalledUpgrade>();
             foreach (var entry in installed.Values)
                 list.Add(entry.record);
@@ -93,11 +114,39 @@ public class Ship : MonoBehaviour
         }
     }
 
+    public TractorBeam Tractor
+    {
+        get
+        {
+            if (tractor == null)
+                tractor = GetComponentInChildren<TractorBeam>(true);
+            return tractor;
+        }
+    }
+
+    public PlayerMovement Movement
+    {
+        get
+        {
+            if (movement == null)
+                movement = GetComponentInChildren<PlayerMovement>(true);
+            return movement;
+        }
+    }
+
     private void Awake()
     {
         EnsureState();
-        if (Laser != null)
-            startingLaserStats = Laser.currentStats;
+        EnsureStartingParts();
+    }
+
+    /// <summary>A fresh ship gets its hull's parts the first time anything asks about them.</summary>
+    private void EnsureStartingParts()
+    {
+        if (startingPartsInstalled)
+            return;
+        startingPartsInstalled = true;
+        InstallStartingParts(onlyEmptySlots: true);
     }
 
     private void EnsureState()
@@ -110,12 +159,12 @@ public class Ship : MonoBehaviour
     private ShipState NewStartingState() => new ShipState
     {
         id = shipId,
-        hullId = hullId,
+        hullId = hull != null ? hull.Id : hullId,
         name = shipName,
         credits = startingCredits,
         fuel = startingFuel,
         hullCondition = 1f,
-        cargoUnitsMax = baseCargoUnits,
+        cargoUnitsMax = BaseCargoUnits,
     };
 
     // ---------------------------------------------------------------- Credits
@@ -219,77 +268,99 @@ public class Ship : MonoBehaviour
     // ---------------------------------------------------------------- Upgrades
 
     /// <summary>
-    /// Installs an upgrade into its slot, replacing what was there, and applies it (cargo capacity,
-    /// laser stats). announce = false skips the AI line and HUD events (used when loading).
+    /// Installs a part into its slot, replacing what was there, and applies its stats (cargo
+    /// capacity, laser, tractor, thrusters). Returns the record of the part it replaced, or null.
+    /// announce = false skips the AI line and HUD events (loading, new game).
     /// restoreRecord keeps a loaded InstalledUpgrade row instead of making a new one.
-    /// Returns false for upgrade types that can't be installed yet.
     /// </summary>
-    public bool InstallUpgrade(ShipUpgrade upgrade, bool announce = true, InstalledUpgrade restoreRecord = null)
+    public InstalledUpgrade InstallUpgrade(UpgradeDefinition upgrade, PartSource source, int tradeInBasis,
+        bool announce = true, InstalledUpgrade restoreRecord = null)
     {
         if (upgrade == null)
-            return false;
+            return null;
+        startingPartsInstalled = true; // an explicit install wins over the hull's defaults
 
-        UpgradeSlot slot = InstalledUpgrade.SlotFor(upgrade.type);
-        switch (upgrade.type)
-        {
-            case ShipUpgrade.UpgradeType.Cargo:
-                SetCargoCapacity(upgrade, announce);
-                break;
-
-            case ShipUpgrade.UpgradeType.MiningLaser:
-                if (!(upgrade.upgradeData is MiningLaserStats stats) || Laser == null)
-                {
-                    Debug.LogWarning($"{upgrade.name}: no laser stats or no laser on {name}; not installed.", upgrade);
-                    return false;
-                }
-                Laser.UpdateLaserTier(stats, announce);
-                break;
-
-            default: // Retractor and Fuel have nothing to apply yet
-                Debug.LogWarning($"{upgrade.name}: {upgrade.type} upgrades can't be installed yet.", upgrade);
-                return false;
-        }
+        UpgradeSlot slot = upgrade.slot;
+        InstalledUpgrade previous = installed.TryGetValue(slot, out var old) ? old.record : null;
 
         GameSession session = GameSession.Current;
         InstalledUpgrade record = restoreRecord ?? new InstalledUpgrade
         {
             condition = 1f,
-            tradeInBasis = upgrade.cost,
-            source = PartSource.Bought,
+            tradeInBasis = Mathf.Max(0, tradeInBasis),
+            source = source,
             installedAt = session != null ? session.Clock.Now : 0,
         };
         record.shipId = State.id;
         record.slot = slot;
         record.upgradeId = upgrade.Id;
+        record.condition = Mathf.Clamp01(record.condition);
         installed[slot] = (upgrade, record);
-        return true;
-    }
 
-    /// <summary>
-    /// Installs a Cargo upgrade: capacity = base + the upgrade's amount (numericValue).
-    /// It replaces the previous Cargo upgrade; it doesn't stack. Null goes back to the base hold.
-    /// </summary>
-    public void InstallCargoUpgrade(ShipUpgrade upgrade)
-    {
-        if (upgrade != null && upgrade.type != ShipUpgrade.UpgradeType.Cargo)
-        {
-            Debug.LogWarning($"{upgrade.name} is not a Cargo upgrade.", upgrade);
-            return;
-        }
-        if (upgrade == null)
-        {
-            installed.Remove(UpgradeSlot.Cargo);
-            SetCargoCapacity(null, announce: true);
-            return;
-        }
-        InstallUpgrade(upgrade);
-    }
-
-    private void SetCargoCapacity(ShipUpgrade upgrade, bool announce)
-    {
-        State.cargoUnitsMax = baseCargoUnits + (upgrade != null ? Mathf.RoundToInt(upgrade.numericValue) : 0);
+        ApplySlot(slot, announce);
         if (announce)
-            CargoCapacityChanged?.Invoke(state.cargoUnitsMax);
+        {
+            if (slot == UpgradeSlot.MiningLaser && AI_Manager.Instance != null)
+                AI_Manager.Instance.TriggerMessage("LaserUpgraded");
+            UpgradeInstalled?.Invoke(slot);
+        }
+        return previous;
+    }
+
+    /// <summary>Re-applies every slot's stats (after a load, or condition changes in step 9).</summary>
+    public void ApplyAllSlots()
+    {
+        foreach (UpgradeSlot slot in (UpgradeSlot[])Enum.GetValues(typeof(UpgradeSlot)))
+            ApplySlot(slot, announce: false);
+    }
+
+    /// <summary>Pushes the slot's part (or none) to whatever it drives.</summary>
+    private void ApplySlot(UpgradeSlot slot, bool announce)
+    {
+        UpgradeDefinition part = null;
+        float condition = 1f;
+        if (installed.TryGetValue(slot, out var entry))
+        {
+            part = entry.upgrade;
+            condition = entry.record != null ? entry.record.condition : 1f;
+        }
+
+        switch (slot)
+        {
+            case UpgradeSlot.Cargo:
+                int extra = part != null ? Mathf.RoundToInt(part.EffectiveStat(StatKeys.CargoUnits, condition, 0f)) : 0;
+                State.cargoUnitsMax = BaseCargoUnits + Mathf.Max(0, extra);
+                if (announce)
+                    CargoCapacityChanged?.Invoke(state.cargoUnitsMax);
+                break;
+            case UpgradeSlot.MiningLaser:
+                if (Laser != null)
+                    Laser.ApplyPart(part, condition);
+                break;
+            case UpgradeSlot.Tractor:
+                if (Tractor != null)
+                    Tractor.ApplyPart(part, condition);
+                break;
+            case UpgradeSlot.Thrusters:
+                if (Movement != null)
+                    Movement.ApplyPart(part, condition);
+                break;
+            // Hyperdrive, FuelTank and Cosmetic have nothing to drive yet (step 16 and later).
+        }
+    }
+
+    /// <summary>Installs the hull's starting parts (into empty slots only, or into every slot they cover).</summary>
+    private void InstallStartingParts(bool onlyEmptySlots)
+    {
+        startingPartsInstalled = true;
+        if (hull == null || hull.startingParts == null)
+            return;
+        foreach (UpgradeDefinition part in hull.startingParts)
+        {
+            if (part == null || (onlyEmptySlots && installed.ContainsKey(part.slot)))
+                continue;
+            InstallUpgrade(part, PartSource.Starting, part.cost, announce: false);
+        }
     }
 
     // ---------------------------------------------------------------- Save / load
@@ -323,12 +394,12 @@ public class Ship : MonoBehaviour
         state = new ShipState
         {
             id = shipId, // the scene ship keeps its id
-            hullId = saved.hullId ?? hullId,
+            hullId = !string.IsNullOrEmpty(saved.hullId) ? saved.hullId : hull != null ? hull.Id : hullId,
             name = string.IsNullOrEmpty(saved.name) ? shipName : saved.name,
             credits = Mathf.Max(0, saved.credits),
             fuel = saved.fuel,
             hullCondition = Mathf.Clamp01(saved.hullCondition),
-            cargoUnitsMax = baseCargoUnits,
+            cargoUnitsMax = BaseCargoUnits,
             cargo = SaveRestore.ResolveCargo(saved.cargo, content, shipId),
         };
 
@@ -338,11 +409,13 @@ public class Ship : MonoBehaviour
             {
                 if (record == null)
                     continue;
-                ShipUpgrade upgrade = SaveRestore.ResolveUpgrade(record.upgradeId, content, shipId);
+                UpgradeDefinition upgrade = SaveRestore.ResolveUpgrade(record.upgradeId, content, shipId);
                 if (upgrade != null)
-                    InstallUpgrade(upgrade, announce: false, restoreRecord: record);
+                    InstallUpgrade(upgrade, record.source, record.tradeInBasis, announce: false, restoreRecord: record);
             }
         }
+        InstallStartingParts(onlyEmptySlots: true); // saves from before step 8 had no starting parts
+        ApplyAllSlots();
 
         if (save != null)
             PlaceAt(new Vector2(save.position.x, save.position.y), save.rotation);
@@ -355,14 +428,15 @@ public class Ship : MonoBehaviour
     {
         ResetUpgrades();
         state = NewStartingState();
+        InstallStartingParts(onlyEmptySlots: false);
+        ApplyAllSlots();
         StateReplaced?.Invoke();
     }
 
     private void ResetUpgrades()
     {
         installed.Clear();
-        if (Laser != null && startingLaserStats != null)
-            Laser.UpdateLaserTier(startingLaserStats, announce: false);
+        startingPartsInstalled = true; // the caller decides what goes back in
     }
 
     private void PlaceAt(Vector2 position, float rotation)

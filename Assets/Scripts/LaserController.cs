@@ -10,7 +10,32 @@ public interface IMineable
 }
 public class LaserController : MonoBehaviour
 {
+    [Tooltip("Old: the laser's stats asset. Its numbers now come from the installed Mining Laser part; only used if no part is installed. Removed once the step 8 migration is confirmed.")]
     public MiningLaserStats currentStats;
+
+    [Tooltip("Layers the beam can hit (asteroids).")]
+    [SerializeField] private LayerMask targetLayers;
+
+    [Header("Stats with no part installed (the installed Mining Laser part overrides these)")]
+    [SerializeField] private float baseMiningSpeed = 1f;
+    [SerializeField] private float baseBeamWobble = 0.1f;
+    [SerializeField] private float baseBonusYield = 0f;
+    [SerializeField] private MaxAsteriodSizeCapable baseMaxAsteroidSize = MaxAsteriodSizeCapable.TinyAsteroids;
+
+    // Live stats, set by ApplyPart
+    private float miningSpeed;
+    private float beamWobble;
+    private float bonusYield;
+    private MaxAsteriodSizeCapable maxAsteroidSize;
+    private float beamRange;
+    private bool statsReady;
+
+    public float MiningSpeed { get { EnsureStats(); return miningSpeed; } }
+    public float BeamWobble { get { EnsureStats(); return beamWobble; } }
+    public float BonusYield { get { EnsureStats(); return bonusYield; } }
+    public MaxAsteriodSizeCapable MaxAsteroidSize { get { EnsureStats(); return maxAsteroidSize; } }
+    public float BeamRange { get { EnsureStats(); return beamRange; } }
+    private LayerMask Targets => targetLayers.value != 0 || currentStats == null ? targetLayers : currentStats.validTargets;
 
     private bool isFiring = false;
     [Header("Visuals")]
@@ -36,13 +61,37 @@ public class LaserController : MonoBehaviour
         }
 
     }
-    /// <param name="announce">False when restoring a save, so the AI doesn't comment.</param>
-    public void UpdateLaserTier(MiningLaserStats newStats, bool announce = true)
+    private void EnsureStats()
     {
-        this.currentStats = newStats; // Overwrites Tier 1 with Tier 2, etc.
-                                      // Trigger AI snark about the new shiny laser
-        if (announce)
-            AI_Manager.Instance.TriggerMessage("LaserUpgraded");
+        if (!statsReady)
+            ApplyPart(null, 1f);
+    }
+
+    /// <summary>
+    /// Sets the laser's stats from the installed Mining Laser part at its condition (0..1).
+    /// Stats the part doesn't set, or no part at all, use the base values above.
+    /// </summary>
+    public void ApplyPart(UpgradeDefinition part, float condition)
+    {
+        statsReady = true;
+        float range0 = maxBeamDistance;
+        if (part == null)
+        {
+            miningSpeed = baseMiningSpeed;
+            beamWobble = baseBeamWobble;
+            bonusYield = baseBonusYield;
+            maxAsteroidSize = baseMaxAsteroidSize;
+            beamRange = range0;
+            return;
+        }
+        miningSpeed = part.EffectiveStat(StatKeys.MiningSpeed, condition, baseMiningSpeed);
+        beamWobble = part.EffectiveStat(StatKeys.BeamWobble, condition, baseBeamWobble);
+        bonusYield = part.EffectiveStat(StatKeys.BonusYield, condition, baseBonusYield);
+        beamRange = part.EffectiveStat(StatKeys.BeamRange, condition, range0);
+        // Rock size is a hard limit, so wear doesn't lower it.
+        maxAsteroidSize = part.TryGetStat(StatKeys.MaxAsteroidSize, out float size)
+            ? (MaxAsteriodSizeCapable)Mathf.Clamp(Mathf.RoundToInt(size), 0, 3)
+            : baseMaxAsteroidSize;
     }
     void UpdateLaserVisuals()
     {
@@ -50,10 +99,10 @@ public class LaserController : MonoBehaviour
         beamLine.enabled = true;
 
         // 1. Get our "Wobbly" direction from the method we wrote earlier
-        Vector2 direction = ApplyWobble(transform.up, currentStats.beamWobble);
+        Vector2 direction = ApplyWobble(transform.up, BeamWobble);
 
         // 2. Perform a Raycast to see where the beam should stop
-        RaycastHit2D hit = Physics2D.Raycast(transform.position, direction, maxBeamDistance, currentStats.validTargets);
+        RaycastHit2D hit = Physics2D.Raycast(transform.position, direction, BeamRange, Targets);
 
         // 3. Set the start of the line (The ship's gun)
         beamLine.SetPosition(0, transform.position);
@@ -82,7 +131,7 @@ public class LaserController : MonoBehaviour
         else
         {
             // If we hit nothing, draw the beam to its maximum range
-            Vector3 maxPos = (Vector3)((Vector2)transform.position + (direction * maxBeamDistance));
+            Vector3 maxPos = (Vector3)((Vector2)transform.position + (direction * BeamRange));
             beamLine.SetPosition(1, maxPos);
             UpdateBeamSprite(transform.position, maxPos); 
             impactEffect.SetActive(false);
@@ -135,13 +184,13 @@ public class LaserController : MonoBehaviour
         if (mineable != null)
         {
             // 2. Calculate damage based on frame time so mining is "per second"
-            float damageThisFrame = currentStats.miningSpeed * Time.deltaTime;
+            float damageThisFrame = MiningSpeed * Time.deltaTime;
 
             // 3. Pass stats to the object
             bool isDepleted = mineable.OnMined(
                 damageThisFrame,
-                currentStats.bonusYieldChance,
-                currentStats.maxAsteriodSizeCapable
+                BonusYield,
+                MaxAsteroidSize
             );
 
             // 4. AI Feedback: Trigger a snarky comment if we finish mining a big rock

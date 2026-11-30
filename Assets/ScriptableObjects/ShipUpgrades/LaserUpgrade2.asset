@@ -14,7 +14,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: upg_laser_upgrade_2
   upgradeName: Laser 3
+  description: Cuts medium rocks and shakes loose the odd bonus chunk.
+  slot: 1
+  tier: 3
   cost: 125
+  prerequisite: {fileID: 11400000, guid: a5da0a03ba27e33459ab43c813d7669d, type: 2}
+  soldInIndustries: []
+  tradeInRate: 0.6
+  damageResistance: 0
+  performanceFloor: 0.85
+  stats:
+  - key: mining_speed
+    value: 1.5
+  - key: beam_wobble
+    value: 0.08
+  - key: bonus_yield
+    value: 0.1
+  - key: max_asteroid_size
+    value: 2
   type: 1
   upgradeData: {fileID: 11400000, guid: 9afb593dc50309243b5b892a7fee30d5, type: 2}
   numericValue: 0

@@ -37,10 +37,10 @@ public static class SaveRestore
         return kept;
     }
 
-    /// <summary>The ShipUpgrade for an id, or null (with a warning) if it isn't in the database.</summary>
-    public static ShipUpgrade ResolveUpgrade(string upgradeId, ContentDatabase content, string shipId)
+    /// <summary>The UpgradeDefinition for an id, or null (with a warning) if it isn't in the database.</summary>
+    public static UpgradeDefinition ResolveUpgrade(string upgradeId, ContentDatabase content, string shipId)
     {
-        if (content != null && content.TryGet(upgradeId, out ShipUpgrade upgrade))
+        if (content != null && content.TryGet(upgradeId, out UpgradeDefinition upgrade))
             return upgrade;
         Debug.LogWarning($"[Save] {shipId}: unknown upgrade id '{upgradeId}'; skipped.");
         return null;

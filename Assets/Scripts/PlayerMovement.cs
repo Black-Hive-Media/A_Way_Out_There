@@ -16,6 +16,30 @@ public class PlayerMovement : MonoBehaviour
     private float thrustInput;
     private float turnInput;
 
+    // Inspector values: speeds with no Thrusters part installed
+    private float baseThrustSpeed;
+    private float baseTurnSpeed;
+    private bool basesCaptured;
+
+    private void Awake() => CaptureBases();
+
+    private void CaptureBases()
+    {
+        if (basesCaptured)
+            return;
+        basesCaptured = true;
+        baseThrustSpeed = thrustSpeed;
+        baseTurnSpeed = turnSpeed;
+    }
+
+    /// <summary>Sets thrust and turn speed from the installed Thrusters part at its condition (0..1).</summary>
+    public void ApplyPart(UpgradeDefinition part, float condition)
+    {
+        CaptureBases();
+        thrustSpeed = part != null ? part.EffectiveStat(StatKeys.ThrustSpeed, condition, baseThrustSpeed) : baseThrustSpeed;
+        turnSpeed = part != null ? part.EffectiveStat(StatKeys.TurnSpeed, condition, baseTurnSpeed) : baseTurnSpeed;
+    }
+
     [Header("Idle Detection")]
     [SerializeField] private float idleThreshold = 10f; // Seconds
     private float idleTimer = 0f;

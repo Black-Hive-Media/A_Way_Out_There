@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 001a0d011347da9418cb9b81bb43a852, type: 3}
+  m_Name: hull_starter
+  m_EditorClassIdentifier: Assembly-CSharp::ShipHullDefinition
+  id: hull_starter
+  displayName: Starter Hauler
+  crewSeats: 2
+  baseCargoUnits: 3
+  baseFuel: 100
+  baseHullHp: 100
+  startingParts:
+  - {fileID: 11400000, guid: 6212c40f9dea2784d9efd4424e0e296e, type: 2}
+  - {fileID: 11400000, guid: 776ab5b5c9be027439ceb8fb42e10bf6, type: 2}
+  - {fileID: 11400000, guid: d13dc09564991614ea0b08fa38a3b8a2, type: 2}

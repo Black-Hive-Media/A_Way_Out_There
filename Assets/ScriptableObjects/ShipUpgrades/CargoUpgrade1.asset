@@ -14,7 +14,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: upg_cargo_upgrade_1
   upgradeName: Cargo Hold +2
+  description: Room for two more crates.
+  slot: 0
+  tier: 2
   cost: 50
+  prerequisite: {fileID: 0}
+  soldInIndustries: []
+  tradeInRate: 0.6
+  damageResistance: 0
+  performanceFloor: 1
+  stats:
+  - key: cargo_units
+    value: 2
   type: 0
   upgradeData: {fileID: 0}
   numericValue: 2

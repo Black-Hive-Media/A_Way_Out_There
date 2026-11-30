@@ -1,0 +1,2 @@
+id,name,crew_seats,base_cargo_units,base_fuel,base_hull_hp,starting_part_ids,notes
+hull_starter,Starter Hauler,2,3,100,100,upg_laser_t1|upg_tractor_t1|upg_thrusters_t1,The ship every crew starts with

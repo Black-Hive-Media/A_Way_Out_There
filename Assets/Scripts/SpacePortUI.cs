@@ -42,6 +42,14 @@ public class SpacePortUI : MonoBehaviour
     [Tooltip("Optional: text shown on the Buy page when the port has nothing for sale.")]
     [SerializeField] private GameObject emptyMarketMessage;
 
+    [Header("Upgrades page")]
+    [Tooltip("Parent of the upgrade rows (a scroll view's Content). Empty = the old upgrade buttons only.")]
+    [SerializeField] private Transform upgradesContentParent;
+    [Tooltip("Row template with \"Name\" and \"Value\" texts. Empty = the market row template.")]
+    [SerializeField] private GameObject upgradeRowPrefab;
+    [Tooltip("Optional: text shown on the Upgrades page when this port has nothing to offer.")]
+    [SerializeField] private GameObject emptyUpgradesMessage;
+
     [Header("Market events")]
     [Tooltip("Optional: shows the market events running at this port (hidden when there are none).")]
     [SerializeField] private TMPro.TextMeshProUGUI marketEventText;
@@ -55,6 +63,7 @@ public class SpacePortUI : MonoBehaviour
     private readonly Dictionary<string, GameObject> sellButtons = new Dictionary<string, GameObject>();
     /// <summary>The market row for each item, by itemId.</summary>
     private readonly Dictionary<string, GameObject> buyButtons = new Dictionary<string, GameObject>();
+    private int upgradeRowCount;
 
     /// <summary>The ship at the port (one ship for now; several is step 11).</summary>
     private Ship CurrentShip
@@ -84,6 +93,8 @@ public class SpacePortUI : MonoBehaviour
 
         if (buyTab != null)
             buyTab.gameObject.SetActive(PortOffers(SpacePortDefinition.PortServices.Buy));
+        if (upgradesTab != null)
+            upgradesTab.gameObject.SetActive(PortOffers(SpacePortDefinition.PortServices.Upgrade));
 
         RefreshList();
         RefreshMarket();
@@ -109,6 +120,8 @@ public class SpacePortUI : MonoBehaviour
     {
         if (newPage == Page.Buy && !PortOffers(SpacePortDefinition.PortServices.Buy))
             newPage = Page.Sell;
+        if (newPage == Page.Upgrades && !PortOffers(SpacePortDefinition.PortServices.Upgrade))
+            newPage = Page.Sell;
         page = newPage;
 
         foreach (GameObject go in sellPage)
@@ -123,6 +136,8 @@ public class SpacePortUI : MonoBehaviour
 
         if (page == Page.Buy)
             RefreshMarket();
+        if (page == Page.Upgrades)
+            RefreshUpgrades();
         UpdateSellControls();
     }
 
@@ -137,6 +152,8 @@ public class SpacePortUI : MonoBehaviour
             emptyCargoMessage.SetActive(page == Page.Sell && !hasCargo);
         if (emptyMarketMessage != null)
             emptyMarketMessage.SetActive(page == Page.Buy && buyButtons.Count == 0);
+        if (emptyUpgradesMessage != null)
+            emptyUpgradesMessage.SetActive(page == Page.Upgrades && upgradesContentParent != null && upgradeRowCount == 0);
     }
 
     public void CloseMenu()
@@ -348,6 +365,83 @@ public class SpacePortUI : MonoBehaviour
             default:
                 Debug.LogWarning($"[Market] Couldn't buy {item.Id} at {CurrentPortId}: {result}.");
                 break;
+        }
+    }
+
+    // ---------------------------------------------------------------- Upgrades page
+
+    /// <summary>
+    /// Rebuilds the Upgrades list: per slot, the installed part and the higher tiers this port sells,
+    /// with the price after the trade-in refund for the old part.
+    /// </summary>
+    public void RefreshUpgrades()
+    {
+        if (upgradesContentParent == null)
+            return;
+        foreach (Transform child in upgradesContentParent) Destroy(child.gameObject);
+        upgradeRowCount = 0;
+
+        StoreManager store = StoreManager.Instance;
+        GameObject template = upgradeRowPrefab != null ? upgradeRowPrefab : buyItemPrefab != null ? buyItemPrefab : soldItemPrefab;
+        if (store == null || template == null || !PortOffers(SpacePortDefinition.PortServices.Upgrade))
+        {
+            UpdateSellControls();
+            return;
+        }
+
+        foreach (UpgradeOffer offer in store.CurrentOffers())
+        {
+            GameObject row = Instantiate(template, upgradesContentParent);
+            row.name = $"Upgrade {offer.upgrade.Id}";
+            Button button = EnsureButton(row);
+            UpgradeDefinition upgrade = offer.upgrade;
+            button.onClick.AddListener(() => BuyUpgrade(upgrade));
+            button.interactable = offer.state == UpgradeOfferState.Available;
+            SetRowText(row, $"{SlotName(upgrade.slot)}: {upgrade.DisplayName}", UpgradeValueText(offer));
+            upgradeRowCount++;
+        }
+        UpdateSellControls();
+    }
+
+    private static string UpgradeValueText(UpgradeOffer offer)
+    {
+        switch (offer.state)
+        {
+            case UpgradeOfferState.Installed:
+                return "Installed";
+            case UpgradeOfferState.NeedsPrerequisite:
+                UpgradeDefinition needed = offer.upgrade.prerequisite;
+                return needed != null ? $"Needs {needed.DisplayName}" : "Locked";
+            default:
+                if (offer.tradeIn <= 0)
+                    return $"{offer.Cost} CR";
+                return offer.NetPrice >= 0
+                    ? $"{offer.NetPrice} CR ({offer.Cost} - {offer.tradeIn} trade-in)"
+                    : $"+{-offer.NetPrice} CR ({offer.Cost} - {offer.tradeIn} trade-in)";
+        }
+    }
+
+    private static string SlotName(UpgradeSlot slot) => slot switch
+    {
+        UpgradeSlot.Cargo => "Cargo Hold",
+        UpgradeSlot.MiningLaser => "Mining Laser",
+        UpgradeSlot.Tractor => "Tractor Beam",
+        UpgradeSlot.Thrusters => "Thrusters",
+        UpgradeSlot.Hyperdrive => "Hyperdrive",
+        UpgradeSlot.FuelTank => "Fuel Tank",
+        _ => slot.ToString(),
+    };
+
+    /// <summary>Buys and installs an upgrade for the docked ship (the old part is traded in).</summary>
+    public void BuyUpgrade(UpgradeDefinition upgrade)
+    {
+        if (StoreManager.Instance == null || upgrade == null)
+            return;
+        if (StoreManager.Instance.AttemptPurchase(upgrade) == UpgradePurchaseResult.Installed)
+        {
+            RefreshUpgrades();
+            RefreshList(); // capacity may have changed
+            AfterTrade();
         }
     }
 

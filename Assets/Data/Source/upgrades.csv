@@ -1,0 +1,15 @@
+id,name,description,slot,tier,cost,prerequisite_id,sold_in_industries,trade_in_rate,damage_resistance,performance_floor,cargo_units,mining_speed,beam_wobble,bonus_yield,max_asteroid_size,beam_range,tractor_pull_speed,beam_heat_rate,tractor_cool_rate,thrust_speed,turn_speed,notes
+upg_cargo_upgrade_1,Cargo Hold +2,Room for two more crates.,Cargo,2,50,,,0.6,0,1,2,,,,,,,,,,,Tier 1 is the hull's base hold (no part); floor 1 so wear never shrinks the hold
+upg_cargo_upgrade_2,Cargo Hold +5,A roomier hold with sturdier racks.,Cargo,3,150,upg_cargo_upgrade_1,,0.6,0,1,5,,,,,,,,,,,
+upg_cargo_t4,Cargo Hold +8,A deep hold for serious haulers.,Cargo,4,400,upg_cargo_upgrade_2,,0.6,0,1,8,,,,,,,,,,,
+upg_laser_t1,Laser 1,Standard-issue cutter. Handles tiny rocks.,MiningLaser,1,40,,,0.6,0,0.85,,1,0.1,0,0,,,,,,,Starting part; max_asteroid_size 0 Tiny 1 Small 2 Medium 3 Large
+upg_laser_upgrade_1,Laser 2,A faster cutter that can crack small rocks.,MiningLaser,2,50,upg_laser_t1,,0.6,0,0.85,,1.25,0.09,0,1,,,,,,,
+upg_laser_upgrade_2,Laser 3,Cuts medium rocks and shakes loose the odd bonus chunk.,MiningLaser,3,125,upg_laser_upgrade_1,,0.6,0,0.85,,1.5,0.08,0.1,2,,,,,,,bonus_yield 0.1 = 10% more drops
+upg_laser_upgrade_3,Laser 4,Heavy-duty beam for large rocks.,MiningLaser,4,350,upg_laser_upgrade_2,,0.6,0,0.85,,2,0.06,0.2,3,,,,,,,
+upg_laser_upgrade_4,Laser 5,The finest cutter money can buy. Steady as a rock.,MiningLaser,5,500,upg_laser_upgrade_3,,0.6,0,0.85,,2.75,0.04,0.35,3,,,,,,,
+upg_tractor_t1,Tractor Beam 1,Standard-issue tractor beam.,Tractor,1,40,,,0.6,0,0.85,,,,,,,2,25,5,,,Starting part; matches the Inspector values on TractorBeam
+upg_tractor_t2,Tractor Beam 2,Reels in faster and runs cooler.,Tractor,2,120,upg_tractor_t1,,0.6,0,0.85,,,,,,,2.75,20,6,,,
+upg_tractor_t3,Tractor Beam 3,A strong pull that barely gets warm.,Tractor,3,300,upg_tractor_t2,,0.6,0,0.85,,,,,,,3.5,15,7.5,,,
+upg_thrusters_t1,Thrusters 1,Standard-issue thrusters.,Thrusters,1,40,,,0.6,0,0.85,,,,,,,,,,10,5,Starting part; matches the Inspector values on PlayerMovement
+upg_thrusters_t2,Thrusters 2,A bit more push and a quicker turn.,Thrusters,2,100,upg_thrusters_t1,,0.6,0,0.85,,,,,,,,,,12,5.75,
+upg_thrusters_t3,Thrusters 3,Zippy and nimble.,Thrusters,3,275,upg_thrusters_t2,,0.6,0,0.85,,,,,,,,,,14,6.5,

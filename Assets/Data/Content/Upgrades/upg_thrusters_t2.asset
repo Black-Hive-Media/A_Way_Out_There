@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e40f0f6e5885b24fae801d23fc61eb8, type: 3}
+  m_Name: upg_thrusters_t2
+  m_EditorClassIdentifier: Assembly-CSharp::UpgradeDefinition
+  id: upg_thrusters_t2
+  upgradeName: Thrusters 2
+  description: A bit more push and a quicker turn.
+  slot: 3
+  tier: 2
+  cost: 100
+  prerequisite: {fileID: 11400000, guid: d13dc09564991614ea0b08fa38a3b8a2, type: 2}
+  soldInIndustries: []
+  tradeInRate: 0.6
+  damageResistance: 0
+  performanceFloor: 0.85
+  stats:
+  - key: thrust_speed
+    value: 12
+  - key: turn_speed
+    value: 5.75
+  type: 0
+  upgradeData: {fileID: 0}
+  numericValue: 0

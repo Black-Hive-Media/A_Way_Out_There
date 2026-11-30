@@ -52,6 +52,36 @@ public class TractorBeam : MonoBehaviour
     private List<GameObject> itemsInRange = new List<GameObject>();
     private Vector2 localBeamTip;
     private Ship ship;
+
+    // Inspector values: the beam's stats with no Tractor part installed
+    private float basePullSpeed;
+    private float baseHeatPerSecond;
+    private float baseCoolRateNormal;
+    private bool basesCaptured;
+
+    private void CaptureBases()
+    {
+        if (basesCaptured)
+            return;
+        basesCaptured = true;
+        basePullSpeed = pullSpeed;
+        baseHeatPerSecond = heatPerSecond;
+        baseCoolRateNormal = coolRateNormal;
+    }
+
+    /// <summary>
+    /// Sets pull speed, heat and cooling from the installed Tractor part at its condition (0..1).
+    /// Stats the part doesn't set, or no part, use the Inspector values.
+    /// </summary>
+    public void ApplyPart(UpgradeDefinition part, float condition)
+    {
+        CaptureBases();
+        pullSpeed = part != null ? part.EffectiveStat(StatKeys.TractorPullSpeed, condition, basePullSpeed) : basePullSpeed;
+        heatPerSecond = part != null ? part.EffectiveStat(StatKeys.BeamHeatRate, condition, baseHeatPerSecond) : baseHeatPerSecond;
+        coolRateNormal = part != null ? part.EffectiveStat(StatKeys.TractorCoolRate, condition, baseCoolRateNormal) : baseCoolRateNormal;
+    }
+
+    private void Awake() => CaptureBases();
     void Start()
     {
         ship = Ship.Resolve(this, null); // the ship this beam is mounted on

@@ -14,7 +14,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: upg_laser_upgrade_1
   upgradeName: Laser 2
+  description: A faster cutter that can crack small rocks.
+  slot: 1
+  tier: 2
   cost: 50
+  prerequisite: {fileID: 11400000, guid: 6212c40f9dea2784d9efd4424e0e296e, type: 2}
+  soldInIndustries: []
+  tradeInRate: 0.6
+  damageResistance: 0
+  performanceFloor: 0.85
+  stats:
+  - key: mining_speed
+    value: 1.25
+  - key: beam_wobble
+    value: 0.09
+  - key: bonus_yield
+    value: 0
+  - key: max_asteroid_size
+    value: 1
   type: 1
   upgradeData: {fileID: 11400000, guid: 7b094412fe3e3b245bbb593b29c50e50, type: 2}
   numericValue: 1
