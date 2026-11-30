@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using UnityEditor;
+using UnityEngine;
 
 /// <summary>Number and reference helpers shared by the economy CSV tables.</summary>
 internal static class TableCells
@@ -47,7 +48,8 @@ internal static class TableCells
 /// <summary>
 /// npc_archetypes.csv. Columns: id, name, name_pool (|-separated), cargo_units, speed,
 /// allowed_categories (|), home_system_ids (|), min_profit_margin, max_credits, starting_credits,
-/// population, personality_key. Empty number cells keep the asset's value.
+/// population, personality_key, ship_sprite (asset path, e.g. Assets/Art/NPCShips/npc_ship_hauler.png),
+/// ship_scale. Empty number cells keep the asset's value; an empty ship_sprite clears it.
 /// </summary>
 public sealed class NpcArchetypeTable : ContentTable<NpcTraderArchetype>
 {
@@ -57,6 +59,7 @@ public sealed class NpcArchetypeTable : ContentTable<NpcTraderArchetype>
     {
         "id", "name", "name_pool", "cargo_units", "speed", "allowed_categories", "home_system_ids",
         "min_profit_margin", "max_credits", "starting_credits", "population", "personality_key",
+        "ship_sprite", "ship_scale",
     };
 
     [MenuItem(ContentEditorUtility.MenuRoot + "Import CSV/NPC Archetypes", priority = 43)]
@@ -92,6 +95,22 @@ public sealed class NpcArchetypeTable : ContentTable<NpcTraderArchetype>
         a.maxCredits = TableCells.Int(row, "max_credits", a.maxCredits, where, report);
         a.startingCredits = TableCells.Int(row, "starting_credits", a.startingCredits, where, report);
         a.population = TableCells.Int(row, "population", a.population, where, report);
+        a.shipScale = System.Math.Max(0.05f, TableCells.Float(row, "ship_scale", a.shipScale, where, report, FileName));
+
+        if (row.Has("ship_sprite"))
+        {
+            string path = row.Text("ship_sprite").Trim();
+            if (path.Length == 0)
+                a.shipSprite = null;
+            else
+            {
+                Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+                if (sprite != null)
+                    a.shipSprite = sprite;
+                else
+                    report.Error($"{where}: ship_sprite '{path}' isn't a sprite (use the full path from Assets/, imported as Sprite (Single)); kept the old one.", a);
+            }
+        }
     }
 
     protected override string[] ToRow(NpcTraderArchetype a, ContentImportReport report) => new[]
@@ -108,6 +127,8 @@ public sealed class NpcArchetypeTable : ContentTable<NpcTraderArchetype>
         TableCells.Num(a.startingCredits),
         TableCells.Num(a.population),
         a.personalityKey,
+        a.shipSprite != null ? AssetDatabase.GetAssetPath(a.shipSprite) : "",
+        TableCells.Num(a.shipScale),
     };
 }
 

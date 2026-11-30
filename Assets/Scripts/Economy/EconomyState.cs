@@ -21,7 +21,7 @@ public class EconomyState
     public List<TimedEntry> eventCooldowns = new List<TimedEntry>();
 }
 
-/// <summary>One NPC trader. Timer-only for now: no physics or sprite (visible NPC ships are step 7b).</summary>
+/// <summary>One NPC trader. Simulated by timers everywhere; NpcShipManager draws it as a ship while it's in the player's system.</summary>
 [Serializable]
 public class NpcTraderState
 {
@@ -53,7 +53,7 @@ public class NpcTraderState
         }
     }
 
-    /// <summary>0 at departure, 1 on arrival (for showing it between ports later).</summary>
+    /// <summary>0 at departure, 1 on arrival (NpcShipPath places the visible ship from this).</summary>
     public float Progress(double now) =>
         arriveAt <= departedAt ? 1f : (float)Math.Max(0, Math.Min(1, (now - departedAt) / (arriveAt - departedAt)));
 

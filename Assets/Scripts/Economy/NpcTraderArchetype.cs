@@ -37,6 +37,13 @@ public class NpcTraderArchetype : ContentDefinition
     [Tooltip("Key for its comms personality (docking replies, step 12-13).")]
     public string personalityKey;
 
+    [Header("Visible ship")]
+    [Tooltip("Top-down sprite, nose up, shown when one of these flies in a player's system.")]
+    public Sprite shipSprite;
+
+    [Tooltip("Scale of the ship sprite (1 = as imported).")]
+    [Min(0.05f)] public float shipScale = 1f;
+
     public bool Allows(CollectibleItem item)
     {
         if (item == null)

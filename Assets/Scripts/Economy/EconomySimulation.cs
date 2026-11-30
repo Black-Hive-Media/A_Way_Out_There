@@ -64,6 +64,12 @@ public class EconomySimulation
         return list;
     }
 
+    /// <summary>The port with this id, or null.</summary>
+    public SpacePortDefinition FindPort(string portId) => Port(portId);
+
+    /// <summary>The NPC archetype with this id, or null.</summary>
+    public NpcTraderArchetype FindArchetype(string archetypeId) => Archetype(archetypeId);
+
     private SpacePortDefinition Port(string portId)
     {
         foreach (SpacePortDefinition p in Ports)

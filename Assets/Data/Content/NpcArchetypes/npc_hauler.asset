@@ -31,3 +31,5 @@ MonoBehaviour:
   startingCredits: 600
   population: 3
   personalityKey: hauler_gruff
+  shipSprite: {fileID: 21300000, guid: 90e3ca01c4205eb41a01a6d7526804f3, type: 3}
+  shipScale: 1.1
