@@ -1,12 +1,13 @@
+using System.Collections.Generic;
 using UnityEngine;
+
+/// <summary>Buys upgrades for the docked ship (trade-in, install, service log). See UpgradeShop.</summary>
 public class StoreManager : MonoBehaviour
 {
     public static StoreManager Instance;
 
     [Tooltip("Fallback ship when none is docked. Empty = the only ship in the scene.")]
     [SerializeField] private Ship ship;
-
-    //[SerializeField] private FuelSystem playerFuel; // Hypothetical fuel script
 
     private void Awake() => Instance = this;
 
@@ -23,29 +24,55 @@ public class StoreManager : MonoBehaviour
         }
     }
 
-    public void AttemptPurchase(ShipUpgrade upgrade)
+    public static SpacePortDefinition CurrentPort => SpacePortManager.Instance != null ? SpacePortManager.Instance.Port : null;
+
+    /// <summary>Every upgrade in the content database.</summary>
+    public static List<UpgradeDefinition> AllUpgrades()
+    {
+        GameSession session = GameSession.Current;
+        return session != null && session.Content != null ? session.Content.GetAll<UpgradeDefinition>() : new List<UpgradeDefinition>();
+    }
+
+    /// <summary>The Upgrades list for the current ship at the current port.</summary>
+    public List<UpgradeOffer> CurrentOffers()
+    {
+        Ship buyer = CurrentShip;
+        return buyer != null ? UpgradeShop.Offers(AllUpgrades(), CurrentPort, UpgradeShop.LookupFor(buyer)) : new List<UpgradeOffer>();
+    }
+
+    public UpgradePurchaseResult AttemptPurchase(UpgradeDefinition upgrade)
     {
         Ship buyer = CurrentShip;
         if (buyer == null || upgrade == null)
-            return;
+            return UpgradePurchaseResult.Invalid;
 
-        if (buyer.TrySpendCredits(upgrade.cost))
+        GameSession session = GameSession.Current;
+        UpgradePurchaseResult result = UpgradeShop.Purchase(buyer, upgrade, CurrentPort,
+            session != null ? session.Universe.serviceLog : null, session != null ? session.Clock.Now : 0);
+
+        AI_Manager ai = AI_Manager.Instance;
+        switch (result)
         {
-            // Installs into its slot and applies it (capacity, laser stats); keeps an InstalledUpgrade record
-            if (!buyer.InstallUpgrade(upgrade))
-            {
-                buyer.AddCredits(upgrade.cost); // nothing was installed, so give the money back
-                return;
-            }
-            // Cargo and laser upgrades say their own line (CargoUpgraded / LaserUpgraded);
-            // a second message here would replace it before it's shown.
-            if (upgrade.type != ShipUpgrade.UpgradeType.Cargo && upgrade.type != ShipUpgrade.UpgradeType.MiningLaser)
-                AI_Manager.Instance.TriggerMessage("PurchaseSuccess");
-            GameSession.Autosave("purchase");
+            case UpgradePurchaseResult.Installed:
+                // Cargo and laser upgrades say their own line (CargoUpgraded / LaserUpgraded);
+                // a second message here would replace it before it's shown.
+                if (upgrade.slot != UpgradeSlot.Cargo && upgrade.slot != UpgradeSlot.MiningLaser && ai != null)
+                    ai.TriggerMessage("PurchaseSuccess");
+                GameSession.Autosave("upgrade");
+                break;
+            case UpgradePurchaseResult.NotEnoughCredits:
+                if (ai != null)
+                    ai.TriggerMessage("InsufficientFunds");
+                break;
+            case UpgradePurchaseResult.AlreadyInstalled:
+            case UpgradePurchaseResult.AlreadyBetter:
+                if (ai != null)
+                    ai.TriggerMessage("AlreadyOwnAllUpgrades");
+                break;
+            default:
+                Debug.Log($"[Upgrades] Couldn't buy {upgrade.Id}: {result}.");
+                break;
         }
-        else
-        {
-            AI_Manager.Instance.TriggerMessage("InsufficientFunds");
-        }
+        return result;
     }
 }

@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e40f0f6e5885b24fae801d23fc61eb8, type: 3}
+  m_Name: upg_cargo_t4
+  m_EditorClassIdentifier: Assembly-CSharp::UpgradeDefinition
+  id: upg_cargo_t4
+  upgradeName: Cargo Hold +8
+  description: A deep hold for serious haulers.
+  slot: 0
+  tier: 4
+  cost: 400
+  prerequisite: {fileID: 11400000, guid: ce1a04bae57370d459ea3f539c8618f5, type: 2}
+  soldInIndustries: []
+  tradeInRate: 0.6
+  damageResistance: 0
+  performanceFloor: 1
+  stats:
+  - key: cargo_units
+    value: 8
+  type: 0
+  upgradeData: {fileID: 0}
+  numericValue: 0

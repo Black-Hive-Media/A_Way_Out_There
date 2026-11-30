@@ -14,7 +14,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: upg_laser_upgrade_4
   upgradeName: Laser 5
+  description: The finest cutter money can buy. Steady as a rock.
+  slot: 1
+  tier: 5
   cost: 500
+  prerequisite: {fileID: 11400000, guid: f222c339b6b7cd74aa95ff3625a4de9b, type: 2}
+  soldInIndustries: []
+  tradeInRate: 0.6
+  damageResistance: 0
+  performanceFloor: 0.85
+  stats:
+  - key: mining_speed
+    value: 2.75
+  - key: beam_wobble
+    value: 0.04
+  - key: bonus_yield
+    value: 0.35
+  - key: max_asteroid_size
+    value: 3
   type: 1
   upgradeData: {fileID: 11400000, guid: 676a7c5f5bd9d504a81defb7dfca94e2, type: 2}
   numericValue: 0

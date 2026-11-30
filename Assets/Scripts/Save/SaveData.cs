@@ -57,6 +57,8 @@ public enum PartSource
 {
     Bought,
     Salvaged,
+    /// <summary>Came with the hull (trade-in basis = the part's list cost).</summary>
+    Starting,
 }
 
 /// <summary>One installed part (save table InstalledUpgrade). One per slot per ship.</summary>
@@ -74,13 +76,38 @@ public class InstalledUpgrade
     /// <summary>Sim time it was installed.</summary>
     public double installedAt;
 
-    /// <summary>The design-doc slot for one of today's ShipUpgrade types.</summary>
-    public static UpgradeSlot SlotFor(ShipUpgrade.UpgradeType type) => type switch
+    /// <summary>The slot for an old ShipUpgrade type (step 8 migration).</summary>
+    public static UpgradeSlot SlotFor(UpgradeDefinition.UpgradeType type) => type switch
     {
-        ShipUpgrade.UpgradeType.Cargo => UpgradeSlot.Cargo,
-        ShipUpgrade.UpgradeType.MiningLaser => UpgradeSlot.MiningLaser,
-        ShipUpgrade.UpgradeType.Retractor => UpgradeSlot.Tractor,
-        ShipUpgrade.UpgradeType.Fuel => UpgradeSlot.FuelTank,
+        UpgradeDefinition.UpgradeType.Cargo => UpgradeSlot.Cargo,
+        UpgradeDefinition.UpgradeType.MiningLaser => UpgradeSlot.MiningLaser,
+        UpgradeDefinition.UpgradeType.Retractor => UpgradeSlot.Tractor,
+        UpgradeDefinition.UpgradeType.Fuel => UpgradeSlot.FuelTank,
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
     };
+}
+
+public enum ServiceEvent
+{
+    Purchase,
+    TradeIn,
+    Repair,
+}
+
+/// <summary>One upgrade purchase, trade-in or repair (save table ShipServiceLog).</summary>
+[Serializable]
+public class ServiceLogRow
+{
+    public string shipId = "";
+    public ServiceEvent eventType;
+    public string upgradeId = "";
+    /// <summary>Credits paid (Purchase, Repair) or refunded (TradeIn); always 0 or more.</summary>
+    public int credits;
+    public float conditionBefore;
+    public float conditionAfter;
+    public string portId = "";
+    public double simTime;
+
+    public override string ToString() =>
+        $"{simTime,7:0.0}s  {eventType,-8} {upgradeId} {shipId} at {portId} {credits} CR ({conditionBefore:P0} -> {conditionAfter:P0})";
 }

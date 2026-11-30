@@ -1,0 +1,187 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+public enum UpgradeOfferState
+{
+    /// <summary>This exact part is installed.</summary>
+    Installed,
+    /// <summary>Can be bought now (if the crew can afford it).</summary>
+    Available,
+    /// <summary>Its prerequisite (or a higher tier in that slot) isn't installed yet.</summary>
+    NeedsPrerequisite,
+    /// <summary>The installed part in this slot is the same tier or better.</summary>
+    AlreadyBetter,
+    /// <summary>This port doesn't sell it (no Upgrade service, or not this system's industries).</summary>
+    NotSoldHere,
+}
+
+/// <summary>One line of the port's Upgrades list.</summary>
+public struct UpgradeOffer
+{
+    public UpgradeDefinition upgrade;
+    public UpgradeOfferState state;
+    /// <summary>Refund for the part it replaces (0 if the slot is empty).</summary>
+    public int tradeIn;
+    /// <summary>The part it replaces, or null.</summary>
+    public UpgradeDefinition replaces;
+
+    public int Cost => upgrade != null ? upgrade.cost : 0;
+    /// <summary>What the crew pays: cost − trade-in (negative = the crew is paid).</summary>
+    public int NetPrice => Cost - tradeIn;
+}
+
+public enum UpgradePurchaseResult
+{
+    Installed,
+    NotEnoughCredits,
+    NotSoldHere,
+    NeedsPrerequisite,
+    AlreadyBetter,
+    AlreadyInstalled,
+    Invalid,
+}
+
+/// <summary>
+/// Buying upgrades at a port: what's on offer, the trade-in refund for the old part, and the
+/// install. Prerequisites are found by id (a part's prerequisite, or any higher tier in its slot),
+/// never by asset name.
+/// </summary>
+public static class UpgradeShop
+{
+    /// <summary>The installed part and its record for a slot (Ship.GetInstalled / GetInstalledRecord).</summary>
+    public delegate (UpgradeDefinition part, InstalledUpgrade record) InstalledLookup(UpgradeSlot slot);
+
+    public static InstalledLookup LookupFor(Ship ship) => slot => (ship.GetInstalled(slot), ship.GetInstalledRecord(slot));
+
+    /// <summary>True if this port has the Upgrade service and its system's industries sell the part.</summary>
+    public static bool IsSoldAt(UpgradeDefinition upgrade, SpacePortDefinition port) =>
+        upgrade != null && port != null &&
+        (port.services & SpacePortDefinition.PortServices.Upgrade) != 0 &&
+        upgrade.IsSoldIn(port.system);
+
+    /// <summary>True if the prerequisite is null, installed, or beaten by a higher tier in its slot.</summary>
+    public static bool HasPrerequisite(UpgradeDefinition upgrade, InstalledLookup installed)
+    {
+        UpgradeDefinition needed = upgrade != null ? upgrade.prerequisite : null;
+        if (needed == null)
+            return true;
+        UpgradeDefinition have = installed(needed.slot).part;
+        return have != null && (have == needed || (have.slot == needed.slot && have.tier >= needed.tier));
+    }
+
+    /// <summary>The refund for the part in this slot if it's replaced now.</summary>
+    public static int TradeInFor(UpgradeSlot slot, InstalledLookup installed)
+    {
+        var (part, record) = installed(slot);
+        return part != null && record != null ? part.TradeInValue(record.tradeInBasis, record.condition) : 0;
+    }
+
+    public static UpgradeOffer Quote(UpgradeDefinition upgrade, SpacePortDefinition port, InstalledLookup installed)
+    {
+        var offer = new UpgradeOffer { upgrade = upgrade };
+        if (upgrade == null)
+        {
+            offer.state = UpgradeOfferState.NotSoldHere;
+            return offer;
+        }
+
+        var (current, _) = installed(upgrade.slot);
+        offer.replaces = current;
+        offer.tradeIn = TradeInFor(upgrade.slot, installed);
+
+        if (current == upgrade)
+            offer.state = UpgradeOfferState.Installed;
+        else if (current != null && current.tier >= upgrade.tier)
+            offer.state = UpgradeOfferState.AlreadyBetter;
+        else if (!IsSoldAt(upgrade, port))
+            offer.state = UpgradeOfferState.NotSoldHere;
+        else if (!HasPrerequisite(upgrade, installed))
+            offer.state = UpgradeOfferState.NeedsPrerequisite;
+        else
+            offer.state = UpgradeOfferState.Available;
+        return offer;
+    }
+
+    /// <summary>
+    /// The Upgrades list for a port: per slot, the installed part, then every higher tier this port
+    /// sells (available or waiting on a prerequisite). Sorted by slot, then tier.
+    /// </summary>
+    public static List<UpgradeOffer> Offers(IEnumerable<UpgradeDefinition> all, SpacePortDefinition port, InstalledLookup installed)
+    {
+        var offers = new List<UpgradeOffer>();
+        var installedShown = new HashSet<UpgradeSlot>();
+        foreach (UpgradeDefinition upgrade in all)
+        {
+            if (upgrade == null)
+                continue;
+            UpgradeOffer offer = Quote(upgrade, port, installed);
+            switch (offer.state)
+            {
+                case UpgradeOfferState.Installed:
+                    installedShown.Add(upgrade.slot);
+                    offers.Add(offer);
+                    break;
+                case UpgradeOfferState.Available:
+                case UpgradeOfferState.NeedsPrerequisite:
+                    offers.Add(offer);
+                    break;
+            }
+        }
+        offers.Sort((a, b) =>
+        {
+            int bySlot = a.upgrade.slot.CompareTo(b.upgrade.slot);
+            if (bySlot != 0)
+                return bySlot;
+            int byTier = a.upgrade.tier.CompareTo(b.upgrade.tier);
+            return byTier != 0 ? byTier : string.CompareOrdinal(a.upgrade.Id, b.upgrade.Id);
+        });
+        return offers;
+    }
+
+    /// <summary>
+    /// Buys and installs a part: the old part is traded in (refund = basis × rate × condition), the
+    /// crew pays cost − refund, and both are written to the service log.
+    /// </summary>
+    public static UpgradePurchaseResult Purchase(Ship ship, UpgradeDefinition upgrade, SpacePortDefinition port,
+        List<ServiceLogRow> serviceLog, double now)
+    {
+        if (ship == null || upgrade == null)
+            return UpgradePurchaseResult.Invalid;
+
+        UpgradeOffer offer = Quote(upgrade, port, LookupFor(ship));
+        switch (offer.state)
+        {
+            case UpgradeOfferState.Installed: return UpgradePurchaseResult.AlreadyInstalled;
+            case UpgradeOfferState.AlreadyBetter: return UpgradePurchaseResult.AlreadyBetter;
+            case UpgradeOfferState.NotSoldHere: return UpgradePurchaseResult.NotSoldHere;
+            case UpgradeOfferState.NeedsPrerequisite: return UpgradePurchaseResult.NeedsPrerequisite;
+        }
+
+        int net = offer.NetPrice;
+        if (net > 0 && !ship.TrySpendCredits(net))
+            return UpgradePurchaseResult.NotEnoughCredits;
+        if (net < 0)
+            ship.AddCredits(-net);
+
+        string portId = port != null ? port.Id : "";
+        InstalledUpgrade old = ship.InstallUpgrade(upgrade, PartSource.Bought, upgrade.cost);
+        if (serviceLog != null)
+        {
+            if (old != null)
+                serviceLog.Add(new ServiceLogRow
+                {
+                    shipId = ship.Id, eventType = ServiceEvent.TradeIn, upgradeId = old.upgradeId, credits = offer.tradeIn,
+                    conditionBefore = old.condition, conditionAfter = old.condition, portId = portId, simTime = now,
+                });
+            serviceLog.Add(new ServiceLogRow
+            {
+                shipId = ship.Id, eventType = ServiceEvent.Purchase, upgradeId = upgrade.Id, credits = upgrade.cost,
+                conditionBefore = 1f, conditionAfter = 1f, portId = portId, simTime = now,
+            });
+        }
+        Debug.Log($"[Upgrades] {ship.Id} bought {upgrade.Id} at {portId} for {upgrade.cost} CR" +
+                  (old != null ? $", trading in {old.upgradeId} for {offer.tradeIn} CR" : "") + $" (paid {net} CR).");
+        return UpgradePurchaseResult.Installed;
+    }
+}

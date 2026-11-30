@@ -18,4 +18,6 @@ public class UniverseState
     public List<PortMarketRow> markets = new List<PortMarketRow>();
     /// <summary>Economy tick, NPC traders and market events.</summary>
     public EconomyState economy = new EconomyState();
+    /// <summary>Upgrade purchases, trade-ins and repairs by every ship (design table ShipServiceLog).</summary>
+    public List<ServiceLogRow> serviceLog = new List<ServiceLogRow>();
 }

@@ -94,7 +94,7 @@ public static class ContentMigration
 
         // 3. IDs for everything else
         changes += AssignIds<CollectibleItem>("itm_", d => d.name, taken, log);
-        changes += AssignIds<ShipUpgrade>("upg_", d => d.name, taken, log);
+        changes += AssignIds<UpgradeDefinition>("upg_", d => d.name, taken, log);
         changes += AssignIds<MiningLaserStats>("lsr_", d => d.name, taken, log);
         changes += AssignIds<IndustryDefinition>("ind_", d => d.name, taken, log);
         changes += AssignIds<SolarSystemDefinition>("sys_", d => d.name, taken, log);

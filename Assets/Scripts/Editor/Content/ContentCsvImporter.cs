@@ -19,6 +19,8 @@ public abstract class ContentTable
     public abstract Type AssetType { get; }
     /// <summary>Known columns, in export order. "id" must be first.</summary>
     public abstract string[] Columns { get; }
+    /// <summary>Import All runs tables in this order (lower first), then by file name. Raise it for sheets that point at others.</summary>
+    public virtual int ImportOrder => 100;
 
     public abstract ContentDefinition CreateInstance();
     /// <summary>Copy the row onto the asset. Only touch fields whose column is present (row.Has).</summary>
@@ -117,7 +119,9 @@ public static class ContentCsvImporter
         var tables = Tables.ToDictionary(t => t.FileName, StringComparer.OrdinalIgnoreCase);
         var report = new ContentImportReport();
 
-        foreach (string file in Directory.GetFiles(ContentEditorUtility.SourceRoot, "*.csv").OrderBy(f => f, StringComparer.Ordinal))
+        int OrderOf(string file) => tables.TryGetValue(Path.GetFileName(file), out ContentTable t) ? t.ImportOrder : int.MaxValue;
+        foreach (string file in Directory.GetFiles(ContentEditorUtility.SourceRoot, "*.csv")
+                     .OrderBy(OrderOf).ThenBy(f => f, StringComparer.Ordinal))
         {
             string name = Path.GetFileName(file);
             if (tables.TryGetValue(name, out ContentTable table))

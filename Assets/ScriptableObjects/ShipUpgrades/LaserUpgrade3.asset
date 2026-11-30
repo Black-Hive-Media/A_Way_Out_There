@@ -14,7 +14,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   id: upg_laser_upgrade_3
   upgradeName: Laser 4
+  description: Heavy-duty beam for large rocks.
+  slot: 1
+  tier: 4
   cost: 350
+  prerequisite: {fileID: 11400000, guid: 742c0db03e6a2a847b0ca7be2f7644d0, type: 2}
+  soldInIndustries: []
+  tradeInRate: 0.6
+  damageResistance: 0
+  performanceFloor: 0.85
+  stats:
+  - key: mining_speed
+    value: 2
+  - key: beam_wobble
+    value: 0.06
+  - key: bonus_yield
+    value: 0.2
+  - key: max_asteroid_size
+    value: 3
   type: 1
   upgradeData: {fileID: 11400000, guid: 7beb491272f7b54408fd38ac9408829f, type: 2}
   numericValue: 0
