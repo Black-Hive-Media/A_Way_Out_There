@@ -40,7 +40,7 @@ public class MarketService
         {
             if (content.TryGet(EconomySettings.DefaultId, out EconomySettings byId))
                 return byId;
-            List<EconomySettings> any = content.GetAll<EconomySettings>();
+            IReadOnlyList<EconomySettings> any = content.All<EconomySettings>();
             if (any.Count > 0)
                 return any[0];
         }
@@ -81,7 +81,7 @@ public class MarketService
         if (content == null)
             return;
 
-        foreach (PortDemandDefinition demand in content.GetAll<PortDemandDefinition>())
+        foreach (PortDemandDefinition demand in content.All<PortDemandDefinition>())
         {
             if (demand == null || string.IsNullOrEmpty(demand.PortId))
                 continue;
@@ -225,7 +225,7 @@ public class MarketService
             return listings;
         BuildDemandIndex();
 
-        foreach (CollectibleItem item in content.GetAll<CollectibleItem>())
+        foreach (CollectibleItem item in content.All<CollectibleItem>())
         {
             if (item == null || string.IsNullOrEmpty(item.Id) || FindDemand(portId, item) == null)
                 continue;

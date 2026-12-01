@@ -5,6 +5,8 @@ using UnityEngine;
 public class AsteroidSpawner : MonoBehaviour
 {
     public GameObject ship;
+    [Tooltip("The pool that makes and recycles asteroids and items.")]
+    [SerializeField, Required] private ItemPoolManager pool;
     public GameObject[] asteroidPrefabs;
     public float spawnRadius = 50f;
     public int maxAsteroids = 10;
@@ -23,6 +25,8 @@ public class AsteroidSpawner : MonoBehaviour
     public int maxSpawnAttempts = 10; // Failsafe to prevent infinite loops
 
     private Vector2 lastSpawnPosition;
+    private void Awake() => Wiring.Check(this);
+
     void Start()
     {
         //StartCoroutine(MaintainPopulation());
@@ -56,7 +60,7 @@ public class AsteroidSpawner : MonoBehaviour
    /* void SpawnAsteroid()
     {
         // 1. Get from your ItemPoolManager (ensure asteroids are in the pool array)
-        GameObject asteroid = ItemPoolManager.Instance.GetAsteroid();
+        GameObject asteroid = pool.GetAsteroid();
 
         // 2. Position it off-screen
         Vector2 randomPos = (Vector2)transform.position + Random.insideUnitCircle.normalized * spawnRadius;
@@ -96,7 +100,7 @@ public class AsteroidSpawner : MonoBehaviour
         {
             //   ShipItem selectedData = itemPool[Random.Range(0, itemPool.Count)];
             //  SpawnItemWorldObject(selectedData, spawnPos);
-            GameObject asteroid = ItemPoolManager.Instance.GetAsteroid();
+            GameObject asteroid = pool.GetAsteroid();
 
             asteroid.transform.position = spawnPos;
 

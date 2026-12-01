@@ -75,16 +75,6 @@ public class InstalledUpgrade
     public PartSource source = PartSource.Bought;
     /// <summary>Sim time it was installed.</summary>
     public double installedAt;
-
-    /// <summary>The slot for an old ShipUpgrade type (step 8 migration).</summary>
-    public static UpgradeSlot SlotFor(UpgradeDefinition.UpgradeType type) => type switch
-    {
-        UpgradeDefinition.UpgradeType.Cargo => UpgradeSlot.Cargo,
-        UpgradeDefinition.UpgradeType.MiningLaser => UpgradeSlot.MiningLaser,
-        UpgradeDefinition.UpgradeType.Retractor => UpgradeSlot.Tractor,
-        UpgradeDefinition.UpgradeType.Fuel => UpgradeSlot.FuelTank,
-        _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
-    };
 }
 
 public enum ServiceEvent

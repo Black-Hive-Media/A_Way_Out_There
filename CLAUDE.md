@@ -31,6 +31,18 @@ section is the build plan; do one step at a time.
 - Save data = plain C# classes serialized to JSON through `ISaveStorage`.
   No SQLite, no PlayerPrefs for game state, no ScriptableObjects for runtime state.
 - Editor-only code goes in an `Editor` folder or behind `#if UNITY_EDITOR`.
+- Wire objects in the Inspector (`Docs/adr/0001-inspector-wiring-no-scene-lookups.md`).
+  Game code (anything outside an `Editor` folder) never uses scene searches
+  (`FindAnyObjectByType`, `FindObjectsByType`, `GameObject.Find`, `FindWithTag`,
+  `transform.Find("name")`), static `Instance` singletons, `GameSession.Current`,
+  `GetComponentInChildren`/`GetComponentInParent` to connect objects, or tag checks.
+  Mark fields that must be filled with `[Required]` and call `Wiring.Check(this)` in
+  `Awake`. Objects created at runtime get their references from whatever creates them
+  (an `Init(...)` call). `GetComponent` on the same GameObject is fine.
+  `CodeRulesTests` and `SceneWiringTests` enforce this; a line that truly can't follow it
+  needs a `// rule-exception: <reason>` comment.
+- Use the words in `GLOSSARY.md` (Part, Condition, Wear, Crew...) in code, data and
+  in-game text.
 - Keep the game family-friendly: nothing is ever destroyed, deliveries never fail,
   dialog stays kind (the "Cheeky" tone is playful, never mean).
 

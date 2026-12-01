@@ -524,6 +524,14 @@ public class EconomySimulation
             }
     }
 
+    /// <summary>Points loaded NPC cargo back at its content items (save data holds only ids).</summary>
+    public void ResolveNpcCargo()
+    {
+        foreach (NpcTraderState npc in State.npcs)
+            foreach (ItemInstance item in npc.cargo)
+                item?.Resolve(content);
+    }
+
     /// <summary>Instance ids of every item NPCs carry (kept in the ledger when it's rolled up).</summary>
     public IEnumerable<string> NpcOwnedInstanceIds()
     {

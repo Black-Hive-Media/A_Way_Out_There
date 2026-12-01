@@ -6,6 +6,8 @@ using UnityEngine.Pool;
 public class CollectibleItemSpawner : MonoBehaviour
 {
     public GameObject ship;
+    [Tooltip("The pool that makes and recycles asteroids and items.")]
+    [SerializeField, Required] private ItemPoolManager pool;
     [Header("Spawn Controls")]
     public float distanceBetweenSpawnChecks = 50f;
     public float minDistanceFromPlayer = 20f;
@@ -22,6 +24,8 @@ public class CollectibleItemSpawner : MonoBehaviour
     public int maxSpawnAttempts = 10; // Failsafe to prevent infinite loops
 
     private Vector2 lastSpawnPosition;
+
+    private void Awake() => Wiring.Check(this);
 
     void Update()
     {
@@ -70,11 +74,11 @@ public class CollectibleItemSpawner : MonoBehaviour
     void SpawnItemWorldObject(CollectibleItem data, Vector2 position)
     {
         // Use Object Pooling here for performance in 2026
-        /* GameObject itemObj = ItemPoolManager.Instance.GetFromPool();
+        /* GameObject itemObj = pool.GetFromPool();
          itemObj.transform.position = position;
          itemObj.GetComponent<ItemWorldDisplay>().Setup(data);*/
         // 1. Get the generic GameObject from the pool
-        GameObject itemObj = ItemPoolManager.Instance.GetItem();
+        GameObject itemObj = pool.GetItem();
         itemObj.transform.position = position;
 
         

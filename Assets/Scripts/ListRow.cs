@@ -1,0 +1,39 @@
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// One row of a port list (sell, market, upgrades): its name text, value text and the graphic its
+/// button highlights. Goes on the root of the row template (SoldItemTemplate), wired in the Inspector.
+/// </summary>
+public class ListRow : MonoBehaviour
+{
+    [SerializeField, Required] private TextMeshProUGUI nameText;
+    [SerializeField, Required] private TextMeshProUGUI valueText;
+    [Tooltip("What the row's button tints when selected or pressed.")]
+    [SerializeField, Required] private Graphic highlight;
+
+    private Button button;
+
+    /// <summary>The row's button (added the first time it's asked for).</summary>
+    public Button Button
+    {
+        get
+        {
+            if (button == null && !TryGetComponent(out button))
+            {
+                button = gameObject.AddComponent<Button>();
+                button.targetGraphic = highlight;
+            }
+            return button;
+        }
+    }
+
+    public void SetText(string name, string value)
+    {
+        if (nameText != null)
+            nameText.text = name;
+        if (valueText != null)
+            valueText.text = value;
+    }
+}

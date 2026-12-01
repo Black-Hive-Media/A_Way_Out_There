@@ -527,23 +527,39 @@ delivery bonus
 +50% of base_reward
 If delivered inside the bonus window
 Code changes, in order
-No code has changed yet. Each step builds on the one before and leaves the game playable.
-1.  Content IDs and importer. Add id to every content asset. Add SolarSystem and SpacePort assets and retire the SolarSystemFound and DestinationPort enums. Generalize AIDataImporter into one importer for all content (it currently writes to Assets/Data/AI, not the existing ScriptableObjects/Ship AI Messages folder).
-2.  ContentDatabase. One runtime lookup from ID to asset for every content type.
-3.  Ship-owned state. Move cargo and credits from the CargoManager and WalletManager singletons onto each ship. Retire the PlayerWallet asset: its value carries over between play sessions in the Editor and resets on every launch in a build. Cargo capacity comes from hull plus Cargo upgrade.
-4.  Item instances. Cargo holds ItemInstance records, created on tractor pickup and mining drops. Key HUD icons by instance: today SellSpecificItem removes the first icon whose name matches, and returns before its ItemSold message plays. Replace DestroyImmediate(..., true) in RemoveAllItems with Destroy, since the true flag can delete assets.
-5.  Save system. ISaveStorage with the PC implementation, Universe serialization, schema_version.
-6.  Markets. PortMarket, the price formula, buying and selling in SpacePortUI, and the buyback rule.
-7.  Economy tick and NPC traders. Timer-only NPCs first, then visible NPC ships in a player's system. Market events (such as a festival doubling food demand in one system) ship in this step.
-8.  Upgrades. UpgradeDefinition and UpgradeStat replace ShipUpgrade and MiningLaserStats. StoreManager installs and trades in. UpgradeButton finds the next tier by ID, not by comparing asset name strings.
-9.  Damage and repairs. Hooks in collisions, LaserController and TractorBeam overheat; performance scaling; port repair service.
-10.  Deliveries. Contracts for LivingCargo and passenger chatter.
-11.  Split-screen and crew seats. PlayerInputManager joining, one Cinemachine camera per ship, Pilot and Co-pilot seats. SpacePortManager handles one playerObj and one camera today, plus a skip-first-trigger workaround (didIAwake); it needs to handle several ships.
-12.  Ship-to-ship docking. DockingSession, offers, gifts, quick chat; then NPC docking.
-13.  Dialog. Speakers, channels, tokens, exchanges.
-14.  Console saves. Switch and Xbox ISaveStorage implementations, which need their dev kits and SDKs.
-15.  Community goals. GoalTemplate import and validation, the local GoalService in the save, the scheduler, the goal board at ports and the HUD progress ticker. Needs markets (step 6), deliveries (step 10) and the save system (step 5). An online GoalService on PlayFab comes later, only if the game goes online.
-16.  Navigation and minimap. SpaceZone and JumpRing content, the MinimapMarker and MinimapService, the per-view minimap with Local and System zoom, off-screen arrows, then Jump Ring travel with hyperdrive range and fuel cost. The minimap can start right after step 3 using today's single system; Jump Ring travel needs upgrades (step 8) and split-screen (step 11).
+Each step builds on the one before and leaves the game playable. Status is noted at the start of each step; finished steps name the pull request that merged them.
+1.  Done (PR #1). Content IDs and importer. Add id to every content asset. Add SolarSystem and SpacePort assets and retire the SolarSystemFound and DestinationPort enums. Generalize AIDataImporter into one importer for all content (it currently writes to Assets/Data/AI, not the existing ScriptableObjects/Ship AI Messages folder).
+2.  Done (PR #1). ContentDatabase. One runtime lookup from ID to asset for every content type.
+3.  Done (PRs #3 and #4). Ship-owned state. Move cargo and credits from the CargoManager and WalletManager singletons onto each ship. Retire the PlayerWallet asset: its value carries over between play sessions in the Editor and resets on every launch in a build. Cargo capacity comes from hull plus Cargo upgrade.
+4.  Done (PR #5). Item instances. Cargo holds ItemInstance records, created on tractor pickup and mining drops. Key HUD icons by instance: today SellSpecificItem removes the first icon whose name matches, and returns before its ItemSold message plays. Replace DestroyImmediate(..., true) in RemoveAllItems with Destroy, since the true flag can delete assets.
+5.  Done (PR #6). Save system. ISaveStorage with the PC implementation, Universe serialization, schema_version.
+6.  Done (PR #7). Markets. PortMarket, the price formula, buying and selling in SpacePortUI, and the buyback rule.
+7.  Done (PRs #8 and #9, as 7a and 7b). Economy tick and NPC traders. Timer-only NPCs first, then visible NPC ships in a player's system. Market events (such as a festival doubling food demand in one system) ship in this step.
+8.  Done (PR #10). Upgrades. UpgradeDefinition and UpgradeStat replace ShipUpgrade and MiningLaserStats. StoreManager installs and trades in. UpgradeButton finds the next tier by ID, not by comparing asset name strings.
+8a. In progress. Wiring and clean-up. Remove hidden connections from game code (scene searches, singletons, GameSession.Current, child and parent searches, tags), wire everything in the Inspector with [Required] fields, add the code rules and scene wiring tests, and remove the step 1–8 migration leftovers. See Docs/adr/0001-inspector-wiring-no-scene-lookups.md.
+8b. Not started. Content catch-up. ItemVariant, ItemSpawn and ItemCategory content (retiring itemPool and LootEntry), the Codex, and the Universe created_at and playtime fields.
+9.  Not started. Wear and repairs. Collision wear, tractor overheat wear, performance scaling, the port Repairs tab, and installing salvaged parts. See Changes from this design for what replaced the original plan.
+10.  Not started. Deliveries. Contracts for LivingCargo and passenger chatter.
+11.  Not started. Split-screen and crew seats. PlayerInputManager joining, one Cinemachine camera per ship, Pilot and Co-pilot seats. SpacePortManager handles one playerObj and one camera today, plus a skip-first-trigger workaround (didIAwake); it needs to handle several ships.
+12.  Not started. Ship-to-ship docking. DockingSession, offers, gifts, quick chat; then NPC docking.
+13.  Not started. Dialog. Speakers, channels, tokens, exchanges.
+14.  Not started. Console saves. Switch and Xbox ISaveStorage implementations, which need their dev kits and SDKs.
+15.  Not started. Community goals. GoalTemplate import and validation, the local GoalService in the save, the scheduler, the goal board at ports and the HUD progress ticker. Needs markets (step 6), deliveries (step 10) and the save system (step 5). An online GoalService on PlayFab comes later, only if the game goes online.
+16.  Not started. Navigation and minimap. SpaceZone and JumpRing content, the MinimapMarker and MinimapService, the per-view minimap with Local and System zoom, off-screen arrows, then Jump Ring travel with hyperdrive range and fuel cost. The minimap can start right after step 3 using today's single system; Jump Ring travel needs upgrades (step 8) and split-screen (step 11).
+Changes from this design
+Decisions made while building that differ from the sections above. The code follows these.
+•  Upgrade stats are columns in upgrades.csv (one per stat key, such as mining_speed) instead of a separate UpgradeStat sheet; each part still holds a list of stats.
+•  Upgrades are sold at every port with the Upgrade service until industry content exists; sold_in_industries narrows that once it does.
+•  ShipHull holds name, crew_seats, base_cargo_units, base_fuel, base_hull_hp and starting parts. Step 9 replaces base_hull_hp with a performance_floor and adds a list_value.
+•  The CSV importer runs sheets in a fixed order (ImportOrder), so sheets that point at others, such as ship_hulls.csv, import after them.
+•  The words for ship health are Condition and Wear, never damage or HP (see GLOSSARY.md). DamageRule becomes WearRule.
+•  Step 9: collisions with asteroids and debris wear the hull and one random part (never the Cargo hold) above a minimum impact speed; ship-to-ship bumps cause no wear; there is no HullScrape.
+•  Step 9: the laser has no heat yet, so there is no LaserOverheat; an overheated tractor beam locks for its cooldown and wears a fixed amount per overheat.
+•  Step 9: repair cost per percent = list value × the repair rate in EconomySettings ÷ 100 × a port-type multiplier from repair_services.csv, replacing the RepairService table.
+•  Game code connects through the Inspector only (Docs/adr/0001-inspector-wiring-no-scene-lookups.md).
+•  An item Variant changes its price only; a port keeps one stock level per item for all its variants.
+•  ItemSpawn's min_laser_tier limits which drops an asteroid can give; whether a rock can be cut at all stays the laser's max_asteroid_size.
+•  The Codex records each item and variant found, who found it first and when; its screen comes later.
 Open questions
 [ ] Quick-chat options for ship-to-ship comms: which preset lines and emotes, and how they're grouped in the menu. The set includes at least: "Any trades?", a request to dock sent to any ship in the same system, "Any good salvage?" and "Any good mining?".
 [ ] Does the buyback rule expire after some sim time, or apply forever to that item at that port? Decided: forever.

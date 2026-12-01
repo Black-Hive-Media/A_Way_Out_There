@@ -5,7 +5,7 @@ using Newtonsoft.Json;
 using UnityEngine;
 
 /// <summary>
-/// Saves and loads the GameSession's universe and every Ship in the scene through ISaveStorage.
+/// Saves and loads the GameSession's universe and its ships (GameSession.Ships) through ISaveStorage.
 /// Owned by GameSession (GameSession.Saves).
 /// </summary>
 public sealed class SaveService
@@ -23,8 +23,8 @@ public sealed class SaveService
         Storage = storage;
     }
 
-    private static Ship[] SceneShips() =>
-        UnityEngine.Object.FindObjectsByType<Ship>().OrderBy(s => s.Id, StringComparer.Ordinal).ToArray();
+    private Ship[] SceneShips() =>
+        session.Ships.Where(s => s != null).OrderBy(s => s.Id, StringComparer.Ordinal).ToArray();
 
     // ---------------------------------------------------------------- Save
 

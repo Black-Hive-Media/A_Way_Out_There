@@ -1,18 +1,23 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// The running game: owns the UniverseState (sim clock, item ledger, item history), the save
-/// service, and points at the content database. One per scene, on the GameSession object.
+/// The running game: owns the UniverseState (sim clock, item ledger, item history, markets,
+/// economy), the save service, and the content database. One per scene, on the GameSession
+/// object. Everything that needs it gets it through an Inspector field (no global lookup).
 /// </summary>
 [DisallowMultipleComponent]
 public class GameSession : MonoBehaviour
 {
-    [Tooltip("Assets/Data/ContentDatabase.asset. Used to look items up by id.")]
-    [SerializeField] private ContentDatabase content;
+    [Tooltip("Assets/Data/ContentDatabase.asset. Used to look content up by id.")]
+    [SerializeField, Required] private ContentDatabase content;
 
-    [Tooltip("The system this scene is. Empty = CollectibleItemSpawner's Current System.")]
-    [SerializeField] private SolarSystemDefinition currentSystem;
+    [Tooltip("The system this scene is.")]
+    [SerializeField, Required] private SolarSystemDefinition currentSystem;
+
+    [Tooltip("Every player ship in the scene. Saved, loaded and ticked in this order.")]
+    [SerializeField, Required] private List<Ship> ships = new List<Ship>();
 
     [Header("Saving")]
     [Tooltip("Slot used for autosave and for loading on start.")]
@@ -23,26 +28,6 @@ public class GameSession : MonoBehaviour
     private UniverseState universe = new UniverseState();
     private bool autosavePending;
     private bool autosaveBlocked;
-
-    private static GameSession current;
-    private static bool quitting;
-
-    /// <summary>The session in the scene. If none was placed, one is created (with a warning).</summary>
-    public static GameSession Current
-    {
-        get
-        {
-            if (current != null || quitting || !Application.isPlaying)
-                return current;
-            current = FindAnyObjectByType<GameSession>();
-            if (current == null)
-            {
-                Debug.LogWarning("[GameSession] None in the scene, so one was created. Add a GameSession object to GameScene and assign its Content Database.");
-                current = new GameObject("GameSession (auto)").AddComponent<GameSession>();
-            }
-            return current;
-        }
-    }
 
     public UniverseState Universe => universe;
     public SimClock Clock => universe.clock;
@@ -55,41 +40,27 @@ public class GameSession : MonoBehaviour
     public EconomySimulation Economy { get; private set; }
     public int AutosaveSlot => autosaveSlot;
 
+    /// <summary>The player ships, in save order.</summary>
+    public IReadOnlyList<Ship> Ships => ships;
+
+    /// <summary>Every upgrade part in the content database (built once).</summary>
+    public IReadOnlyList<UpgradeDefinition> Upgrades =>
+        content != null ? content.All<UpgradeDefinition>() : (IReadOnlyList<UpgradeDefinition>)new List<UpgradeDefinition>();
+
     /// <summary>True when autosave is off because the slot couldn't be loaded (so it isn't overwritten).</summary>
     public bool AutosaveBlocked => autosaveBlocked;
 
-    public SolarSystemDefinition CurrentSystem
-    {
-        get
-        {
-            if (currentSystem == null)
-            {
-                var spawner = FindAnyObjectByType<CollectibleItemSpawner>();
-                if (spawner != null)
-                    currentSystem = spawner.currentSystem;
-            }
-            return currentSystem;
-        }
-    }
-
-    public string CurrentSystemId => CurrentSystem != null ? CurrentSystem.Id : "";
+    public SolarSystemDefinition CurrentSystem => currentSystem;
+    public string CurrentSystemId => currentSystem != null ? currentSystem.Id : "";
 
     private void Awake()
     {
-        if (current != null && current != this)
-        {
-            Debug.LogWarning("[GameSession] More than one in the scene; this one is disabled.", this);
-            enabled = false;
+        if (!Wiring.Check(this))
             return;
-        }
-        current = this;
-        quitting = false;
         Saves = new SaveService(this, new PcSaveStorage());
         Markets = new MarketService(() => universe, content, MarketService.FindSettings(content));
         Economy = new EconomySimulation(() => universe, content, Markets);
         Economy.Ticked += OnEconomyTick;
-        if (content == null)
-            Debug.LogWarning("[GameSession] No Content Database assigned. Items still work, but ids can't be looked up.", this);
     }
 
     private void Start()
@@ -122,26 +93,21 @@ public class GameSession : MonoBehaviour
     {
         universe = state ?? new UniverseState();
         Economy?.EnsureSeed();
+        Economy?.ResolveNpcCargo(); // loaded NPC cargo knows its items again (cargo units, perishing)
     }
 
     /// <summary>After each economy tick: the crews' perishables go off, with a ledger row each.</summary>
     private void OnEconomyTick(double now)
     {
-        foreach (Ship ship in FindObjectsByType<Ship>())
-            foreach (ItemInstance item in ship.ExpirePerished(now, content))
-                Record(LedgerEvent.Perished, item, fromShipId: ship.Id);
+        foreach (Ship ship in ships)
+            if (ship != null)
+                foreach (ItemInstance item in ship.ExpirePerished(now, content))
+                    Record(LedgerEvent.Perished, item, fromShipId: ship.Id);
     }
 
     // ---------------------------------------------------------------- Autosave
 
     /// <summary>Queue an autosave of the session's slot; written at the end of this frame.</summary>
-    public static void Autosave(string reason)
-    {
-        GameSession session = Current;
-        if (session != null)
-            session.RequestAutosave(reason);
-    }
-
     public void RequestAutosave(string reason)
     {
         if (autosaveBlocked || autosavePending || !isActiveAndEnabled)
@@ -172,17 +138,7 @@ public class GameSession : MonoBehaviour
             SaveNow("app paused"); // the app may be suspended before the frame ends
     }
 
-    private void OnApplicationQuit()
-    {
-        SaveNow("quit");
-        quitting = true;
-    }
-
-    private void OnDestroy()
-    {
-        if (current == this)
-            current = null;
-    }
+    private void OnApplicationQuit() => SaveNow("quit");
 
     // ---------------------------------------------------------------- Ledger
 

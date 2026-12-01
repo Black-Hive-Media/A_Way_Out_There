@@ -1,0 +1,69 @@
+# A Way Out There
+
+A family-friendly space salvage and trading game. These are the words the design, the code and the in-game text use for the ship and what happens to it.
+
+## World
+
+**Universe**:
+One save slot's shared world, which every **Crew** in that save plays in at the same time.
+_Avoid_: World, save, game
+
+**Crew**:
+The players on one ship: a Pilot and, optionally, a Co-pilot.
+_Avoid_: Team, party, player (for the group)
+
+**Variant**:
+A version of an item, such as Pristine or Dented, that changes what it's worth but not which market it trades in.
+_Avoid_: Quality, grade, rarity
+
+**Codex**:
+The **Universe**'s shared record of every item and **Variant** found, and which **Crew** found each first.
+_Avoid_: Collection, encyclopedia, log
+
+## Ship
+
+**Hull**:
+The body of a ship: its seats, its base cargo hold and the **Starting parts** it comes with.
+_Avoid_: Ship type, chassis
+
+**Slot**:
+A place on a ship that holds exactly one **Part** (Cargo, Mining Laser, Tractor, Thrusters, Hyperdrive, Fuel Tank, Cosmetic).
+_Avoid_: Socket, mount
+
+**Part**:
+Something installed in a **Slot** that sets how well that system works. (The content type is still named `UpgradeDefinition`.)
+_Avoid_: Upgrade (for the thing itself), module, component
+
+**Starting part**:
+A **Part** that comes with a **Hull**, installed on a new ship without being bought.
+_Avoid_: Default upgrade, stock part
+
+**Tier**:
+A **Part**'s rank within its **Slot**; a higher tier is better, and the **Starting part** is tier 1.
+_Avoid_: Level, mark
+
+**Upgrade**:
+Buying a higher-**Tier** **Part** for a **Slot**, which replaces the one installed.
+_Avoid_: Using "upgrade" to name a **Part**
+
+**Trade-in**:
+The credits refunded for the **Part** an **Upgrade** replaces, scaled by its **Condition**.
+_Avoid_: Resale, refund
+
+## Wear and repair
+
+**Condition**:
+How healthy the **Hull** or a **Part** is, from 0% to 100%; a worn ship still flies and nothing is ever destroyed.
+_Avoid_: Damage, health, HP, durability
+
+**Wear**:
+What lowers **Condition**: collisions with asteroids and debris, and overheating the tractor beam.
+_Avoid_: Damage, harm
+
+**Performance floor**:
+How well a **Hull** or **Part** still works at 0% **Condition**, so wear only ever costs a little performance.
+_Avoid_: Minimum efficiency
+
+**Repair**:
+Paying at a port to raise the **Condition** of the **Hull** or a **Part**, in full or partly.
+_Avoid_: Heal, fix

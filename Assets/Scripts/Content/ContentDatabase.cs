@@ -1,10 +1,12 @@
+using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
 /// One lookup from content id to asset, for every content type.
 /// The entry list is filled by Tools > Content > Rebuild Content Database (the migration and
-/// the CSV importer also rebuild it). Not wired into gameplay yet.
+/// the CSV importer also rebuild it). Assigned to GameSession in the Inspector.
 /// </summary>
 [CreateAssetMenu(fileName = "ContentDatabase", menuName = "Content/Content Database")]
 public class ContentDatabase : ScriptableObject
@@ -12,6 +14,8 @@ public class ContentDatabase : ScriptableObject
     [SerializeField] private List<ContentDefinition> entries = new List<ContentDefinition>();
 
     private Dictionary<string, ContentDefinition> byId;
+    /// <summary>All&lt;T&gt; lists, built once per type.</summary>
+    private Dictionary<Type, IList> byType;
 
     public IReadOnlyList<ContentDefinition> Entries => entries;
 
@@ -40,6 +44,18 @@ public class ContentDatabase : ScriptableObject
         return false;
     }
 
+    /// <summary>Every asset of this type, built once and shared (don't modify it).</summary>
+    public IReadOnlyList<T> All<T>() where T : ContentDefinition
+    {
+        byType ??= new Dictionary<Type, IList>();
+        if (byType.TryGetValue(typeof(T), out IList cached))
+            return (List<T>)cached;
+        List<T> list = GetAll<T>();
+        byType[typeof(T)] = list;
+        return list;
+    }
+
+    /// <summary>A new list of every asset of this type (for callers that sort or filter it).</summary>
     public List<T> GetAll<T>() where T : ContentDefinition
     {
         var list = new List<T>();
@@ -68,7 +84,11 @@ public class ContentDatabase : ScriptableObject
         }
     }
 
-    private void OnEnable() => byId = null;
+    private void OnEnable()
+    {
+        byId = null;
+        byType = null;
+    }
 
 #if UNITY_EDITOR
     /// <summary>Editor only: replace the entry list and drop the cached index.</summary>
@@ -76,6 +96,7 @@ public class ContentDatabase : ScriptableObject
     {
         entries = newEntries;
         byId = null;
+        byType = null;
     }
 #endif
 }

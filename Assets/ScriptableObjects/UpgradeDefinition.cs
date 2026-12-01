@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// A ship part that can be installed in one slot (a row of upgrades.csv). Replaced ShipUpgrade and
-/// absorbed MiningLaserStats: what a part does is its list of stats (UpgradeStat, see StatKeys).
+/// A ship part that can be installed in one slot (a row of upgrades.csv): what it does is its
+/// list of stats (UpgradeStat, see StatKeys).
 /// One part per slot per ship; the installed copy is an InstalledUpgrade in the save.
 /// </summary>
 [CreateAssetMenu(fileName = "upg_new", menuName = "Content/Upgrade")]
@@ -36,17 +36,6 @@ public class UpgradeDefinition : ContentDefinition
     [Range(0, 1)] public float performanceFloor = 0.85f;
 
     public List<UpgradeStat> stats = new List<UpgradeStat>();
-
-    [Header("Old ShipUpgrade fields (kept until the step 8 migration is confirmed)")]
-    [Tooltip("Old: now Slot.")]
-    public UpgradeType type;
-    [Tooltip("Old: the MiningLaserStats asset; now the laser stats in Stats.")]
-    public ScriptableObject upgradeData;
-    [Tooltip("Old: extra cargo units; now the cargo_units stat.")]
-    public float numericValue;
-
-    /// <summary>Old ShipUpgrade type, read only by the step 8 migration.</summary>
-    public enum UpgradeType { Cargo, MiningLaser, Retractor, Fuel }
 
     public string DisplayName => string.IsNullOrWhiteSpace(upgradeName) ? name : upgradeName;
 

@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using static MiningLaserStats;
 
 public class AsteroidHandler : MonoBehaviour, IMineable
 {
@@ -13,7 +12,9 @@ public class AsteroidHandler : MonoBehaviour, IMineable
     [SerializeField] private float health = 5f;
     [SerializeField] private AsteriodSize asteriodSize;
     [SerializeField] private CollectibleItem internalItem; 
-    bool didCheckMinable = false;
+    /// <summary>True once this rock has told a too-weak laser so (once per life, so the AI doesn't repeat itself).</summary>
+    private bool saidTooBig;
+    private ItemPoolManager pool;
 
     private float currentHealth;
     private bool isDead = false;
@@ -37,10 +38,23 @@ public class AsteroidHandler : MonoBehaviour, IMineable
     {
         rb = GetComponent<Rigidbody2D>();
     }
+    /// <summary>Called once by the pool that created this asteroid.</summary>
+    public void Init(ItemPoolManager owner) => pool = owner;
+
+    /// <summary>Back to the pool (mined out, or drifted off the map).</summary>
+    public void ReturnToPool()
+    {
+        if (pool != null)
+            pool.ReleaseAsteroid(gameObject);
+        else
+            gameObject.SetActive(false);
+    }
+
     private void OnEnable()
     {
         currentHealth = health;
         isDead = false;
+        saidTooBig = false;
 
         // 2. Generate a unique seed for this specific "life" of the asteroid
         noiseOffset = Random.Range(0f, 1000f);
@@ -64,22 +78,17 @@ public class AsteroidHandler : MonoBehaviour, IMineable
 
         rb.AddForce(new Vector2(noiseX, noiseY) * 0.2f);
     }
-    public bool OnMined(float damage, float yieldBonus, MiningLaserStats.MaxAsteriodSizeCapable maxAsteriodSize)
+    public MineResult OnMined(float damage, float yieldBonus, AsteriodSize maxAsteriodSize)
     {
-        if (isDead) return false;
+        if (isDead) return MineResult.Cutting;
 
-         
-        // Tier 2 Check: Can this laser even cut this rock?
-        if (didCheckMinable == false)
+        // Can this laser cut a rock this big? (Checked every time: a better laser may come along.)
+        if ((int)maxAsteriodSize < (int)asteriodSize)
         {
-            didCheckMinable = true;
-
-            if ((int)maxAsteriodSize < (int)asteriodSize)
-            {
-                // Optional: Trigger AI snark about needing a better laser
-                AI_Manager.Instance.TriggerMessage("GetBetterLaser");
-                return false;
-            }
+            if (saidTooBig)
+                return MineResult.Cutting;
+            saidTooBig = true;
+            return MineResult.TooBig; // the laser's ship says GetBetterLaser
         }
 
         currentHealth -= damage;
@@ -91,13 +100,10 @@ public class AsteroidHandler : MonoBehaviour, IMineable
 
             isDead = true;
             DropItems(yieldBonus);
-            ItemPoolManager.Instance.ReleaseAsteroid(this.gameObject); // Clean up
-            //
-            
-
-            return true; // Tells the LaserController we are done
+            ReturnToPool();
+            return MineResult.Depleted;
         }
-        return false;
+        return MineResult.Cutting;
     }
 
     private void DropItems(float yieldBonus)
@@ -139,7 +145,12 @@ public class AsteroidHandler : MonoBehaviour, IMineable
     private void SpawnDroppedItem(CollectibleItem itemData)
     {
         // Use your existing Pool Manager
-        GameObject itemObj = ItemPoolManager.Instance.GetItem();
+        if (pool == null)
+        {
+            Debug.LogError($"{name}: no pool (it wasn't made by an ItemPoolManager), so it can't drop items.", this);
+            return;
+        }
+        GameObject itemObj = pool.GetItem();
        
         if (itemObj == null)
         {

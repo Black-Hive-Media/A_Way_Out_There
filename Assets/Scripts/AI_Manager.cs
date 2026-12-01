@@ -3,13 +3,15 @@ using TMPro;
 using System.Collections;
 using System.Collections.Generic;
 
+/// <summary>
+/// The ship AI's voice: types a helpful or cheeky line into the message panel. Ships hold a
+/// reference to it in the Inspector and speak through Ship.Say.
+/// </summary>
 public class AI_Manager : MonoBehaviour
-{ // 1. Singleton Instance
-    public static AI_Manager Instance { get; private set; }
-
+{
     [Header("UI References")]
-    [SerializeField] private TextMeshProUGUI dialogueText;
-    [SerializeField] private GameObject messagePanel;
+    [SerializeField, Required] private TextMeshProUGUI dialogueText;
+    [SerializeField, Required] private GameObject messagePanel;
 
     [Header("Settings")]
     [SerializeField] private float typingSpeed = 0.05f;
@@ -17,36 +19,18 @@ public class AI_Manager : MonoBehaviour
     [Range(0, 1)] public float snarkProbability = 0.3f;
 
     [Header("Data")]
-    [SerializeField] private AIMessageDatabase database;
+    [SerializeField, Required] private AIMessageDatabase database;
 
     private Dictionary<string, AI_Message> messageDict = new Dictionary<string, AI_Message>();
     private Coroutine typeRoutine;
 
-    private void Awake()
-    {
-        // 2. Singleton Initialization
-        if (Instance != null && Instance != this)
-        {
-            Destroy(gameObject);
-            return;
-        }
-        Instance = this;
-        DontDestroyOnLoad(gameObject);
+    private void Awake() => Wiring.Check(this);
 
-       /* // Initialize Dictionary for quick lookup via ID
-        foreach (var msg in messageDatabase)
-        {
-            messageDict.Add(msg.messageID, msg);
-        }*/
-    }
-
-    
-
-    /// <summary>
-    /// Call this from any script: AI_Manager.Instance.TriggerMessage("LowFuel");
-    /// </summary>
+    /// <summary>Says the line with this message id. Gameplay code calls Ship.Say, which calls this.</summary>
     public void TriggerMessage(string id)
     {
+        if (!isActiveAndEnabled)
+            return;
         AI_Message data = database.GetMessage(id);
         if (data != null)
         {

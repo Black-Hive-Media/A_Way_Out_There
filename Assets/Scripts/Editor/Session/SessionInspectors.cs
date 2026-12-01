@@ -79,7 +79,7 @@ public class ShipInspector : Editor
         var ship = (Ship)target;
         SessionInspectorGUI.Cargo(ship);
 
-        GameSession session = GameSession.Current;
+        GameSession session = ship.Session;
         if (session == null)
             return;
         string id = ship.Id;
