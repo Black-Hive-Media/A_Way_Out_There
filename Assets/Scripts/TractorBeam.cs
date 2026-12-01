@@ -51,7 +51,11 @@ public class TractorBeam : MonoBehaviour
     private bool isDeployed = false;
     private List<GameObject> itemsInRange = new List<GameObject>();
     private Vector2 localBeamTip;
-    private Ship ship;
+    private ItemWorldDisplay attachedDisplay;
+
+    [Header("Wiring")]
+    [Tooltip("The ship this beam is mounted on.")]
+    [SerializeField, Required] private Ship ship;
 
     // Inspector values: the beam's stats with no Tractor part installed
     private float basePullSpeed;
@@ -81,11 +85,15 @@ public class TractorBeam : MonoBehaviour
         coolRateNormal = part != null ? part.EffectiveStat(StatKeys.TractorCoolRate, condition, baseCoolRateNormal) : baseCoolRateNormal;
     }
 
-    private void Awake() => CaptureBases();
+    private void Awake()
+    {
+        CaptureBases();
+        Wiring.Check(this);
+    }
+
     void Start()
     {
-        ship = Ship.Resolve(this, null); // the ship this beam is mounted on
-        playerRb = GetComponentInParent<Rigidbody2D>();
+        playerRb = ship.Body;
         beamPoly = GetComponent<PolygonCollider2D>();
         /*if (heatSlider != null)
         {
@@ -176,9 +184,9 @@ public class TractorBeam : MonoBehaviour
     }
     void ApplyWarningShake(float intensity)
     {
-        if (attachedItem.GetComponent<ItemWorldDisplay>().itemData.movementStyle == CollectibleItem.MovementStyle.ErraticThruster) 
+        if (attachedDisplay != null && attachedDisplay.itemData.movementStyle == CollectibleItem.MovementStyle.ErraticThruster)
         {
-            AI_Manager.Instance.TriggerMessage("PassengerResisting");
+            ship.Say("PassengerResisting");
         }
         // Apply a random jitter offset to the local position
         Vector3 shakeOffset = (Vector3)Random.insideUnitCircle * shakeIntensity * intensity;
@@ -248,9 +256,9 @@ public class TractorBeam : MonoBehaviour
             // Add extra heat based on player movement (friction)
             currentHeat += playerRb.linearVelocity.magnitude * playerMoveHeatMultiplier * Time.deltaTime;
 
-            if (attachedItem != null) 
+            if (attachedDisplay != null && attachedDisplay.Glow != null)
             {
-                attachedItem.GetComponentInChildren<AlphaBeam>().UpdateColor(currentHeat, 2.0f); 
+                attachedDisplay.Glow.UpdateColor(currentHeat, 2.0f);
             }
             
             if (currentHeat >= maxHeat)
@@ -276,19 +284,19 @@ public class TractorBeam : MonoBehaviour
         ItemWorldDisplay data = item.GetComponent<ItemWorldDisplay>();
 
         // 2. Make the item instance (how it was found, where, when) and add it to the ship
-        GameSession session = GameSession.Current;
-        ItemInstance instance = ItemInstance.Create(data.itemData, data.Source,
-            session != null ? session.CurrentSystemId : "", session != null ? session.Clock.Now : 0);
-        if (ship != null && ship.AddCargo(instance))
+        GameSession session = ship.Session;
+        ItemInstance instance = ItemInstance.Create(data.itemData, data.Source, session.CurrentSystemId, session.Clock.Now);
+        if (ship.AddCargo(instance))
         {
-            if (session != null)
-                session.Record(data.Source == AcquisitionSource.Mined ? LedgerEvent.Mined : LedgerEvent.Collected,
-                    instance, toShipId: ship.Id);
+            session.Record(data.Source == AcquisitionSource.Mined ? LedgerEvent.Mined : LedgerEvent.Collected,
+                instance, toShipId: ship.Id);
 
-            data.OnItemPickup(data.itemData);
+            string line = data.PickupLine();
+            if (line != null)
+                ship.Say(line);
 
             //Return this object to the pool so it can be reused
-            ItemPoolManager.Instance.ReleaseItem(item);
+            data.ReturnToPool();
         }
         // 3. Clean up
         ReleaseBeam();
@@ -323,7 +331,8 @@ public class TractorBeam : MonoBehaviour
 
         float maxBeamWidth = beamPoly.bounds.size.x;
 
-        if (other.CompareTag("Collectible"))
+        Rigidbody2D otherBody = other.attachedRigidbody;
+        if (otherBody != null && otherBody.TryGetComponent(out ItemWorldDisplay display))
         {
             Collider2D itemCol = other.GetComponent<Collider2D>();
             float itemSize = Mathf.Max(itemCol.bounds.size.x, itemCol.bounds.size.y);
@@ -332,6 +341,7 @@ public class TractorBeam : MonoBehaviour
             if (itemSize <= maxBeamWidth)
             {
                 attachedItem = other.gameObject;
+                attachedDisplay = display;
                 Rigidbody2D itemRb = other.GetComponent<Rigidbody2D>();
                 itemRb.linearVelocity = Vector2.zero;
                 itemRb.angularVelocity = 0f;
@@ -343,12 +353,8 @@ public class TractorBeam : MonoBehaviour
                 playerRb.angularVelocity = 0f;
 
                 //TURN ON FX
-                Transform childTransform = attachedItem.transform.GetChild(0).transform.Find("Tractor Beam Effect");
-                if (childTransform != null)
-                {
-                    GameObject childObject = childTransform.gameObject;
-                    childObject.SetActive(true);
-                }
+                if (display.Glow != null)
+                    display.Glow.SetTractored(true);
 
             }
             itemsInRange.Add(other.gameObject);
@@ -481,18 +487,16 @@ public class TractorBeam : MonoBehaviour
     {
         if (attachedItem != null)
         {
-            Transform childTransform = attachedItem.transform.GetChild(0).transform.Find("Tractor Beam Effect");
-            if (childTransform != null)
+            if (attachedDisplay != null && attachedDisplay.Glow != null)
             {
-                GameObject childObject = childTransform.gameObject;
-                childObject.SetActive(false);
+                attachedDisplay.Glow.SetTractored(false);
+                attachedDisplay.Glow.UpdateColor(0, 2.0f);
             }
-
-            attachedItem.GetComponentInChildren<AlphaBeam>().UpdateColor(0, 2.0f);
 
             attachedItem.transform.SetParent(null, true);
 
             attachedItem = null;
+            attachedDisplay = null;
 
         }
         for (int i = 0;  i < itemsInRange.Count; i++)

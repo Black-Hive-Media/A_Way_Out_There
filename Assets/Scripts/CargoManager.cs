@@ -10,8 +10,11 @@ using UnityEngine.UI;
 /// </summary>
 public class CargoManager : MonoBehaviour
 {
-    [Tooltip("Ship this HUD shows. Empty = the ship on a parent, else the only ship in the scene.")]
-    [SerializeField] private Ship ship;
+    [Tooltip("Ship this HUD shows.")]
+    [SerializeField, Required] private Ship ship;
+
+    [Tooltip("The Cargo_UI animator that plays the drop-down banner.")]
+    [SerializeField, Required] private Animator dropdownAnimator;
 
     public TextMeshProUGUI cargoText;
     public GameObject cargoFullImg;
@@ -28,15 +31,11 @@ public class CargoManager : MonoBehaviour
     /// <summary>HUD icon and slot for each cargo instance, by instanceId.</summary>
     private readonly Dictionary<string, HudIcon> iconsById = new Dictionary<string, HudIcon>();
 
-    private Animator dropdownAnimator;
-
     public Ship Ship => ship;
 
-    private void Start()
-    {
-        dropdownAnimator = GetComponentInChildren<Animator>();
-        Bind(Ship.Resolve(this, ship));
-    }
+    private void Awake() => Wiring.Check(this);
+
+    private void Start() => Bind(ship);
 
     private void OnDestroy() => Unbind();
 
@@ -74,13 +73,13 @@ public class CargoManager : MonoBehaviour
 
     private void OnCargoAdded(ItemInstance item)
     {
-        AI_Manager.Instance.TriggerMessage("GenericPickup");
+        ship.Say("GenericPickup");
         UpdateFill();
 
         if (ship.IsCargoFull && !cargoFullImg.activeInHierarchy)
         {
             cargoFullImg.SetActive(true);
-            AI_Manager.Instance.TriggerMessage("CargoBayFull");
+            ship.Say("CargoBayFull");
         }
 
         PlayDropdown(cargoFullImg.activeInHierarchy ? "UI_dropdown_Stay" : "UI_dropdown");
@@ -102,7 +101,7 @@ public class CargoManager : MonoBehaviour
 
     private void OnCargoRejected(ItemInstance item)
     {
-        AI_Manager.Instance.TriggerMessage("CargoBayUpgradeNeeded");
+        ship.Say("CargoBayUpgradeNeeded");
     }
 
     private void OnCargoCapacityChanged(int newMax)
@@ -110,7 +109,7 @@ public class CargoManager : MonoBehaviour
         UpdateCapacityText();
         UpdateFill();
         HideFullBannerIfRoom();
-        AI_Manager.Instance.TriggerMessage("CargoUpgraded");
+        ship.Say("CargoUpgraded");
     }
 
     /// <summary>An item went off: swap its icon for the perished item's, in the same slot.</summary>
@@ -124,7 +123,7 @@ public class CargoManager : MonoBehaviour
         }
         SpawnHudIcon(item);
         UpdateFill();
-        AI_Manager.Instance.TriggerMessage("ItemPerished");
+        ship.Say("ItemPerished");
     }
 
     /// <summary>Loaded save or new game: redraw everything without AI lines or animations.</summary>

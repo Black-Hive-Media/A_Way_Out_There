@@ -79,9 +79,12 @@ public class PlayerMovement : MonoBehaviour
     [Header("Rocket Visuals")]
     public RocketGroup rocketFX;
 
+    private Ship ship; // on this same object
+
     void Start()
     {
         rb = GetComponent<Rigidbody2D>();
+        ship = GetComponent<Ship>();
 
         StartCoroutine(ControlsHelp());
     }
@@ -89,7 +92,7 @@ public class PlayerMovement : MonoBehaviour
     IEnumerator ControlsHelp()
     {
         yield return new WaitForSeconds(3f);
-        AI_Manager.Instance.TriggerMessage("Basic Movement Controls");
+        if (ship != null) ship.Say("Basic Movement Controls");
 
     }
 
@@ -104,7 +107,7 @@ public class PlayerMovement : MonoBehaviour
         // 2. Trigger: Only call the AI when the state CHANGES to 'True'
         if (currentlyAtEdge && !isAtEdge)
         {
-            AI_Manager.Instance.TriggerMessage("LeavingMissionArea");
+            if (ship != null) ship.Say("LeavingMissionArea");
             isAtEdge = true; // "Lock" the message
         }
         else if (!currentlyAtEdge)
@@ -132,7 +135,7 @@ public class PlayerMovement : MonoBehaviour
             // 3. Trigger once after 10 seconds
             if (idleTimer >= idleThreshold && !hasTriggeredIdle)
             {
-                AI_Manager.Instance.TriggerMessage("Idle Conversation");
+                ship.Say("Idle Conversation");
                 hasTriggeredIdle = true; // Prevent spamming every frame
             }
         }
@@ -141,7 +144,7 @@ public class PlayerMovement : MonoBehaviour
             // 4. Reset everything if the player moves
             idleTimer = 0f;
             hasTriggeredIdle = false;
-            
+
         }*/
     }
     
@@ -174,7 +177,7 @@ public class PlayerMovement : MonoBehaviour
             // 3. Trigger once after 10 seconds
             if (idleTimer >= idleThreshold && !hasTriggeredIdle)
             {
-                AI_Manager.Instance.TriggerMessage("Idle Conversation");
+                if (ship != null) ship.Say("Idle Conversation");
                 hasTriggeredIdle = true; // Prevent spamming every frame
             }
         }

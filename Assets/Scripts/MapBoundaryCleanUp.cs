@@ -1,21 +1,16 @@
 using UnityEngine;
 
+/// <summary>Returns asteroids and items that drift out of the map to their pool.</summary>
 public class MapBoundaryCleanUp : MonoBehaviour
 {
     private void OnTriggerExit2D(Collider2D other)
     {
-        // 1. Identify what left the area
-        // It is more efficient to check tags or components than strings
-        if (other.CompareTag("Asteroid"))
-        {
-            ItemPoolManager.Instance.ReleaseAsteroid(other.gameObject);
+        Rigidbody2D body = other.attachedRigidbody;
+        if (body == null)
             return;
-        }
-
-        if (other.CompareTag("Collectible"))
-        {
-            ItemPoolManager.Instance.ReleaseItem(other.gameObject);
-            return;
-        }
+        if (body.TryGetComponent(out AsteroidHandler asteroid))
+            asteroid.ReturnToPool();
+        else if (body.TryGetComponent(out ItemWorldDisplay item))
+            item.ReturnToPool();
     }
 }

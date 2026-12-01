@@ -42,25 +42,21 @@ public class ItemInstance
 
     [NonSerialized] private CollectibleItem definition;
 
-    /// <summary>
-    /// A new instance of a content item. systemId and simTime default to the current system and
-    /// the GameSession clock.
-    /// </summary>
-    public static ItemInstance Create(CollectibleItem item, AcquisitionSource source, string systemId = null, double? simTime = null)
+    /// <summary>A new instance of a content item, found in systemId at simTime.</summary>
+    public static ItemInstance Create(CollectibleItem item, AcquisitionSource source, string systemId, double simTime)
     {
         if (item == null)
             throw new ArgumentNullException(nameof(item));
         if (string.IsNullOrEmpty(item.Id))
             Debug.LogWarning($"{item.name} has no content id; run Tools > Content > Assign Missing IDs.", item);
 
-        GameSession session = GameSession.Current;
         var instance = new ItemInstance
         {
             instanceId = Guid.NewGuid().ToString("N"),
             itemId = item.Id,
             source = source,
-            acquiredSystemId = systemId ?? (session != null ? session.CurrentSystemId : ""),
-            acquiredAt = simTime ?? (session != null ? session.Clock.Now : 0),
+            acquiredSystemId = systemId ?? "",
+            acquiredAt = simTime,
             definition = item,
         };
         if (item.Perishes)
@@ -94,8 +90,11 @@ public class ItemInstance
         return definition;
     }
 
-    /// <summary>The content item, resolved through the GameSession's ContentDatabase if needed.</summary>
-    public CollectibleItem Definition => definition != null ? definition : Resolve(GameSession.Current != null ? GameSession.Current.Content : null);
+    /// <summary>
+    /// The content item. Set when the instance is made, or by Resolve after loading a save
+    /// (SaveRestore and EconomySimulation.ResolveNpcCargo do that); null until then.
+    /// </summary>
+    public CollectibleItem Definition => definition;
 
     public int CargoUnits => Definition != null ? Definition.cargoUnitsRequired : 0;
 

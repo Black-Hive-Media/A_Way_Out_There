@@ -7,10 +7,10 @@ using UnityEngine;
 /// </summary>
 public class WalletManager : MonoBehaviour
 {
-    [Tooltip("Ship this display shows. Empty = the ship on a parent, else the only ship in the scene.")]
-    [SerializeField] private Ship ship;
+    [Tooltip("Ship this display shows.")]
+    [SerializeField, Required] private Ship ship;
 
-    [Tooltip("Text to update. Empty = SpacePortManager's player credits text.")]
+    [Tooltip("Optional text to update (the port menu shows credits through PlayerCredits).")]
     [SerializeField] private TextMeshProUGUI creditsText;
 
     [Tooltip("A single sale above this triggers the ship AI's BigProfit line.")]
@@ -18,12 +18,9 @@ public class WalletManager : MonoBehaviour
 
     public Ship Ship => ship;
 
-    private void Start()
-    {
-        if (creditsText == null && SpacePortManager.Instance != null)
-            creditsText = SpacePortManager.Instance.playerCreditsTxt;
-        Bind(Ship.Resolve(this, ship));
-    }
+    private void Awake() => Wiring.Check(this);
+
+    private void Start() => Bind(ship);
 
     private void OnDestroy() => Unbind();
 
@@ -59,6 +56,6 @@ public class WalletManager : MonoBehaviour
             creditsText.text = "Credits: " + balance;
 
         if (change > bigProfitThreshold)
-            AI_Manager.Instance.TriggerMessage("BigProfit");
+            ship.Say("BigProfit");
     }
 }

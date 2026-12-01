@@ -7,14 +7,20 @@ using TMPro;
 /// </summary>
 public class PlayerCredits : MonoBehaviour
 {
-    [Tooltip("Ship whose credits to show. Empty = the ship on a parent, else the only ship in the scene.")]
-    [SerializeField] private Ship ship;
+    [Tooltip("Ship whose credits to show.")]
+    [SerializeField, Required] private Ship ship;
 
     private Ship listeningTo;
+    private TextMeshProUGUI text;
+
+    private void Awake()
+    {
+        text = GetComponent<TextMeshProUGUI>();
+        Wiring.Check(this);
+    }
 
     private void OnEnable()
     {
-        ship = Ship.Resolve(this, ship);
         if (ship != null)
         {
             ship.CreditsChanged += OnCreditsChanged;
@@ -38,11 +44,8 @@ public class PlayerCredits : MonoBehaviour
 
     public void UpdateCredits()
     {
-        ship = Ship.Resolve(this, ship);
-        if (ship == null)
+        if (ship == null || text == null)
             return;
-
-        TextMeshProUGUI playerTMP = GetComponent<TextMeshProUGUI>();
-        playerTMP.text = "Credits: \n" + ship.Credits.ToString();
+        text.text = "Credits: \n" + ship.Credits.ToString();
     }
 }

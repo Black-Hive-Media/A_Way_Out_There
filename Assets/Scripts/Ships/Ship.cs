@@ -14,23 +14,30 @@ public class Ship : MonoBehaviour
     [SerializeField] private string shipId = "ship_1";
     [SerializeField] private string shipName = "Ship 1";
     [Tooltip("The ship's hull: base hold and starting parts (laser, tractor, thrusters).")]
-    [SerializeField] private ShipHullDefinition hull;
-    [Tooltip("Old: hull id from before hull assets. Used only when Hull is empty; removed once the step 8 migration is confirmed.")]
-    [SerializeField] private string hullId = "";
+    [SerializeField, Required] private ShipHullDefinition hull;
+
+    [Header("Wiring")]
+    [Tooltip("The scene's GameSession (sim clock, current system, autosave).")]
+    [SerializeField, Required] private GameSession session;
+    [Tooltip("The ship AI that talks to this ship's crew.")]
+    [SerializeField, Required] private AI_Manager ai;
+    [Tooltip("This ship's mining laser (the HardPoints child).")]
+    [SerializeField, Required] private LaserController laser;
+    [Tooltip("This ship's tractor beam (the TractorBeam child).")]
+    [SerializeField, Required] private TractorBeam tractor;
 
     [Header("Starting values")]
-    [Tooltip("Credits the crew starts with. Replaces the PlayerWallet asset at runtime.")]
+    [Tooltip("Credits the crew starts with.")]
     [SerializeField, Min(0)] private int startingCredits = 40;
     [SerializeField, Min(0)] private float startingFuel = 100f;
 
-    [Header("Cargo")]
-    [Tooltip("Cargo units before any Cargo upgrade, when no Hull is set (the hull's base hold wins).")]
-    [SerializeField, Min(0)] private int baseCargoUnits = 3;
-
     private ShipState state;
-    private LaserController laser;
-    private TractorBeam tractor;
+    // Same-object components, cached on first use
     private PlayerMovement movement;
+    private ShipSystemsManager systems;
+    private UnityEngine.InputSystem.PlayerInput input;
+    private Rigidbody2D body;
+    private SpriteRenderer hullRenderer;
     private bool startingPartsInstalled;
 
     /// <summary>Installed upgrade per slot: the content asset and its save record.</summary>
@@ -70,7 +77,8 @@ public class Ship : MonoBehaviour
     public bool IsCargoFull => State.IsCargoFull;
 
     public ShipHullDefinition Hull => hull;
-    public int BaseCargoUnits => hull != null ? hull.baseCargoUnits : baseCargoUnits;
+    public int BaseCargoUnits => hull != null ? hull.baseCargoUnits : 0;
+    public GameSession Session => session;
 
     /// <summary>The installed Cargo upgrade, or null for the base hold.</summary>
     public UpgradeDefinition CargoUpgrade => GetInstalled(UpgradeSlot.Cargo);
@@ -103,41 +111,33 @@ public class Ship : MonoBehaviour
         }
     }
 
-    /// <summary>This ship's mining laser (on a child object).</summary>
-    public LaserController Laser
-    {
-        get
-        {
-            if (laser == null)
-                laser = GetComponentInChildren<LaserController>(true);
-            return laser;
-        }
-    }
-
-    public TractorBeam Tractor
-    {
-        get
-        {
-            if (tractor == null)
-                tractor = GetComponentInChildren<TractorBeam>(true);
-            return tractor;
-        }
-    }
-
-    public PlayerMovement Movement
-    {
-        get
-        {
-            if (movement == null)
-                movement = GetComponentInChildren<PlayerMovement>(true);
-            return movement;
-        }
-    }
+    /// <summary>This ship's mining laser (Inspector).</summary>
+    public LaserController Laser => laser;
+    /// <summary>This ship's tractor beam (Inspector).</summary>
+    public TractorBeam Tractor => tractor;
+    /// <summary>Thrusters, on this same object.</summary>
+    public PlayerMovement Movement => movement != null ? movement : movement = GetComponent<PlayerMovement>();
+    /// <summary>Laser and tractor switching, on this same object.</summary>
+    public ShipSystemsManager Systems => systems != null ? systems : systems = GetComponent<ShipSystemsManager>();
+    /// <summary>The crew's input, on this same object.</summary>
+    public UnityEngine.InputSystem.PlayerInput Input => input != null ? input : input = GetComponent<UnityEngine.InputSystem.PlayerInput>();
+    public Rigidbody2D Body => body != null ? body : body = GetComponent<Rigidbody2D>();
+    /// <summary>The hull sprite, on this same object (ports draw it behind the doors while docked).</summary>
+    public SpriteRenderer HullRenderer => hullRenderer != null ? hullRenderer : hullRenderer = GetComponent<SpriteRenderer>();
 
     private void Awake()
     {
+        if (!Wiring.Check(this))
+            return;
         EnsureState();
         EnsureStartingParts();
+    }
+
+    /// <summary>The ship AI says one of its lines (an ai_messages.csv message_id) to this crew.</summary>
+    public void Say(string messageId)
+    {
+        if (ai != null)
+            ai.TriggerMessage(messageId);
     }
 
     /// <summary>A fresh ship gets its hull's parts the first time anything asks about them.</summary>
@@ -159,7 +159,7 @@ public class Ship : MonoBehaviour
     private ShipState NewStartingState() => new ShipState
     {
         id = shipId,
-        hullId = hull != null ? hull.Id : hullId,
+        hullId = hull != null ? hull.Id : "",
         name = shipName,
         credits = startingCredits,
         fuel = startingFuel,
@@ -222,7 +222,8 @@ public class Ship : MonoBehaviour
     {
         if (item == null)
             return null;
-        ItemInstance instance = ItemInstance.Create(item, source);
+        ItemInstance instance = ItemInstance.Create(item, source,
+            session != null ? session.CurrentSystemId : "", session != null ? session.Clock.Now : 0);
         return AddCargo(instance) ? instance : null;
     }
 
@@ -283,7 +284,6 @@ public class Ship : MonoBehaviour
         UpgradeSlot slot = upgrade.slot;
         InstalledUpgrade previous = installed.TryGetValue(slot, out var old) ? old.record : null;
 
-        GameSession session = GameSession.Current;
         InstalledUpgrade record = restoreRecord ?? new InstalledUpgrade
         {
             condition = 1f,
@@ -300,8 +300,8 @@ public class Ship : MonoBehaviour
         ApplySlot(slot, announce);
         if (announce)
         {
-            if (slot == UpgradeSlot.MiningLaser && AI_Manager.Instance != null)
-                AI_Manager.Instance.TriggerMessage("LaserUpgraded");
+            if (slot == UpgradeSlot.MiningLaser)
+                Say("LaserUpgraded");
             UpgradeInstalled?.Invoke(slot);
         }
         return previous;
@@ -394,7 +394,7 @@ public class Ship : MonoBehaviour
         state = new ShipState
         {
             id = shipId, // the scene ship keeps its id
-            hullId = !string.IsNullOrEmpty(saved.hullId) ? saved.hullId : hull != null ? hull.Id : hullId,
+            hullId = !string.IsNullOrEmpty(saved.hullId) ? saved.hullId : hull != null ? hull.Id : "",
             name = string.IsNullOrEmpty(saved.name) ? shipName : saved.name,
             credits = Mathf.Max(0, saved.credits),
             fuel = saved.fuel,
@@ -450,34 +450,5 @@ public class Ship : MonoBehaviour
             rb.rotation = rotation;
         }
         transform.SetPositionAndRotation(new Vector3(position.x, position.y, 0f), Quaternion.Euler(0f, 0f, rotation));
-    }
-
-    // ---------------------------------------------------------------- Binding
-
-    private static bool warnedFallback;
-
-    /// <summary>
-    /// The ship a HUD or port component should use: the one assigned in the Inspector, else a Ship
-    /// on a parent, else the first Ship in the scene (fine while there is one ship; split-screen in
-    /// step 11 assigns them explicitly).
-    /// </summary>
-    public static Ship Resolve(Component requester, Ship assigned)
-    {
-        if (assigned != null)
-            return assigned;
-
-        Ship ship = requester != null ? requester.GetComponentInParent<Ship>() : null;
-        if (ship != null)
-            return ship;
-
-        ship = FindAnyObjectByType<Ship>();
-        if (ship == null)
-            Debug.LogError($"{(requester ? requester.name : "?")}: no Ship component in the scene. Add Ship to the PlayerShip object.", requester);
-        else if (!warnedFallback)
-        {
-            warnedFallback = true;
-            Debug.Log($"[Ship] Components without an assigned Ship are using '{ship.name}'.", ship);
-        }
-        return ship;
     }
 }

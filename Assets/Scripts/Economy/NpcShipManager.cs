@@ -6,7 +6,8 @@ using UnityEngine;
 /// Draws NPC traders as ships while they are in the player's system (design: "An NPC becomes a
 /// visible ship only in a system a player is in"). Everywhere else they stay timers in the economy
 /// tick. Ships are placed from each trader's saved trip (NpcShipPath), so loading a save, pausing or
-/// changing the tick never puts them out of step. One per scene, on the NpcShips object.
+/// changing the tick never puts them out of step. One per scene, on the NpcShips object, with the
+/// GameSession assigned in the Inspector.
 /// </summary>
 [DisallowMultipleComponent]
 public class NpcShipManager : MonoBehaviour
@@ -30,6 +31,9 @@ public class NpcShipManager : MonoBehaviour
         public Color nameColor = new Color(1f, 1f, 1f, 0.85f);
     }
 
+    [Tooltip("The scene's GameSession (economy, clock, current system).")]
+    [SerializeField, Required] private GameSession session;
+
     [Tooltip("Where ships enter and leave this system. Trip times assume the system centre (0, 0).")]
     [SerializeField] private Vector2 jumpPoint = Vector2.zero;
 
@@ -49,10 +53,11 @@ public class NpcShipManager : MonoBehaviour
     /// <summary>NPC ids with a visible ship right now.</summary>
     public IReadOnlyCollection<string> VisibleNpcIds => views.Keys;
 
+    private void Awake() => Wiring.Check(this);
+
     private void LateUpdate()
     {
-        GameSession session = GameSession.Current;
-        EconomySimulation economy = session != null ? session.Economy : null;
+        EconomySimulation economy = session.Economy;
         shownThisFrame.Clear();
 
         if (economy != null)

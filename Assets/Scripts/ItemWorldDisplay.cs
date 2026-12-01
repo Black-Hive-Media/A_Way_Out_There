@@ -9,9 +9,24 @@ public class ItemWorldDisplay : MonoBehaviour
 
     /// <summary>How this item came to be floating here (debris field or a mined asteroid).</summary>
     public AcquisitionSource Source { get; private set; } = AcquisitionSource.Debris;
-    private Rigidbody2D rb; 
+    private Rigidbody2D rb;
     private float seed;
-    private GameObject newVisuals;
+    private ItemPoolManager pool;
+
+    /// <summary>The glow and beam effect on this item's visual (null if the visual has none).</summary>
+    public AlphaBeam Glow { get; private set; }
+
+    /// <summary>Called once by the pool that created this item.</summary>
+    public void Init(ItemPoolManager owner) => pool = owner;
+
+    /// <summary>Back to the pool (collected, or drifted off the map).</summary>
+    public void ReturnToPool()
+    {
+        if (pool != null)
+            pool.ReleaseItem(gameObject);
+        else
+            gameObject.SetActive(false);
+    }
 
    
     /// <summary>
@@ -28,6 +43,7 @@ public class ItemWorldDisplay : MonoBehaviour
         //Debug.Log(parent.name + "  " + data.name);
         itemData = data;
         Source = source;
+        Glow = null;
         rb = GetComponent<Rigidbody2D>();
         seed = Random.value * 100f; // Unique seed for Perlin noise
 
@@ -42,6 +58,7 @@ public class ItemWorldDisplay : MonoBehaviour
             // 3. Reset local position/rotation to align with the parent
             visual.transform.localPosition = Vector3.zero;
             visual.transform.localRotation = Quaternion.identity;
+            Glow = visual.GetComponent<AlphaBeam>(); // on the root of the visual it just made
         }
         // Update the visuals based on the ScriptableObject
         /*if (spriteRenderer != null && data.visualPrefab != null)
@@ -54,17 +71,14 @@ public class ItemWorldDisplay : MonoBehaviour
         gameObject.name = $"Item_{data.itemName}";
     }
 
-    public void OnItemPickup(CollectibleItem newItem)
+    /// <summary>The ship AI's line for picking this item up, or null for none.</summary>
+    public string PickupLine()
     {
-        // The AI reacts based on the type and value
-        if (newItem is LivingCargo cargo && cargo.isHostile)
-        {
-            AI_Manager.Instance.TriggerMessage("PickedUpOutlaw");
-        }
-        else if (newItem.targetSpacePort != null && newItem.targetSpacePort.portType == SpacePortDefinition.PortType.Refinery)
-        {
-            AI_Manager.Instance.TriggerMessage("PickedUpDirt");
-        }
+        if (itemData is LivingCargo cargo && cargo.isHostile)
+            return "PickedUpOutlaw";
+        if (itemData != null && itemData.targetSpacePort != null && itemData.targetSpacePort.portType == SpacePortDefinition.PortType.Refinery)
+            return "PickedUpDirt";
+        return null;
     }
     void FixedUpdate()
     {

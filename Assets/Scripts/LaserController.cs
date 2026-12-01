@@ -1,17 +1,25 @@
-using System.Security.Cryptography;
 using UnityEngine;
-using UnityEngine.InputSystem;
-using static MiningLaserStats;
+using MaxAsteriodSizeCapable = AsteroidHandler.AsteriodSize;
+
+public enum MineResult
+{
+    /// <summary>Still cutting (or nothing to say).</summary>
+    Cutting,
+    /// <summary>Mined out this frame.</summary>
+    Depleted,
+    /// <summary>Too big for this laser (reported once per rock).</summary>
+    TooBig,
+}
 
 public interface IMineable
 {
-    // Returns true if the object was successfully destroyed/depleted
-    bool OnMined(float damage, float yieldBonus, MaxAsteriodSizeCapable canHandleSize);
+    MineResult OnMined(float damage, float yieldBonus, MaxAsteriodSizeCapable canHandleSize);
 }
+
 public class LaserController : MonoBehaviour
 {
-    [Tooltip("Old: the laser's stats asset. Its numbers now come from the installed Mining Laser part; only used if no part is installed. Removed once the step 8 migration is confirmed.")]
-    public MiningLaserStats currentStats;
+    [Tooltip("The ship this laser is mounted on (it speaks the AI lines about mining).")]
+    [SerializeField, Required] private Ship ship;
 
     [Tooltip("Layers the beam can hit (asteroids).")]
     [SerializeField] private LayerMask targetLayers;
@@ -35,7 +43,6 @@ public class LaserController : MonoBehaviour
     public float BonusYield { get { EnsureStats(); return bonusYield; } }
     public MaxAsteriodSizeCapable MaxAsteroidSize { get { EnsureStats(); return maxAsteroidSize; } }
     public float BeamRange { get { EnsureStats(); return beamRange; } }
-    private LayerMask Targets => targetLayers.value != 0 || currentStats == null ? targetLayers : currentStats.validTargets;
 
     private bool isFiring = false;
     [Header("Visuals")]
@@ -48,6 +55,8 @@ public class LaserController : MonoBehaviour
     [SerializeField] private GameObject beamParent;
     [SerializeField] private Transform beamSprite; // The Transform of your Core Sprite
     [SerializeField] private float beamThickness = 0.5f;
+    private void Awake() => Wiring.Check(this);
+
     void Update()
     {
         if (isFiring)
@@ -102,7 +111,7 @@ public class LaserController : MonoBehaviour
         Vector2 direction = ApplyWobble(transform.up, BeamWobble);
 
         // 2. Perform a Raycast to see where the beam should stop
-        RaycastHit2D hit = Physics2D.Raycast(transform.position, direction, BeamRange, Targets);
+        RaycastHit2D hit = Physics2D.Raycast(transform.position, direction, BeamRange, targetLayers);
 
         // 3. Set the start of the line (The ship's gun)
         beamLine.SetPosition(0, transform.position);
@@ -187,17 +196,13 @@ public class LaserController : MonoBehaviour
             float damageThisFrame = MiningSpeed * Time.deltaTime;
 
             // 3. Pass stats to the object
-            bool isDepleted = mineable.OnMined(
-                damageThisFrame,
-                BonusYield,
-                MaxAsteroidSize
-            );
+            MineResult result = mineable.OnMined(damageThisFrame, BonusYield, MaxAsteroidSize);
 
-            // 4. AI Feedback: Trigger a snarky comment if we finish mining a big rock
-            if (isDepleted)
-            {
-                AI_Manager.Instance.TriggerMessage("AsteroidDestroyed");
-            }
+            // 4. AI feedback through this laser's ship
+            if (result == MineResult.Depleted)
+                ship.Say("AsteroidDestroyed");
+            else if (result == MineResult.TooBig)
+                ship.Say("GetBetterLaser");
         }
     }
     public void Fire(bool doFire)//(InputAction.CallbackContext context)
