@@ -1,0 +1,8 @@
+id,name,handling,description
+cat_refinable,Refinable,Trade,Ore and minerals that refineries turn into useful stuff.
+cat_medical,Medical,Trade,Bandages and medicines. Some go off if kept too long.
+cat_food_drink,Food and Drink,Trade,Snacks and drinks for hungry stations.
+cat_tech,Tech,Trade,Gadgets and electronics.
+cat_ship_part,Ship Part,Install,Salvaged parts. Sell them or install them at a port.
+cat_living_cargo,Living Cargo,Deliver,Passengers and pets who need a ride somewhere.
+cat_spoiled,Spoiled Goods,Trade,Things that went off. Ports take them cheaply.

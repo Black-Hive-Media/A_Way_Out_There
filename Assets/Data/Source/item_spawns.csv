@@ -1,0 +1,13 @@
+id,system_id,item_id,source,weight,min_laser_tier,notes
+spn_sol_debris_bandages,sys_sol,itm_bandages,DebrisField,10,1,From the old debris item pool (all equal)
+spn_sol_debris_cat_in_pet_carrier,sys_sol,itm_cat_in_pet_carrier,DebrisField,10,1,
+spn_sol_debris_first_aid_kit,sys_sol,itm_first_aid_kit,DebrisField,10,1,
+spn_sol_debris_gold,sys_sol,itm_gold,DebrisField,10,1,
+spn_sol_debris_landing_gear,sys_sol,itm_landing_gear,DebrisField,10,1,
+spn_sol_debris_outlaw,sys_sol,itm_outlaw,DebrisField,10,1,
+spn_sol_debris_person,sys_sol,itm_person,DebrisField,10,1,
+spn_sol_debris_tritanium,sys_sol,itm_tritanium,DebrisField,10,1,
+spn_sol_debris_vapo_rub,sys_sol,itm_vapo_rub,DebrisField,10,1,
+spn_sol_debris_warp_drive,sys_sol,itm_warp_drive,DebrisField,10,1,
+spn_sol_tiny_gold,sys_sol,itm_gold,AsteroidTiny,86,1,From the old Tiny asteroid loot table
+spn_sol_large_gold,sys_sol,itm_gold,AsteroidLarge,80,1,From the old Large asteroid loot table

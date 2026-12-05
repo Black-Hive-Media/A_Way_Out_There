@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c2c9ff483b089547b6538d9f1ea0bbe, type: 3}
+  m_Name: var_landing_gear_dented
+  m_EditorClassIdentifier: Assembly-CSharp::ItemVariantDefinition
+  id: var_landing_gear_dented
+  item: {fileID: 11400000, guid: 4ab3e22af72361c4a85107d57e9ba5d7, type: 2}
+  displayName: Dented
+  valueMultiplier: 0.6
+  spawnPercent: 40
+  conditionMin: 0.4
+  conditionMax: 0.7
+  worldSprite: {fileID: 21300000, guid: 0f6aa6d2eab84d249a67c847a449705c, type: 3}
+  icon: {fileID: 21300000, guid: 5cc6e6a9c3846d641b06b0a871b17d69, type: 3}
+  tint: {r: 1, g: 1, b: 1, a: 1}
+  prefabOverride: {fileID: 0}

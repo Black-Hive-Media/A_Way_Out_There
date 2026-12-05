@@ -11,7 +11,9 @@ public class ItemPoolManager : MonoBehaviour
     private ObjectPool<GameObject> itemPool; 
 
     [SerializeField, Required] private GameObject[] asteroidPrefabs;
-    [SerializeField, Required] private GameObject itemPrefab; 
+    [SerializeField, Required] private GameObject itemPrefab;
+    [Tooltip("The scene's GameSession: asteroids pick their drops from its item spawn rules.")]
+    [SerializeField, Required] private GameSession session;
 
     private void Awake()
     {
@@ -37,7 +39,7 @@ public class ItemPoolManager : MonoBehaviour
     {
         GameObject obj = Instantiate(asteroidPrefabs[UnityEngine.Random.Range(0, asteroidPrefabs.Length)]);
         if (obj.TryGetComponent(out AsteroidHandler asteroid))
-            asteroid.Init(this);
+            asteroid.Init(this, session);
         else
             Debug.LogError($"[Pool] Asteroid prefab {obj.name} has no AsteroidHandler.", this);
         return obj;

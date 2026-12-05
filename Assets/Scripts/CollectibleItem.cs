@@ -43,6 +43,12 @@ public abstract class CollectibleItem : ContentDefinition//ShipItem
     [Header("Hud Info")]
     public GameObject prefabForHud;
 
+    [Header("Art")]
+    [Tooltip("This item's own look in space, drawn on its visual's body sprite. Empty = the visual's sprite.")]
+    public Sprite worldSprite;
+    [Tooltip("This item's picture in the cargo HUD, drawn on its HUD icon. Empty = the HUD prefab's picture.")]
+    public Sprite icon;
+
     /// <summary>ItemCategories id of this kind of item (each subclass sets its own).</summary>
     public virtual string CategoryId => "";
 }

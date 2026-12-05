@@ -14,9 +14,8 @@ public class CollectibleItemSpawner : MonoBehaviour
     public float maxDistanceFromPlayer = 40f;
     public float itemSpacingRadius = 15f; // "Poisson" spacing
 
-    [Header("Databases")]
-    public List<CollectibleItem> itemPool; // All possible ScriptableObjects
-    public SolarSystemDefinition currentSystem;
+    [Tooltip("The scene's GameSession: items come from its item spawn rules (item_spawns.csv, source DebrisField).")]
+    [SerializeField, Required] private GameSession session;
 
     public LayerMask layersToIgnore; // Set "MapBoundary" layer here in Inspector
     [Header("Safe Zone Settings")]
@@ -67,11 +66,16 @@ public class CollectibleItemSpawner : MonoBehaviour
         // 4. Success? Spawn it.
         if (isValid)
         {
-            CollectibleItem selectedData = itemPool[Random.Range(0, itemPool.Count)];
-            SpawnItemWorldObject(selectedData, spawnPos);
+            CollectibleItem selectedData = session.Items.PickSpawn(session.CurrentSystemId, ItemSpawnDefinition.Source.DebrisField, 1);
+            if (selectedData == null)
+            {
+                Debug.LogWarning($"[Spawns] No item_spawns.csv row for DebrisField in {session.CurrentSystemId}; nothing spawned.", this);
+                return;
+            }
+            SpawnItemWorldObject(selectedData, session.Items.PickVariant(selectedData), spawnPos);
         }
     }
-    void SpawnItemWorldObject(CollectibleItem data, Vector2 position)
+    void SpawnItemWorldObject(CollectibleItem data, ItemVariantDefinition variant, Vector2 position)
     {
         // Use Object Pooling here for performance in 2026
         /* GameObject itemObj = pool.GetFromPool();
@@ -88,7 +92,7 @@ public class CollectibleItemSpawner : MonoBehaviour
 
         if (display != null)
         {
-            display.Setup(data, itemObj, AcquisitionSource.Debris);
+            display.Setup(data, itemObj, AcquisitionSource.Debris, variant);
         }
     }
 }

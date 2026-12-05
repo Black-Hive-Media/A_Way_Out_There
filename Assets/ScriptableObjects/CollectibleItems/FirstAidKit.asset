@@ -30,4 +30,6 @@ MonoBehaviour:
   perishedItem: {fileID: 11400000, guid: 1d663e182f2e9804081f9370c84967ae, type: 2}
   cargoUnitsRequired: 1
   prefabForHud: {fileID: 9066168658963401772, guid: 4a784662a2599ca458900a4b934b262d, type: 3}
+  worldSprite: {fileID: 21300000, guid: 2bb92a1964f9dca47b24ce0b884b2327, type: 3}
+  icon: {fileID: 21300000, guid: fba63199096a3044a8bbf932069c40d4, type: 3}
   isPerishable: 0

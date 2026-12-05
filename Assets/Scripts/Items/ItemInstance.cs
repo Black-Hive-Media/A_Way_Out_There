@@ -22,7 +22,7 @@ public class ItemInstance
 
     public string instanceId;
     public string itemId;
-    /// <summary>Empty until item variants exist.</summary>
+    /// <summary>ItemVariant content id (Glittering, Dented...), or empty for the plain item.</summary>
     public string variantId = "";
     public string shipId = "";
     /// <summary>0..1, 1 = perfect.</summary>
@@ -42,8 +42,9 @@ public class ItemInstance
 
     [NonSerialized] private CollectibleItem definition;
 
-    /// <summary>A new instance of a content item, found in systemId at simTime.</summary>
-    public static ItemInstance Create(CollectibleItem item, AcquisitionSource source, string systemId, double simTime)
+    /// <summary>A new instance of a content item, found in systemId at simTime (optionally a variant, at a condition).</summary>
+    public static ItemInstance Create(CollectibleItem item, AcquisitionSource source, string systemId, double simTime,
+        ItemVariantDefinition variant = null, float condition = 1f)
     {
         if (item == null)
             throw new ArgumentNullException(nameof(item));
@@ -57,6 +58,8 @@ public class ItemInstance
             source = source,
             acquiredSystemId = systemId ?? "",
             acquiredAt = simTime,
+            variantId = variant != null ? variant.Id : "",
+            condition = Mathf.Clamp01(condition),
             definition = item,
         };
         if (item.Perishes)

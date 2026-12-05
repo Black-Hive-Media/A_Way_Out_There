@@ -23,6 +23,13 @@ MonoBehaviour:
   foundInSystem: {fileID: 11400000, guid: 0b41cdc4fcfc73c4983bd134ff668c21, type: 2}
   baseValue: 20
   targetSpacePort: {fileID: 11400000, guid: 4953cf025db95634dae4782409e08eb5, type: 2}
+  minPrice: 0
+  maxPrice: 0
+  maxPriceStep: 0
+  perishSeconds: 0
+  perishedItem: {fileID: 0}
   cargoUnitsRequired: 1
   prefabForHud: {fileID: 9066168658963401772, guid: 4a784662a2599ca458900a4b934b262d, type: 3}
+  worldSprite: {fileID: 21300000, guid: 43a3571370a11734d9cc8267d07c1a7c, type: 3}
+  icon: {fileID: 21300000, guid: 1b1c5f07884f7e44db5cd3e1cce740d5, type: 3}
   purityPercentage: 100

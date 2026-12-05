@@ -141,7 +141,7 @@ public sealed class SaveService
     /// <summary>Fresh universe and starting ships, written to the slot.</summary>
     public bool NewGame(int slot)
     {
-        session.SetUniverse(new UniverseState());
+        session.SetUniverse(new UniverseState { createdAtUtc = DateTime.UtcNow.ToString("o") });
         foreach (Ship ship in SceneShips())
             ship.ResetToStart();
         Debug.Log($"[Save] New game in slot {slot}.");
