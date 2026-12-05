@@ -226,7 +226,7 @@ public class SpacePortUI : MonoBehaviour
             if (!sellButtons.TryGetValue(item.instanceId, out GameObject row) || row == null)
                 continue;
             CollectibleItem definition = item.Definition;
-            string itemName = definition != null ? definition.itemName : item.itemId;
+            string itemName = Session != null ? Session.Items.NameOf(item) : item.itemId;
             if (MarketService.IsBuyback(portId, item))
                 itemName += " (bought here)";
             string value = definition == null ? "?" :

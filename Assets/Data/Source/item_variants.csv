@@ -1,0 +1,7 @@
+id,item_id,name,value_multiplier,spawn_percent,condition_min,condition_max,tint,prefab_override,world_sprite,icon,notes
+var_gold_glittering,itm_gold,Glittering,1.5,10,1,1,,,Assets/Art/Items/var_gold_glittering.png,Assets/Art/Items/Icons/icon_var_gold_glittering.png,spawn_percent = share of this item's finds; the rest are plain
+var_tritanium_pure,itm_tritanium,Pure,1.4,10,1,1,,,Assets/Art/Items/var_tritanium_pure.png,Assets/Art/Items/Icons/icon_var_tritanium_pure.png,
+var_landing_gear_dented,itm_landing_gear,Dented,0.6,40,0.4,0.7,,,Assets/Art/Items/var_landing_gear_dented.png,Assets/Art/Items/Icons/icon_var_landing_gear_dented.png,condition matters when installing salvaged parts (step 9)
+var_landing_gear_pristine,itm_landing_gear,Pristine,1.3,10,0.95,1,,,Assets/Art/Items/var_landing_gear_pristine.png,Assets/Art/Items/Icons/icon_var_landing_gear_pristine.png,
+var_warp_drive_dented,itm_warp_drive,Dented,0.6,40,0.4,0.7,,,Assets/Art/Items/var_warp_drive_dented.png,Assets/Art/Items/Icons/icon_var_warp_drive_dented.png,
+var_warp_drive_pristine,itm_warp_drive,Pristine,1.3,10,0.95,1,,,Assets/Art/Items/var_warp_drive_pristine.png,Assets/Art/Items/Icons/icon_var_warp_drive_pristine.png,

@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7cfb3d7f8b7e0bb46a9c249ff1345a4a, type: 3}
+  m_Name: spn_sol_debris_outlaw
+  m_EditorClassIdentifier: Assembly-CSharp::ItemSpawnDefinition
+  id: spn_sol_debris_outlaw
+  system: {fileID: 11400000, guid: e5c424d799bc78e4bb33b7a8f531f2eb, type: 2}
+  item: {fileID: 11400000, guid: 337aa29d292af634dba741b4b7fadcdb, type: 2}
+  source: 0
+  weight: 10
+  minLaserTier: 1

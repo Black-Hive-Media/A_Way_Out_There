@@ -1,6 +1,6 @@
 /// <summary>
 /// Item category ids. Each item subclass reports one; PortDemand rows and industries refer to
-/// them. They become ItemCategory content (with handling Trade / Deliver / Install) later.
+/// them. Each has an ItemCategory content asset (item_categories.csv) with its name and handling.
 /// </summary>
 public static class ItemCategories
 {

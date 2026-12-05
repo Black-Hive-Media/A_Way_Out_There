@@ -177,6 +177,12 @@ public class CargoManager : MonoBehaviour
             hud.icon.name = $"{definition.prefabForHud.name} [{item.ShortId}]";
             hud.icon.transform.position = slot.position;
             hud.icon.transform.SetParent(slot);
+            Sprite picture = ship.Session != null && ship.Session.Items != null ? ship.Session.Items.IconOf(item) : null;
+            if (picture != null && hud.icon.TryGetComponent(out Image image))
+            {
+                image.sprite = picture;
+                image.preserveAspect = true;
+            }
         }
         iconsById[item.instanceId] = hud;
     }

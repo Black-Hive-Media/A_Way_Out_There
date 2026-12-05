@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c2c9ff483b089547b6538d9f1ea0bbe, type: 3}
+  m_Name: var_warp_drive_pristine
+  m_EditorClassIdentifier: Assembly-CSharp::ItemVariantDefinition
+  id: var_warp_drive_pristine
+  item: {fileID: 11400000, guid: 7b8a0dee1d8b6e64ba176df88dc448fd, type: 2}
+  displayName: Pristine
+  valueMultiplier: 1.3
+  spawnPercent: 10
+  conditionMin: 0.95
+  conditionMax: 1
+  worldSprite: {fileID: 21300000, guid: b446d8bccd151ed43a0f493a7aea36b9, type: 3}
+  icon: {fileID: 21300000, guid: 627f70c8b4a02e347a09831a58b8f8ef, type: 3}
+  tint: {r: 1, g: 1, b: 1, a: 1}
+  prefabOverride: {fileID: 0}

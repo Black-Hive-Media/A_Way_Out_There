@@ -43280,6 +43280,7 @@ MonoBehaviour:
   - {fileID: 7384370985009879569, guid: cef08b363a1cb71429f15a8500c62bdd, type: 3}
   - {fileID: 9190269416461014169, guid: 88548cf7896606c4eba329c4e477f714, type: 3}
   itemPrefab: {fileID: 5485998307230548199, guid: 3e7e7d24e1310484789f8279358f8b8f, type: 3}
+  session: {fileID: 1068458267}
 --- !u!114 &2115499856
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -43298,6 +43299,7 @@ MonoBehaviour:
   minDistanceFromPlayer: 60
   maxDistanceFromPlayer: 100
   itemSpacingRadius: 20
+  session: {fileID: 1068458267}
   itemPool:
   - {fileID: 11400000, guid: 06bea6f988dce2143b97443b6144b5d7, type: 2}
   - {fileID: 11400000, guid: c17919898baf23b448bcf9174fd1105e, type: 2}

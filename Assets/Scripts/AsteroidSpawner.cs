@@ -98,8 +98,6 @@ public class AsteroidSpawner : MonoBehaviour
         // 4. Success? Spawn it.
         if (isValid)
         {
-            //   ShipItem selectedData = itemPool[Random.Range(0, itemPool.Count)];
-            //  SpawnItemWorldObject(selectedData, spawnPos);
             GameObject asteroid = pool.GetAsteroid();
 
             asteroid.transform.position = spawnPos;

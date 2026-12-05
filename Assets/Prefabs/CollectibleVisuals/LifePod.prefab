@@ -16212,6 +16212,8 @@ MonoBehaviour:
   sprite: {fileID: 1139889202124152769}
   tractorBeamFX: {fileID: 5520027291815765804}
   tractorEffect: {fileID: 5520027291815765804}
+  bodySprites:
+  - {fileID: 6197925744743032001}
 --- !u!1 &5696618796711038463
 GameObject:
   m_ObjectHideFlags: 0

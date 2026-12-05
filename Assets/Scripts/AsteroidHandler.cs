@@ -4,17 +4,19 @@ using UnityEngine;
 public class AsteroidHandler : MonoBehaviour, IMineable
 {
     [Header("Drop Settings")]
-    [SerializeField] private List<LootEntry> lootTable;
-    [SerializeField] private int minDropCount = 1;
+    [Tooltip("What drops comes from item_spawns.csv (source Asteroid<Size>, for this rock's size).")]
+[SerializeField] private int minDropCount = 1;
     [SerializeField] private int maxDropCount = 3;
     [SerializeField] private float scatterForce = 20f;
 
     [SerializeField] private float health = 5f;
     [SerializeField] private AsteriodSize asteriodSize;
-    [SerializeField] private CollectibleItem internalItem; 
-    /// <summary>True once this rock has told a too-weak laser so (once per life, so the AI doesn't repeat itself).</summary>
+/// <summary>True once this rock has told a too-weak laser so (once per life, so the AI doesn't repeat itself).</summary>
     private bool saidTooBig;
     private ItemPoolManager pool;
+    private GameSession session;
+    /// <summary>Mining Laser tier of whoever is cutting this rock (gates rare drops).</summary>
+    private int minerLaserTier = 1;
 
     private float currentHealth;
     private bool isDead = false;
@@ -39,7 +41,11 @@ public class AsteroidHandler : MonoBehaviour, IMineable
         rb = GetComponent<Rigidbody2D>();
     }
     /// <summary>Called once by the pool that created this asteroid.</summary>
-    public void Init(ItemPoolManager owner) => pool = owner;
+    public void Init(ItemPoolManager owner, GameSession gameSession)
+    {
+        pool = owner;
+        session = gameSession;
+    }
 
     /// <summary>Back to the pool (mined out, or drifted off the map).</summary>
     public void ReturnToPool()
@@ -78,9 +84,10 @@ public class AsteroidHandler : MonoBehaviour, IMineable
 
         rb.AddForce(new Vector2(noiseX, noiseY) * 0.2f);
     }
-    public MineResult OnMined(float damage, float yieldBonus, AsteriodSize maxAsteriodSize)
+    public MineResult OnMined(float damage, float yieldBonus, AsteriodSize maxAsteriodSize, int laserTier)
     {
         if (isDead) return MineResult.Cutting;
+        minerLaserTier = Mathf.Max(1, laserTier);
 
         // Can this laser cut a rock this big? (Checked every time: a better laser may come along.)
         if ((int)maxAsteriodSize < (int)asteriodSize)
@@ -115,34 +122,26 @@ public class AsteroidHandler : MonoBehaviour, IMineable
         // Apply yield bonus (e.g., Tier 1 Soft Cut Laser)
         int finalCount = Mathf.FloorToInt(baseCount * (1f + yieldBonus));
 
+        if (session == null || session.Items == null)
+        {
+            Debug.LogError($"{name}: no GameSession (it wasn't made by an ItemPoolManager), so it can't pick drops.", this);
+            return;
+        }
+        ItemSpawnDefinition.Source source = ItemSpawnDefinition.ForAsteroid(asteriodSize);
         for (int i = 0; i < finalCount; i++)
         {
-            CollectibleItem selectedItem = GetWeightedRandomItem();
-            if (selectedItem != null)
+            CollectibleItem selectedItem = session.Items.PickSpawn(session.CurrentSystemId, source, minerLaserTier);
+            if (selectedItem == null)
             {
-                SpawnDroppedItem(selectedItem);
+                Debug.LogWarning($"[Spawns] No item_spawns.csv row for {source} in {session.CurrentSystemId} (laser tier {minerLaserTier}); {name} dropped nothing.", this);
+                return;
             }
+            SpawnDroppedItem(selectedItem, session.Items.PickVariant(selectedItem));
         }
 
     }
 
-    private CollectibleItem GetWeightedRandomItem()
-    {
-        int totalWeight = 0;
-        foreach (var entry in lootTable) totalWeight += entry.weight;
-
-        int randomValue = Random.Range(0, totalWeight);
-        int currentWeight = 0;
-
-        foreach (var entry in lootTable)
-        {
-            currentWeight += entry.weight;
-            if (randomValue < currentWeight) return entry.item;
-        }
-        return null;
-    }
-
-    private void SpawnDroppedItem(CollectibleItem itemData)
+    private void SpawnDroppedItem(CollectibleItem itemData, ItemVariantDefinition variant)
     {
         // Use your existing Pool Manager
         if (pool == null)
@@ -162,7 +161,7 @@ public class AsteroidHandler : MonoBehaviour, IMineable
         // Setup visuals and data
         //if (itemObj.GetComponent<ItemWorldDisplay>() != null) 
         //{//error on mining here
-        itemObj.GetComponent<ItemWorldDisplay>().Setup(itemData, itemObj, AcquisitionSource.Mined);
+        itemObj.GetComponent<ItemWorldDisplay>().Setup(itemData, itemObj, AcquisitionSource.Mined, variant);
         //}
 
         // Add a "scatter" effect so they don't just stack in one spot

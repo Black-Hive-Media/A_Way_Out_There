@@ -7,6 +7,9 @@ public class ItemWorldDisplay : MonoBehaviour
     // The actual data reference for this specific instance
     public CollectibleItem itemData { get; private set; }
 
+    /// <summary>Which version of the item this is (Glittering, Dented...), or null for plain.</summary>
+    public ItemVariantDefinition Variant { get; private set; }
+
     /// <summary>How this item came to be floating here (debris field or a mined asteroid).</summary>
     public AcquisitionSource Source { get; private set; } = AcquisitionSource.Debris;
     private Rigidbody2D rb;
@@ -33,7 +36,7 @@ public class ItemWorldDisplay : MonoBehaviour
     /// This is called by the Spawner immediately after getting the object from the pool.
     /// </summary>
     ///
-    public void Setup(CollectibleItem data, GameObject parent, AcquisitionSource source = AcquisitionSource.Debris)
+    public void Setup(CollectibleItem data, GameObject parent, AcquisitionSource source = AcquisitionSource.Debris, ItemVariantDefinition variant = null)
     {
         foreach (Transform child in transform)
         {
@@ -43,6 +46,7 @@ public class ItemWorldDisplay : MonoBehaviour
         //Debug.Log(parent.name + "  " + data.name);
         itemData = data;
         Source = source;
+        Variant = variant;
         Glow = null;
         rb = GetComponent<Rigidbody2D>();
         seed = Random.value * 100f; // Unique seed for Perlin noise
@@ -51,14 +55,22 @@ public class ItemWorldDisplay : MonoBehaviour
         rb.linearVelocity = Random.insideUnitCircle * itemData.driftSpeed;
         rb.angularVelocity = Random.Range(-itemData.rotationSpeed, itemData.rotationSpeed);
        
-        if (data.visualPrefab != null)
+        GameObject visualPrefab = variant != null && variant.prefabOverride != null ? variant.prefabOverride : data.visualPrefab;
+        if (visualPrefab != null)
         {
-            GameObject visual = Instantiate(data.visualPrefab, transform);
+            GameObject visual = Instantiate(visualPrefab, transform);
 
             // 3. Reset local position/rotation to align with the parent
             visual.transform.localPosition = Vector3.zero;
             visual.transform.localRotation = Quaternion.identity;
             Glow = visual.GetComponent<AlphaBeam>(); // on the root of the visual it just made
+            if (Glow != null)
+            {
+                Sprite art = variant != null && variant.worldSprite != null ? variant.worldSprite : data.worldSprite;
+                Glow.SetBodySprite(art);
+                bool variantHasArt = variant != null && variant.worldSprite != null;
+                Glow.SetTint(variant != null && !variantHasArt ? variant.tint : Color.white);
+            }
         }
         // Update the visuals based on the ScriptableObject
         /*if (spriteRenderer != null && data.visualPrefab != null)

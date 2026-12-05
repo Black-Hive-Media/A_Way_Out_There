@@ -13,7 +13,7 @@ public enum MineResult
 
 public interface IMineable
 {
-    MineResult OnMined(float damage, float yieldBonus, MaxAsteriodSizeCapable canHandleSize);
+    MineResult OnMined(float damage, float yieldBonus, MaxAsteriodSizeCapable canHandleSize, int laserTier);
 }
 
 public class LaserController : MonoBehaviour
@@ -196,7 +196,8 @@ public class LaserController : MonoBehaviour
             float damageThisFrame = MiningSpeed * Time.deltaTime;
 
             // 3. Pass stats to the object
-            MineResult result = mineable.OnMined(damageThisFrame, BonusYield, MaxAsteroidSize);
+            UpgradeDefinition part = ship.GetInstalled(UpgradeSlot.MiningLaser);
+            MineResult result = mineable.OnMined(damageThisFrame, BonusYield, MaxAsteroidSize, part != null ? part.tier : 1);
 
             // 4. AI feedback through this laser's ship
             if (result == MineResult.Depleted)
