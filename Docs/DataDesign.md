@@ -537,8 +537,10 @@ Each step builds on the one before and leaves the game playable. Status is noted
 7.  Done (PRs #8 and #9, as 7a and 7b). Economy tick and NPC traders. Timer-only NPCs first, then visible NPC ships in a player's system. Market events (such as a festival doubling food demand in one system) ship in this step.
 8.  Done (PR #10). Upgrades. UpgradeDefinition and UpgradeStat replace ShipUpgrade and MiningLaserStats. StoreManager installs and trades in. UpgradeButton finds the next tier by ID, not by comparing asset name strings.
 8a. Done (PR #11). Wiring and clean-up. Remove hidden connections from game code (scene searches, singletons, GameSession.Current, child and parent searches, tags), wire everything in the Inspector with [Required] fields, add the code rules and scene wiring tests, and remove the step 1–8 migration leftovers. See Docs/adr/0001-inspector-wiring-no-scene-lookups.md.
-8b. In progress. Content catch-up. ItemVariant, ItemSpawn and ItemCategory content (retiring itemPool and LootEntry), the Codex, and the Universe created_at and playtime fields.
-9.  Not started. Wear and repairs. Collision wear, tractor overheat wear, performance scaling, the port Repairs tab, and installing salvaged parts. See Changes from this design for what replaced the original plan.
+8b. Done (PR #12). Content catch-up. ItemVariant, ItemSpawn and ItemCategory content (retiring itemPool and LootEntry), the Codex, and the Universe created_at and playtime fields.
+9.  Done (committed; PR pending). Wear and repairs. Collision wear, tractor overheat wear, performance scaling, the port Repairs tab, and installing salvaged parts. See Changes from this design for what replaced the original plan.
+9b. Done. Dock menu and flight HUD. Rebuild the dock menu for readability and controllers (large text, no overlaps, big buttons, gamepad navigation) with new cartoon UI art, and add a flight HUD per ship: hull and part condition, credits, cargo, tractor heat and a comms panel (the ship AI's log now; quick-chat sending arrives in step 12), sized for split-screen.
+9c. Done. Collapsible HUD. Each flight HUD piece can be compact, hidden or slide in for events, keeping the ship and its tractor beam clear. See Collapsible HUD (step 9c) below.
 10.  Not started. Deliveries. Contracts for LivingCargo and passenger chatter.
 11.  Not started. Split-screen and crew seats. PlayerInputManager joining, one Cinemachine camera per ship, Pilot and Co-pilot seats. SpacePortManager handles one playerObj and one camera today, plus a skip-first-trigger workaround (didIAwake); it needs to handle several ships.
 12.  Not started. Ship-to-ship docking. DockingSession, offers, gifts, quick chat; then NPC docking.
@@ -546,6 +548,18 @@ Each step builds on the one before and leaves the game playable. Status is noted
 14.  Not started. Console saves. Switch and Xbox ISaveStorage implementations, which need their dev kits and SDKs.
 15.  Not started. Community goals. GoalTemplate import and validation, the local GoalService in the save, the scheduler, the goal board at ports and the HUD progress ticker. Needs markets (step 6), deliveries (step 10) and the save system (step 5). An online GoalService on PlayFab comes later, only if the game goes online.
 16.  Not started. Navigation and minimap. SpaceZone and JumpRing content, the MinimapMarker and MinimapService, the per-view minimap with Local and System zoom, off-screen arrows, then Jump Ring travel with hyperdrive range and fuel cost. The minimap can start right after step 3 using today's single system; Jump Ring travel needs upgrades (step 8) and split-screen (step 11).
+Collapsible HUD (step 9c)
+Why: the 9b flight HUD takes too much of the screen and the comms panel covers the tractor beam. The screen belongs to space until something needs the crew's attention.
+•  HUD modes: Full, Compact and Hidden, cycled with one button (gamepad D-pad down, keyboard Tab). A small label (e.g. "HUD: Compact") shows for about a second after each change. Each flight starts in the player's remembered mode; the first time, Compact.
+•  Clear zone: the middle of the screen (about 60% wide by 60% tall, around the ship and its tractor beam) never has HUD in it. No piece is larger than about a quarter of the screen's width and a fifth of its height, even in Full.
+•  Condition bars: compact is a hull icon with a ring showing hull condition, plus three dots for laser, tractor and thrusters coloured by condition band. When anything takes wear, the full bars slide out for 4 seconds.
+•  Credits and cargo: compact is one slim strip ("1,240 CR · 4/5"). Cargo item icons show only in Full. Credits changing pulses the strip; a full hold turns it amber with "Full" and slides the cargo icons out for 4 seconds.
+•  Tractor heat: in Compact and Hidden, a slim bar at the bottom edge shows only while the beam is deployed or cooling, and slides away at zero heat. Always shown in Full.
+•  Comms: in Compact, hidden until a line arrives; then it slides in from the bottom-left with the current line only, and slides out 5 seconds after the line finishes typing. Full keeps the history and the Hail button. Opening the Hail menu always brings comms in.
+•  Hidden mode: only comms lines, the 25% wear warning and the heat bar (while the beam is in use) slide in. Credits pulses, the full-hold banner and 50% warnings wait for Compact or Full.
+•  Motion: pieces slide to their nearest screen edge over about a quarter of a second with an ease; a setting swaps sliding for fading. Durations, slide speed and slide-or-fade are Inspector fields on the HUD.
+•  Split-screen (step 11): each player's HUD starts in Compact; in a quarter screen the button cycles only Compact and Hidden.
+•  Settings: each player's HUD mode is remembered in a small per-player settings file written through ISaveStorage, separate from save slots, so a new game keeps it.
 Changes from this design
 Decisions made while building that differ from the sections above. The code follows these.
 •  Upgrade stats are columns in upgrades.csv (one per stat key, such as mining_speed) instead of a separate UpgradeStat sheet; each part still holds a list of stats.
@@ -560,6 +574,8 @@ Decisions made while building that differ from the sections above. The code foll
 •  An item Variant changes its price only; a port keeps one stock level per item for all its variants.
 •  ItemSpawn's min_laser_tier limits which drops an asteroid can give; whether a rock can be cut at all stays the laser's max_asteroid_size.
 •  The Codex records each item and variant found, who found it first and when; its screen comes later.
+•  Salvaged parts: Warp Drive installs as a Hyperdrive part (its jump range works from step 16) and Landing Gear as a Thrusters part. Install buttons are in the Upgrades tab. Salvage-only parts have for_sale = false in upgrades.csv and are never sold at ports.
+•  Item variants have their own art (world_sprite and icon in item_variants.csv); items have World Sprite and Icon fields.
 Open questions
 [ ] Quick-chat options for ship-to-ship comms: which preset lines and emotes, and how they're grouped in the menu. The set includes at least: "Any trades?", a request to dock sent to any ship in the same system, "Any good salvage?" and "Any good mining?".
 [ ] Does the buyback rule expire after some sim time, or apply forever to that item at that port? Decided: forever.

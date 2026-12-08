@@ -162,12 +162,10 @@ public class TractorBeam : MonoBehaviour
         // Update UI
         //if (heatSlider != null) heatSlider.value = currentHeat;
 
-        // Check for overheat status cooldown
+        // An overheated beam stays locked for overheatCooldownTime, then can be used again
         if (isOverheated)
         {
-            //currentHeat = Mathf.Max(0, currentHeat - coolRateOverheat * Time.deltaTime);
-            
-            //if (currentHeat == 0) 
+            if (Time.time - lastOverheatTime >= overheatCooldownTime)
                 isOverheated = false;
             return;
         }
@@ -475,8 +473,22 @@ public class TractorBeam : MonoBehaviour
         }
     }
 
+    /// <summary>Beam heat, 0 (cool) to 1 (overheats), for the HUD.</summary>
+    public float Heat01 => maxHeat > 0f ? Mathf.Clamp01(currentHeat / maxHeat) : 0f;
+
+    /// <summary>True while the beam is locked after an overheat.</summary>
+    public bool IsOverheated => isOverheated;
+
+    /// <summary>True while the beam is out (the HUD shows heat then).</summary>
+    public bool IsDeployed => isDeployed;
+
+    /// <summary>True while this beam holds the item (bumping your own catch causes no wear).</summary>
+    public bool IsHolding(ItemWorldDisplay item) => item != null && attachedDisplay == item;
+
     void OverheatBeam()
     {
+        if (!isOverheated)
+            ship.TakeWear(WearRuleDefinition.Source.TractorOverheat); // once per overheat
         isOverheated = true;
         lastOverheatTime = Time.time;
         // Implosion effect: apply a strong, outward force and torque

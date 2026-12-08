@@ -82,6 +82,8 @@ public enum ServiceEvent
     Purchase,
     TradeIn,
     Repair,
+    /// <summary>A salvaged part from the hold was installed (free).</summary>
+    Install,
 }
 
 /// <summary>One upgrade purchase, trade-in or repair (save table ShipServiceLog).</summary>

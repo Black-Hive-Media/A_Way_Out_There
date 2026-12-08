@@ -52,3 +52,15 @@ MonoBehaviour:
       value: {fileID: 11400000, guid: b5f32a9a27895bc4dae0a00a1a33171b, type: 2}
     - key: ItemPerished
       value: {fileID: 11400000, guid: 2444824c0f37f684a9a53ecae46a9279, type: 2}
+    - key: HullWorn50
+      value: {fileID: 11400000, guid: 43cda5deec880784baa4ddd2da56ee05, type: 2}
+    - key: HullWorn25
+      value: {fileID: 11400000, guid: 6504be043892c7249b87cb95356599cc, type: 2}
+    - key: PartWorn50
+      value: {fileID: 11400000, guid: 775ff027a77302142b7a53b8708ef605, type: 2}
+    - key: PartWorn25
+      value: {fileID: 11400000, guid: 22aa35f3236790941b6ec7dd342b3786, type: 2}
+    - key: RepairDone
+      value: {fileID: 11400000, guid: b384316c98402ed41a8cd368c9c07dae, type: 2}
+    - key: SalvageInstalled
+      value: {fileID: 11400000, guid: 96d1fac8e2d7c694abe3eaa326af2b30, type: 2}

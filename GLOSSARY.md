@@ -20,6 +20,10 @@ _Avoid_: Quality, grade, rarity
 The **Universe**'s shared record of every item and **Variant** found, and which **Crew** found each first.
 _Avoid_: Collection, encyclopedia, log
 
+**HUD mode**:
+How much of a **Crew**'s flight HUD is on screen: Full, Compact or Hidden. Pieces still slide in briefly when something needs attention.
+_Avoid_: HUD state, UI level, minimap mode
+
 ## Ship
 
 **Hull**:
@@ -45,6 +49,10 @@ _Avoid_: Level, mark
 **Upgrade**:
 Buying a higher-**Tier** **Part** for a **Slot**, which replaces the one installed.
 _Avoid_: Using "upgrade" to name a **Part**
+
+**Salvaged part**:
+A **Part** found floating in space as an item, which a **Crew** can sell or install for free at a port.
+_Avoid_: Scrap part, loot
 
 **Trade-in**:
 The credits refunded for the **Part** an **Upgrade** replaces, scaled by its **Condition**.

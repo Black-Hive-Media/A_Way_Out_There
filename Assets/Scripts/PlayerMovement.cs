@@ -32,11 +32,14 @@ public class PlayerMovement : MonoBehaviour
         baseTurnSpeed = turnSpeed;
     }
 
-    /// <summary>Sets thrust and turn speed from the installed Thrusters part at its condition (0..1).</summary>
-    public void ApplyPart(UpgradeDefinition part, float condition)
+    /// <summary>
+    /// Sets thrust and turn speed from the installed Thrusters part at its condition (0..1), with top
+    /// speed also scaled by the hull's condition (hullFactor, 1 = undamaged).
+    /// </summary>
+    public void ApplyPart(UpgradeDefinition part, float condition, float hullFactor = 1f)
     {
         CaptureBases();
-        thrustSpeed = part != null ? part.EffectiveStat(StatKeys.ThrustSpeed, condition, baseThrustSpeed) : baseThrustSpeed;
+        thrustSpeed = (part != null ? part.EffectiveStat(StatKeys.ThrustSpeed, condition, baseThrustSpeed) : baseThrustSpeed) * hullFactor;
         turnSpeed = part != null ? part.EffectiveStat(StatKeys.TurnSpeed, condition, baseTurnSpeed) : baseTurnSpeed;
     }
 

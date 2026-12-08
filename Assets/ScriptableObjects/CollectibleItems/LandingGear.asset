@@ -33,3 +33,4 @@ MonoBehaviour:
   worldSprite: {fileID: 21300000, guid: 4a172780d8967b841ae24b44d999fe45, type: 3}
   icon: {fileID: 21300000, guid: 8dc509fa785de40449fee0c88ca986d6, type: 3}
   compatibleEngineType: 
+  installsAs: {fileID: 11400000, guid: 5706adf5499793c42840851e23425a96, type: 2}

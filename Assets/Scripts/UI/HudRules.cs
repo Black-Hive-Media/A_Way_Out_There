@@ -1,0 +1,111 @@
+using System;
+
+/// <summary>How much of a crew's flight HUD is on screen (see GLOSSARY.md, HUD mode).</summary>
+public enum HudMode
+{
+    Full,
+    Compact,
+    Hidden,
+}
+
+/// <summary>What is happening right now that may bring a HUD piece in.</summary>
+public struct HudSignals
+{
+    /// <summary>The hull or a part took wear in the last few seconds.</summary>
+    public bool recentWear;
+    /// <summary>Something dropped through 25% Condition in the last few seconds.</summary>
+    public bool recentWarning25;
+    /// <summary>The hold became full in the last few seconds.</summary>
+    public bool recentHoldFull;
+    /// <summary>The tractor beam is out or still has heat.</summary>
+    public bool beamInUse;
+    /// <summary>A comms line is typing or has just finished.</summary>
+    public bool commsTalking;
+    public bool hailOpen;
+}
+
+/// <summary>Which HUD pieces are on screen.</summary>
+public struct HudView
+{
+    public bool statusBars;
+    public bool statusCompact;
+    public bool wallet;
+    public bool strip;
+    public bool cargoSlots;
+    public bool holdFullBanner;
+    public bool heat;
+    public bool comms;
+    /// <summary>Comms shows its history and Hail button, not just the current line.</summary>
+    public bool commsFull;
+}
+
+/// <summary>The HUD's rules (Docs/DataDesign.md, Collapsible HUD), kept free of Unity so tests can read them.</summary>
+public static class HudRules
+{
+    public const HudMode FirstMode = HudMode.Compact;
+
+    public static HudView For(HudMode mode, HudSignals s)
+    {
+        switch (mode)
+        {
+            case HudMode.Full:
+                return new HudView
+                {
+                    statusBars = true,
+                    wallet = true,
+                    cargoSlots = true,
+                    holdFullBanner = true,
+                    heat = true,
+                    comms = true,
+                    commsFull = true,
+                };
+            case HudMode.Compact:
+                return new HudView
+                {
+                    statusBars = s.recentWear,
+                    statusCompact = !s.recentWear,
+                    strip = true,
+                    cargoSlots = s.recentHoldFull,
+                    heat = s.beamInUse,
+                    comms = s.commsTalking || s.hailOpen,
+                };
+            default:
+                return new HudView
+                {
+                    statusBars = s.recentWarning25,
+                    heat = s.beamInUse,
+                    comms = s.commsTalking || s.hailOpen,
+                };
+        }
+    }
+
+    /// <summary>The mode after a press of the HUD button. A quarter screen has no room for Full.</summary>
+    public static HudMode Next(HudMode mode, bool quarterScreen)
+    {
+        if (quarterScreen)
+            return mode == HudMode.Compact ? HudMode.Hidden : HudMode.Compact;
+        return mode switch
+        {
+            HudMode.Full => HudMode.Compact,
+            HudMode.Compact => HudMode.Hidden,
+            _ => HudMode.Full,
+        };
+    }
+
+    /// <summary>A remembered mode made valid for this screen (Full becomes Compact in a quarter screen).</summary>
+    public static HudMode Allowed(HudMode mode, bool quarterScreen) =>
+        quarterScreen && mode == HudMode.Full ? HudMode.Compact : mode;
+}
+
+/// <summary>One player's options, saved through ISaveStorage.WriteSettings apart from save slots.</summary>
+[Serializable]
+public class PlayerSettings
+{
+    public int version = 1;
+    public string hudMode = HudRules.FirstMode.ToString();
+
+    public HudMode HudMode =>
+        Enum.TryParse(hudMode, out HudMode mode) && Enum.IsDefined(typeof(HudMode), mode) ? mode : HudRules.FirstMode;
+
+    public static string FileNameFor(int playerIndex) => $"player_{playerIndex}";
+}

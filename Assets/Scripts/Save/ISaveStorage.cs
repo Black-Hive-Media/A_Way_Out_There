@@ -21,4 +21,10 @@ public interface ISaveStorage
 
     /// <summary>Human-readable location of a slot, for logs and the Editor (may be empty).</summary>
     string Describe(int slot);
+
+    /// <summary>A settings file's text (per-player options, kept apart from save slots), or null.</summary>
+    string ReadSettings(string name);
+
+    /// <summary>Writes a settings file whole, like a slot.</summary>
+    void WriteSettings(string name, string text);
 }

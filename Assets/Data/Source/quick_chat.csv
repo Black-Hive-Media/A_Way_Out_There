@@ -1,0 +1,3 @@
+id,text,kind,order,notes
+qc_any_salvage,Any good salvage?,AnySalvage,10,Reply names a port paying well for a debris item (live prices)
+qc_any_mining,Any good mining?,AnyMining,20,Reply names a port paying well for something rocks drop

@@ -17,7 +17,11 @@ public class ShipHullDefinition : ContentDefinition
 
     [Min(0)] public float baseFuel = 100f;
 
-    [Min(1)] public float baseHullHp = 100f;
+    [Tooltip("How well the hull still flies at 0% condition: top speed scales from this up to 100% with hull condition.")]
+    [Range(0, 1)] public float performanceFloor = 0.85f;
+
+    [Tooltip("The hull's value, for repair prices (cost per percent = list value × repair rate ÷ 100).")]
+    [Min(0)] public int listValue = 500;
 
     [Tooltip("Parts the hull comes with, at most one per slot.")]
     public UpgradeDefinition[] startingParts = new UpgradeDefinition[0];

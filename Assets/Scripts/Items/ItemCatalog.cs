@@ -70,6 +70,14 @@ public sealed class ItemCatalog
         return null;
     }
 
+    /// <summary>Every item a source can give in this system (any laser tier).</summary>
+    public IEnumerable<CollectibleItem> ItemsFrom(string systemId, ItemSpawnDefinition.Source source)
+    {
+        foreach (ItemSpawnDefinition s in spawns)
+            if (s.source == source && (s.system == null || s.system.Id == systemId))
+                yield return s.item;
+    }
+
     private static bool Fits(ItemSpawnDefinition s, string systemId, ItemSpawnDefinition.Source source, int laserTier) =>
         s.source == source && s.minLaserTier <= Mathf.Max(1, laserTier) && (s.system == null || s.system.Id == systemId);
 
