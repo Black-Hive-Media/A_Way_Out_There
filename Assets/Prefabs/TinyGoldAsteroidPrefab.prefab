@@ -37,6 +37,7 @@ Transform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!212 &6216363487672703715
 SpriteRenderer:
+  serializedVersion: 3
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -55,6 +56,8 @@ SpriteRenderer:
   m_RayTracingAccelStructBuildFlagsOverride: 0
   m_RayTracingAccelStructBuildFlags: 1
   m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -76,9 +79,11 @@ SpriteRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 0
+  m_MaskInteraction: 0
   m_Sprite: {fileID: 8149009158662877648, guid: 528977d7daeab05468be62ee370f20bc, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
@@ -88,8 +93,8 @@ SpriteRenderer:
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
-  m_MaskInteraction: 0
   m_SpriteSortPoint: 0
+  m_BlendShapeWeights: []
 --- !u!58 &4467442652029757468
 CircleCollider2D:
   m_ObjectHideFlags: 0
@@ -120,7 +125,7 @@ CircleCollider2D:
   m_CallbackLayers:
     serializedVersion: 2
     m_Bits: 4294967295
-  m_IsTrigger: 1
+  m_IsTrigger: 0
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
@@ -138,15 +143,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e89c7637d2795084a8a7011e573517a1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  lootTable:
-  - item: {fileID: 11400000, guid: e3fe409c9cedc7d469d0cede6153394e, type: 2}
-    weight: 86
   minDropCount: 1
   maxDropCount: 2
   scatterForce: 2
   health: 5
   asteriodSize: 0
-  internalItem: {fileID: 11400000, guid: e3fe409c9cedc7d469d0cede6153394e, type: 2}
   maxDriftSpeed: 2
   maxTumbleSpeed: 15
   explosionFX: {fileID: 3239153806138618428, guid: 311acd3def5eda44ea716e44344b8773, type: 3}

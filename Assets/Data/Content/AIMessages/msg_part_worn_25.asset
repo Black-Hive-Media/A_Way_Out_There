@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d3fca1683dc6e1947a5be321cd57338c, type: 3}
+  m_Name: msg_part_worn_25
+  m_EditorClassIdentifier: Assembly-CSharp::AI_Message
+  id: msg_part_worn_25
+  messageID: PartWorn25
+  helpfulVariations:
+  - A part is quite worn now. Repairs would perk it right up.
+  - One of our parts really needs a repair stop.
+  snarkyVariations:
+  - That part is running on hope and sticky tape.
+  - I think that part is asking for a hug. And a repair.
+  snarkThreshold: 0.5

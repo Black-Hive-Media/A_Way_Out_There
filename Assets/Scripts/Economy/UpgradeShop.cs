@@ -56,7 +56,7 @@ public static class UpgradeShop
 
     /// <summary>True if this port has the Upgrade service and its system's industries sell the part.</summary>
     public static bool IsSoldAt(UpgradeDefinition upgrade, SpacePortDefinition port) =>
-        upgrade != null && port != null &&
+        upgrade != null && port != null && upgrade.forSale &&
         (port.services & SpacePortDefinition.PortServices.Upgrade) != 0 &&
         upgrade.IsSoldIn(port.system);
 
@@ -139,8 +139,92 @@ public static class UpgradeShop
         return offers;
     }
 
+    // ---------------------------------------------------------------- Salvaged parts
+
+    /// <summary>A salvaged part in the hold that can be installed here.</summary>
+    public struct SalvageOffer
+    {
+        public ItemInstance item;
+        public UpgradeDefinition part;
+        /// <summary>The part it would replace, or null.</summary>
+        public UpgradeDefinition replaces;
+        /// <summary>Refund for the replaced part.</summary>
+        public int tradeIn;
+    }
+
+    /// <summary>The part a cargo item installs as (salvaged ship parts), or null.</summary>
+    public static UpgradeDefinition InstallsAs(ItemInstance item) =>
+        item != null && item.Definition is ShipPart shipPart ? shipPart.installsAs : null;
+
+    /// <summary>Salvaged parts in the ship's hold that this port (Upgrade service) can install.</summary>
+    public static List<SalvageOffer> SalvageOffers(Ship ship, SpacePortDefinition port)
+    {
+        var offers = new List<SalvageOffer>();
+        if (ship == null || port == null || (port.services & SpacePortDefinition.PortServices.Upgrade) == 0)
+            return offers;
+        InstalledLookup installed = LookupFor(ship);
+        foreach (ItemInstance item in ship.State.cargo)
+        {
+            UpgradeDefinition part = InstallsAs(item);
+            if (part == null)
+                continue;
+            offers.Add(new SalvageOffer
+            {
+                item = item,
+                part = part,
+                replaces = installed(part.slot).part,
+                tradeIn = TradeInFor(part.slot, installed),
+            });
+        }
+        return offers;
+    }
+
     /// <summary>
-    /// Buys and installs a part: the old part is traded in (refund = basis × rate × condition), the
+    /// Installs a salvaged part from the hold for free: the item leaves the cargo, the part keeps the
+    /// item's condition, its trade-in basis is list cost × salvage rate, and the old part is traded in.
+    /// Returns the removed item (for the ledger), or null if it isn't aboard or doesn't install.
+    /// </summary>
+    public static ItemInstance InstallSalvage(Ship ship, string instanceId, SpacePortDefinition port, float salvageBasisRate,
+        List<ServiceLogRow> serviceLog, double now, out int refund)
+    {
+        refund = 0;
+        if (ship == null || port == null || (port.services & SpacePortDefinition.PortServices.Upgrade) == 0)
+            return null;
+        ItemInstance aboard = ship.State.FindCargo(instanceId);
+        UpgradeDefinition part = InstallsAs(aboard);
+        if (part == null)
+            return null;
+
+        refund = TradeInFor(part.slot, LookupFor(ship));
+        ItemInstance item = ship.RemoveCargo(instanceId);
+        int basis = Mathf.RoundToInt(part.cost * Mathf.Clamp01(salvageBasisRate));
+        InstalledUpgrade old = ship.InstallUpgrade(part, PartSource.Salvaged, basis);
+        ship.SetPartCondition(part.slot, item.condition);
+        if (refund > 0)
+            ship.AddCredits(refund);
+
+        string portId = port.Id;
+        if (serviceLog != null)
+        {
+            if (old != null)
+                serviceLog.Add(new ServiceLogRow
+                {
+                    shipId = ship.Id, eventType = ServiceEvent.TradeIn, upgradeId = old.upgradeId, credits = refund,
+                    conditionBefore = old.condition, conditionAfter = old.condition, portId = portId, simTime = now,
+                });
+            serviceLog.Add(new ServiceLogRow
+            {
+                shipId = ship.Id, eventType = ServiceEvent.Install, upgradeId = part.Id, credits = 0,
+                conditionBefore = item.condition, conditionAfter = item.condition, portId = portId, simTime = now,
+            });
+        }
+        Debug.Log($"[Upgrades] {ship.Id} installed salvaged {part.Id} ({item.condition:P0}) at {portId}" +
+                  (old != null ? $", trading in {old.upgradeId} for {refund} CR." : "."));
+        return item;
+    }
+
+    /// <summary>
+    /// Buys and installs a part: the old part is traded in(refund = basis × rate × condition), the
     /// crew pays cost − refund, and both are written to the service log.
     /// </summary>
     public static UpgradePurchaseResult Purchase(Ship ship, UpgradeDefinition upgrade, SpacePortDefinition port,

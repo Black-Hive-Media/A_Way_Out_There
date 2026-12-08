@@ -1,0 +1,4 @@
+id,source,hull_wear,part_wear,part,scales_with,min_impact_speed,notes
+wear_asteroid_bump,AsteroidBump,2,1,RandomPart,ImpactSpeed,3,"Percent per unit/s over min_impact_speed; the part is one of Laser, Tractor, Thrusters (never Cargo)"
+wear_debris_impact,DebrisImpact,1,0.5,RandomPart,ImpactSpeed,3,Half an asteroid bump
+wear_tractor_overheat,TractorOverheat,0,5,Tractor,PerEvent,0,Once per overheat

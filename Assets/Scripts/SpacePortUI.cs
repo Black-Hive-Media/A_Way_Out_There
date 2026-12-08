@@ -55,13 +55,23 @@ public class SpacePortUI : MonoBehaviour
     [Tooltip("Optional: text shown on the Upgrades page when this port has nothing to offer.")]
     [SerializeField] private GameObject emptyUpgradesMessage;
 
+    [Header("Repairs page")]
+    [Tooltip("Objects shown on the Repairs page: the repair list, Repair All...")]
+    [SerializeField] private GameObject[] repairsPage = new GameObject[0];
+    [Tooltip("Tab button that opens the Repairs page. Hidden at ports without the Repair service.")]
+    [SerializeField] private Button repairsTab;
+    [Tooltip("Parent of the repair rows (a scroll view's Content).")]
+    [SerializeField] private Transform repairsContentParent;
+    [Tooltip("Optional: greyed out when nothing needs repairing.")]
+    [SerializeField] private Button repairAllButton;
+
     [Header("Market events")]
     [Tooltip("Optional: shows the market events running at this port (hidden when there are none).")]
     [SerializeField] private TMPro.TextMeshProUGUI marketEventText;
 
     private EconomySimulation subscribedEconomy;
 
-    private enum Page { Sell, Upgrades, Buy }
+    private enum Page { Sell, Upgrades, Buy, Repairs }
     private Page page = Page.Sell;
 
     /// <summary>The sell row for each cargo instance, by instanceId.</summary>
@@ -101,6 +111,8 @@ public class SpacePortUI : MonoBehaviour
             buyTab.gameObject.SetActive(PortOffers(SpacePortDefinition.PortServices.Buy));
         if (upgradesTab != null)
             upgradesTab.gameObject.SetActive(PortOffers(SpacePortDefinition.PortServices.Upgrade));
+        if (repairsTab != null)
+            repairsTab.gameObject.SetActive(PortOffers(SpacePortDefinition.PortServices.Repair));
 
         RefreshList();
         RefreshMarket();
@@ -119,6 +131,9 @@ public class SpacePortUI : MonoBehaviour
     /// <summary>Shows the upgrade buttons. Hook the Upgrades tab here.</summary>
     public void ShowUpgradesPage() => ShowPage(Page.Upgrades);
 
+    /// <summary>Shows the hull and parts with their condition and repair prices. Hook the Repairs tab here.</summary>
+    public void ShowRepairsPage() => ShowPage(Page.Repairs);
+
     /// <summary>Shows what the port sells. Hook the Buy tab here.</summary>
     public void ShowBuyPage() => ShowPage(Page.Buy);
 
@@ -128,6 +143,8 @@ public class SpacePortUI : MonoBehaviour
             newPage = Page.Sell;
         if (newPage == Page.Upgrades && !PortOffers(SpacePortDefinition.PortServices.Upgrade))
             newPage = Page.Sell;
+        if (newPage == Page.Repairs && !PortOffers(SpacePortDefinition.PortServices.Repair))
+            newPage = Page.Sell;
         page = newPage;
 
         foreach (GameObject go in sellPage)
@@ -136,6 +153,9 @@ public class SpacePortUI : MonoBehaviour
             if (go != null) go.SetActive(page == Page.Buy);
         foreach (GameObject go in upgradesPage)
             if (go != null) go.SetActive(page == Page.Upgrades);
+        foreach (GameObject go in repairsPage)
+            if (go != null) go.SetActive(page == Page.Repairs);
+        if (repairsTab != null) repairsTab.interactable = page != Page.Repairs;
         if (sellTab != null) sellTab.interactable = page != Page.Sell;
         if (upgradesTab != null) upgradesTab.interactable = page != Page.Upgrades;
         if (buyTab != null) buyTab.interactable = page != Page.Buy;
@@ -144,6 +164,8 @@ public class SpacePortUI : MonoBehaviour
             RefreshMarket();
         if (page == Page.Upgrades)
             RefreshUpgrades();
+        if (page == Page.Repairs)
+            RefreshRepairs();
         UpdateSellControls();
     }
 
@@ -393,6 +415,21 @@ public class SpacePortUI : MonoBehaviour
             return;
         }
 
+        // Salvaged parts in the hold come first: they install for free.
+        foreach (UpgradeShop.SalvageOffer salvage in port.SalvageOffers(CurrentShip))
+        {
+            GameObject row = Instantiate(template, upgradesContentParent);
+            row.name = $"Install {salvage.item.itemId} [{salvage.item.ShortId}]";
+            string instanceId = salvage.item.instanceId;
+            RowButton(row).onClick.AddListener(() => InstallSalvage(instanceId));
+            string name = $"Install {Session.Items.NameOf(salvage.item)} ({salvage.item.condition:P0}, from your hold)";
+            string value = salvage.tradeIn > 0 ? $"Free (+{salvage.tradeIn} CR trade-in)" : "Free";
+            if (salvage.replaces != null)
+                value += $", replaces {salvage.replaces.DisplayName}";
+            SetRowText(row, $"{SlotName(salvage.part.slot)}: {name}", value);
+            upgradeRowCount++;
+        }
+
         foreach (UpgradeOffer offer in port.CurrentOffers(CurrentShip))
         {
             GameObject row = Instantiate(template, upgradesContentParent);
@@ -447,6 +484,80 @@ public class SpacePortUI : MonoBehaviour
             RefreshList(); // capacity may have changed
             AfterTrade();
         }
+    }
+
+    /// <summary>Installs a salvaged part from the hold (free; the old part is traded in).</summary>
+    public void InstallSalvage(string instanceId)
+    {
+        if (port.InstallSalvage(CurrentShip, instanceId))
+        {
+            RefreshUpgrades();
+            RefreshList(); // the part left the hold
+            AfterTrade();
+        }
+    }
+
+    // ---------------------------------------------------------------- Repairs page
+
+    /// <summary>Rebuilds the Repairs list: the hull and each part, with condition and what a repair costs.</summary>
+    public void RefreshRepairs()
+    {
+        if (repairsContentParent == null)
+            return;
+        foreach (Transform child in repairsContentParent) Destroy(child.gameObject);
+
+        GameObject template = buyItemPrefab != null ? buyItemPrefab : soldItemPrefab;
+        Ship current = CurrentShip;
+        bool anythingToRepair = false;
+        if (current != null && template != null && PortOffers(SpacePortDefinition.PortServices.Repair))
+        {
+            foreach (RepairQuote quote in port.RepairQuotes(current))
+            {
+                GameObject row = Instantiate(template, repairsContentParent);
+                row.name = quote.target.isHull ? "Repair hull" : $"Repair {quote.target.slot}";
+                RepairTarget target = quote.target;
+                Button button = RowButton(row);
+                button.onClick.AddListener(() => RepairOne(target));
+                button.interactable = quote.NeedsRepair;
+                anythingToRepair |= quote.NeedsRepair;
+
+                string name = quote.target.isHull ? "Hull" : $"{SlotName(quote.target.slot)}: {quote.part.DisplayName}";
+                SetRowText(row, $"{name} ({quote.condition:P0})", RepairValueText(quote, current.Credits));
+            }
+        }
+        if (repairAllButton != null)
+            repairAllButton.interactable = anythingToRepair;
+    }
+
+    private static string RepairValueText(RepairQuote quote, int credits)
+    {
+        if (!quote.NeedsRepair)
+            return "Good as new";
+        int full = Mathf.CeilToInt(quote.MissingPercent - 1e-4f);
+        if (credits >= quote.FullCost)
+            return $"Repair {full}% for {quote.FullCost} CR";
+        int affordable = quote.AffordablePercent(credits);
+        return affordable > 0
+            ? $"Repair {affordable}% for {quote.CostFor(affordable)} CR (all you can afford)"
+            : $"{quote.FullCost} CR to repair";
+    }
+
+    /// <summary>Repairs one line as far as the crew can afford.</summary>
+    public void RepairOne(RepairTarget target)
+    {
+        RepairResult result = port.Repair(CurrentShip, target);
+        if (result == RepairResult.Repaired || result == RepairResult.PartlyRepaired)
+            AfterTrade();
+        RefreshRepairs();
+    }
+
+    /// <summary>Repairs the hull, then each part, until done or out of credits. Hook a Repair All button here.</summary>
+    public void RepairAll()
+    {
+        RepairResult result = port.RepairAll(CurrentShip);
+        if (result == RepairResult.Repaired || result == RepairResult.PartlyRepaired)
+            AfterTrade();
+        RefreshRepairs();
     }
 
     // ---------------------------------------------------------------- Economy tick

@@ -537,8 +537,8 @@ Each step builds on the one before and leaves the game playable. Status is noted
 7.  Done (PRs #8 and #9, as 7a and 7b). Economy tick and NPC traders. Timer-only NPCs first, then visible NPC ships in a player's system. Market events (such as a festival doubling food demand in one system) ship in this step.
 8.  Done (PR #10). Upgrades. UpgradeDefinition and UpgradeStat replace ShipUpgrade and MiningLaserStats. StoreManager installs and trades in. UpgradeButton finds the next tier by ID, not by comparing asset name strings.
 8a. Done (PR #11). Wiring and clean-up. Remove hidden connections from game code (scene searches, singletons, GameSession.Current, child and parent searches, tags), wire everything in the Inspector with [Required] fields, add the code rules and scene wiring tests, and remove the step 1–8 migration leftovers. See Docs/adr/0001-inspector-wiring-no-scene-lookups.md.
-8b. In progress. Content catch-up. ItemVariant, ItemSpawn and ItemCategory content (retiring itemPool and LootEntry), the Codex, and the Universe created_at and playtime fields.
-9.  Not started. Wear and repairs. Collision wear, tractor overheat wear, performance scaling, the port Repairs tab, and installing salvaged parts. See Changes from this design for what replaced the original plan.
+8b. Done (PR #12). Content catch-up. ItemVariant, ItemSpawn and ItemCategory content (retiring itemPool and LootEntry), the Codex, and the Universe created_at and playtime fields.
+9.  In progress. Wear and repairs. Collision wear, tractor overheat wear, performance scaling, the port Repairs tab, and installing salvaged parts. See Changes from this design for what replaced the original plan.
 10.  Not started. Deliveries. Contracts for LivingCargo and passenger chatter.
 11.  Not started. Split-screen and crew seats. PlayerInputManager joining, one Cinemachine camera per ship, Pilot and Co-pilot seats. SpacePortManager handles one playerObj and one camera today, plus a skip-first-trigger workaround (didIAwake); it needs to handle several ships.
 12.  Not started. Ship-to-ship docking. DockingSession, offers, gifts, quick chat; then NPC docking.
@@ -560,6 +560,8 @@ Decisions made while building that differ from the sections above. The code foll
 •  An item Variant changes its price only; a port keeps one stock level per item for all its variants.
 •  ItemSpawn's min_laser_tier limits which drops an asteroid can give; whether a rock can be cut at all stays the laser's max_asteroid_size.
 •  The Codex records each item and variant found, who found it first and when; its screen comes later.
+•  Salvaged parts: Warp Drive installs as a Hyperdrive part (its jump range works from step 16) and Landing Gear as a Thrusters part. Install buttons are in the Upgrades tab. Salvage-only parts have for_sale = false in upgrades.csv and are never sold at ports.
+•  Item variants have their own art (world_sprite and icon in item_variants.csv); items have World Sprite and Icon fields.
 Open questions
 [ ] Quick-chat options for ship-to-ship comms: which preset lines and emotes, and how they're grouped in the menu. The set includes at least: "Any trades?", a request to dock sent to any ship in the same system, "Any good salvage?" and "Any good mining?".
 [ ] Does the buyback rule expire after some sim time, or apply forever to that item at that port? Decided: forever.

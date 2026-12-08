@@ -45,6 +45,13 @@ public class EconomySettings : ContentDefinition
     [Tooltip("Distance between two systems = their map distance × this, for NPC travel time.")]
     [Min(0)] public float systemDistanceScale = 100f;
 
+    [Header("Repairs and salvage")]
+    [Tooltip("Fully repairing a part or hull from 0% costs this share of its list value (before the port's multiplier).")]
+    [Range(0, 2)] public float repairRate = 0.3f;
+
+    [Tooltip("Trade-in basis of an installed salvaged part, as a share of its list cost (nothing was paid for it).")]
+    [Range(0, 1)] public float salvageBasisRate = 0.3f;
+
     [Header("NPC traders")]
     [Tooltip("Most NPC traders in the whole universe.")]
     [Min(0)] public int maxNpcsTotal = 24;

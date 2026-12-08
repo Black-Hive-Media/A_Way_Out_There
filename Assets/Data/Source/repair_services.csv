@@ -1,0 +1,5 @@
+id,port_type,multiplier,notes
+rep_refinery,Refinery,1,Cost per percent = list value x repair rate (Economy Settings) / 100 x multiplier
+rep_settlement,Settlement,0.9,
+rep_bounty,Bounty,1.1,
+rep_city,City,1.2,

@@ -11,6 +11,8 @@ public enum LedgerEvent
     Bought,
     /// <summary>Went off and became its perished item (itemId is the item it became).</summary>
     Perished,
+    /// <summary>A salvaged ship part from the hold was installed on the ship (it leaves the cargo).</summary>
+    Installed,
 }
 
 /// <summary>One thing that happened to one item instance.</summary>

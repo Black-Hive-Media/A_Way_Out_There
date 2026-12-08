@@ -20,6 +20,9 @@ public class UpgradeDefinition : ContentDefinition
     [Tooltip("List price. For a hull's starting part, its value for trade-in.")]
     [Min(0)] public int cost;
 
+    [Tooltip("Sold at ports. Off for parts that only come from salvage (installed from the hold).")]
+    public bool forSale = true;
+
     [Tooltip("Must be installed (or a higher tier in its slot) before this can be bought. Empty = none.")]
     public UpgradeDefinition prerequisite;
 
@@ -116,6 +119,8 @@ public static class StatKeys
     // Thrusters
     public const string ThrustSpeed = "thrust_speed";
     public const string TurnSpeed = "turn_speed";
+    // Hyperdrive (used by Jump Ring travel, step 16)
+    public const string JumpRange = "jump_range";
 
     /// <summary>Every key, with the slot it belongs to.</summary>
     public static readonly IReadOnlyDictionary<string, UpgradeSlot> All = new Dictionary<string, UpgradeSlot>
@@ -131,6 +136,7 @@ public static class StatKeys
         { TractorCoolRate, UpgradeSlot.Tractor },
         { ThrustSpeed, UpgradeSlot.Thrusters },
         { TurnSpeed, UpgradeSlot.Thrusters },
+        { JumpRange, UpgradeSlot.Hyperdrive },
     };
 
     /// <summary>Stats where a smaller number is better (wear makes them bigger).</summary>

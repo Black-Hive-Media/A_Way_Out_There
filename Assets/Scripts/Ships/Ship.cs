@@ -60,6 +60,8 @@ public class Ship : MonoBehaviour
     public event Action StateReplaced;
     /// <summary>A part was installed (slot); stats are already applied.</summary>
     public event Action<UpgradeSlot> UpgradeInstalled;
+    /// <summary>Hull or part condition changed (wear or repair); stats are already applied.</summary>
+    public event Action ConditionChanged;
 
     public ShipState State
     {
@@ -343,10 +345,140 @@ public class Ship : MonoBehaviour
                 break;
             case UpgradeSlot.Thrusters:
                 if (Movement != null)
-                    Movement.ApplyPart(part, condition);
+                    Movement.ApplyPart(part, condition, HullFactor);
                 break;
             // Hyperdrive, FuelTank and Cosmetic have nothing to drive yet (step 16 and later).
         }
+    }
+
+    // ---------------------------------------------------------------- Condition and wear
+
+    /// <summary>Slots a collision can wear (never the Cargo hold: a worn hold would change nothing).</summary>
+    public static readonly UpgradeSlot[] WearableSlots = { UpgradeSlot.MiningLaser, UpgradeSlot.Tractor, UpgradeSlot.Thrusters };
+
+    private readonly System.Random wearRandom = new System.Random();
+
+    public float HullCondition => State.hullCondition;
+
+    /// <summary>Top-speed factor from hull condition: floor + (1 − floor) × condition.</summary>
+    public float HullFactor => UpgradeMath.Effective(1f, hull != null ? hull.performanceFloor : 1f, State.hullCondition, false);
+
+    /// <summary>Sets hull condition (0..1) and re-applies stats. No AI line (repairs, loading, tests).</summary>
+    public void SetHullCondition(float condition)
+    {
+        State.hullCondition = Mathf.Clamp01(condition);
+        ApplyAllSlots();
+        ConditionChanged?.Invoke();
+    }
+
+    /// <summary>Sets an installed part's condition (0..1) and re-applies stats. False if the slot is empty.</summary>
+    public bool SetPartCondition(UpgradeSlot slot, float condition)
+    {
+        InstalledUpgrade record = GetInstalledRecord(slot);
+        if (record == null)
+            return false;
+        record.condition = Mathf.Clamp01(condition);
+        ApplyAllSlots();
+        ConditionChanged?.Invoke();
+        return true;
+    }
+
+    /// <summary>
+    /// The ship takes a mishap's wear (from wear_rules.csv, found by source). impactSpeed matters
+    /// for collision rules; overheating uses 1 event. The ship AI warns when the hull or a part drops
+    /// through 50% or 25%.
+    /// </summary>
+    public void TakeWear(WearRuleDefinition.Source source, float impactSpeed = 0f)
+    {
+        WearRuleDefinition rule = null;
+        if (session != null && session.Content != null)
+            foreach (WearRuleDefinition r in session.Content.All<WearRuleDefinition>())
+                if (r.source == source)
+                {
+                    rule = r;
+                    break;
+                }
+        if (rule != null)
+            TakeWear(rule, rule.ScaleFor(impactSpeed));
+    }
+
+    /// <summary>Applies a wear rule scaled by scale (units of wear). Returns the slot whose part was worn, or null.</summary>
+    public UpgradeSlot? TakeWear(WearRuleDefinition rule, float scale)
+    {
+        if (rule == null || scale <= 0f)
+            return null;
+
+        float hullLoss = rule.hullWear / 100f * scale;
+        if (hullLoss > 0f)
+        {
+            float before = State.hullCondition;
+            State.hullCondition = Mathf.Clamp01(before - hullLoss);
+            WarnIfCrossed(before, State.hullCondition, "HullWorn50", "HullWorn25");
+        }
+
+        UpgradeSlot? worn = null;
+        if (rule.partWear > 0f)
+        {
+            worn = rule.partTarget == WearRuleDefinition.PartTarget.Slot ? rule.slot
+                : rule.partTarget == WearRuleDefinition.PartTarget.RandomPart ? PickWearablePart()
+                : (UpgradeSlot?)null;
+            InstalledUpgrade record = worn.HasValue ? GetInstalledRecord(worn.Value) : null;
+            UpgradeDefinition part = worn.HasValue ? GetInstalled(worn.Value) : null;
+            if (record != null && part != null)
+            {
+                float loss = rule.partWear / 100f * scale * (1f - Mathf.Clamp01(part.damageResistance));
+                float before = record.condition;
+                record.condition = Mathf.Clamp01(before - loss);
+                WarnIfCrossed(before, record.condition, "PartWorn50", "PartWorn25");
+            }
+            else
+                worn = null;
+        }
+
+        ApplyAllSlots();
+        ConditionChanged?.Invoke();
+        return worn;
+    }
+
+    private UpgradeSlot? PickWearablePart()
+    {
+        var installedSlots = new List<UpgradeSlot>();
+        foreach (UpgradeSlot slot in WearableSlots)
+            if (GetInstalled(slot) != null)
+                installedSlots.Add(slot);
+        return installedSlots.Count > 0 ? installedSlots[wearRandom.Next(installedSlots.Count)] : (UpgradeSlot?)null;
+    }
+
+    /// <summary>The lowest warning level a drop from before to after passed through (0.25 or 0.5), or 0.</summary>
+    public static float CrossedWarning(float before, float after)
+    {
+        if (before > 0.25f && after <= 0.25f)
+            return 0.25f;
+        if (before > 0.5f && after <= 0.5f)
+            return 0.5f;
+        return 0f;
+    }
+
+    private void WarnIfCrossed(float before, float after, string at50, string at25)
+    {
+        float crossed = CrossedWarning(before, after);
+        if (crossed == 0.25f)
+            Say(at25);
+        else if (crossed == 0.5f)
+            Say(at50);
+    }
+
+    /// <summary>Bumps wear the ship: asteroids and floating debris, above their minimum speed. Other ships never do.</summary>
+    private void OnCollisionEnter2D(Collision2D collision)
+    {
+        Rigidbody2D other = collision.rigidbody;
+        if (other == null)
+            return;
+        float speed = collision.relativeVelocity.magnitude;
+        if (other.TryGetComponent(out AsteroidHandler _))
+            TakeWear(WearRuleDefinition.Source.AsteroidBump, speed);
+        else if (other.TryGetComponent(out ItemWorldDisplay item) && (tractor == null || !tractor.IsHolding(item)))
+            TakeWear(WearRuleDefinition.Source.DebrisImpact, speed);
     }
 
     /// <summary>Installs the hull's starting parts (into empty slots only, or into every slot they cover).</summary>

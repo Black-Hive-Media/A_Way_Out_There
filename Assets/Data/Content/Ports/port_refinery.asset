@@ -17,6 +17,6 @@ MonoBehaviour:
   displayName: Refinery Port
   portType: 2
   position: {x: 0, y: -21}
-  services: 7
+  services: 23
   personalityKey: 
   dockingCapacity: 4
