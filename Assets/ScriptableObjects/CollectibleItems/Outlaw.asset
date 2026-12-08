@@ -18,14 +18,19 @@ MonoBehaviour:
   rotationSpeed: 5
   jitterIntensity: 0.5
   itemName: Outlaw
-  description: 'Dangeros crimenal.
-
-'
+  description: A cheeky outlaw. The Bounty Port would like a word.
   visualPrefab: {fileID: 5551997089353068162, guid: b764ebd98c17abc4fa7c127712261c6a, type: 3}
   foundInSystem: {fileID: 11400000, guid: 6a4b014c96aff5a40ba5e8e9a26cd6a3, type: 2}
   baseValue: 100
   targetSpacePort: {fileID: 11400000, guid: db4c4224128241c4194d0f0a7e07a30d, type: 2}
+  minPrice: 0
+  maxPrice: 0
+  maxPriceStep: 0
+  perishSeconds: 0
+  perishedItem: {fileID: 0}
   cargoUnitsRequired: 1
   prefabForHud: {fileID: 5459454388754610453, guid: 20033f1ed3bdcf9478160a920d52eb28, type: 3}
+  worldSprite: {fileID: 0}
+  icon: {fileID: 0}
   isHostile: 1
   passengerName: Frank

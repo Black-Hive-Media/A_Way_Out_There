@@ -1,0 +1,10 @@
+id,dialog_key,moment,lines,notes
+psl_person_boarding,psg_person,Boarding,"Thanks for the lift! I'm off to {port}. | Oh, a real spaceship! {port}, please. | Mind if I sit by the window? {port}, if you can.",Tokens: {name} {port}
+psl_person_chatter,psg_person,Chatter,"Is that a comet? It's so pretty! | I've never seen space this close. | How long until {port}? No rush. Well, a little rush. | I packed sandwiches. Want half?",
+psl_person_thanks,psg_person,Thanks,"Home at last! Thanks so much, crew! | {port}! You're the best. | I'll tell everyone about you. Thanks for the ride!",
+psl_cat_boarding,psg_cat,Boarding,"Mrrp? | Mew. (The carrier rocks a little.) | Purrrrr.",
+psl_cat_chatter,psg_cat,Chatter,"Mrrrow! | (Sounds of a cat batting at the cargo net.) | Purr... purr... (Asleep.) | Mew? (Is it snack time?)",
+psl_cat_thanks,psg_cat,Thanks,"Purrrrr! (Very happy to be home.) | Mrrp! (A slow, grateful blink.) | Mew! (Runs straight to the food bowl.)",
+psl_outlaw_boarding,psg_outlaw,Boarding,"Fine, fine. {port} it is. Nice ship, by the way. | You caught me fair and square. | I was only borrowing those space cookies!",
+psl_outlaw_chatter,psg_outlaw,Chatter,"Any chance we take the long way round? | I promise I'm reformed. Mostly. | Your steering is better than mine, I'll give you that. | Do they have pudding at {port}?",
+psl_outlaw_thanks,psg_outlaw,Thanks,"Alright, I'll say sorry for the cookies. Thanks for the smooth ride. | Smoothest arrest I've ever had. Cheers, crew! | Fair's fair. See you around, space friends.",

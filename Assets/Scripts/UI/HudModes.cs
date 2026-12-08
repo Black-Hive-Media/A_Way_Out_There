@@ -27,6 +27,7 @@ public class HudModes : MonoBehaviour
     [SerializeField, Required] private HudSlide holdFullBanner;
     [SerializeField, Required] private HudSlide heat;
     [SerializeField, Required] private HudSlide commsPiece;
+    [SerializeField, Required] private HudSlide deliveryPiece;
     [SerializeField, Required] private HudSlide modeLabelPiece;
     [SerializeField, Required] private TextMeshProUGUI modeLabel;
 
@@ -150,6 +151,7 @@ public class HudModes : MonoBehaviour
             beamInUse = beam != null && (beam.IsDeployed || beam.Heat01 > 0.001f),
             commsTalking = commsTyping || now < commsUntil,
             hailOpen = hail.IsOpen,
+            deliveryAboard = session.Deliveries != null && session.Deliveries.IsCarrying(ship.Id),
         });
     }
 
@@ -171,6 +173,7 @@ public class HudModes : MonoBehaviour
         holdFullBanner.Snap(view.holdFullBanner, fade);
         heat.Snap(view.heat, fade);
         commsPiece.Snap(view.comms, fade);
+        deliveryPiece.Snap(view.delivery, fade);
         LayOutComms(view.commsFull);
     }
 
@@ -184,6 +187,7 @@ public class HudModes : MonoBehaviour
         Move(holdFullBanner, view.holdFullBanner, dt);
         Move(heat, view.heat, dt);
         Move(commsPiece, view.comms, dt);
+        Move(deliveryPiece, view.delivery, dt);
         LayOutComms(view.commsFull);
     }
 

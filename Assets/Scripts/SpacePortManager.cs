@@ -105,6 +105,7 @@ public class SpacePortManager : MonoBehaviour
         ship.HullRenderer.sortingOrder = -2; // behind the closing doors
         doorAnimator.Play("doors_close", 0);
         yield return new WaitForSecondsRealtime(5);
+        portUI.ShowArrivals(session.CompleteDeliveries(ship, port));
         portUI.OpenMenu();
     }
 

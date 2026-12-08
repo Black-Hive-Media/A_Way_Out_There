@@ -311,8 +311,8 @@ public class MarketService
     public bool Sell(Ship ship, string instanceId, string portId, out int price)
     {
         price = 0;
-        if (ship == null)
-            return false;
+        if (ship == null || DeliveryService.IsPassenger(ship.State.FindCargo(instanceId)))
+            return false; // passengers are delivered, never sold
         ItemInstance sold = ship.RemoveCargo(instanceId);
         if (sold == null)
             return false;

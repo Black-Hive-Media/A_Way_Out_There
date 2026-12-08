@@ -17,6 +17,6 @@ MonoBehaviour:
   displayName: Settlement Port
   portType: 1
   position: {x: -65, y: 20}
-  services: 5
+  services: 69
   personalityKey: 
   dockingCapacity: 4

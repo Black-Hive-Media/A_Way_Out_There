@@ -75,3 +75,17 @@ _Avoid_: Minimum efficiency
 **Repair**:
 Paying at a port to raise the **Condition** of the **Hull** or a **Part**, in full or partly.
 _Avoid_: Heal, fix
+
+## Deliveries
+
+**Passenger**:
+Living Cargo riding aboard a ship (a person, a cat, an outlaw) on the way to a port. Passengers are delivered, never sold.
+_Avoid_: Living item, cargo (for the rider), prisoner
+
+**Delivery**:
+A contract to carry a **Passenger** to a port. It starts when a **Crew** picks the passenger up in space or accepts one on a port's Deliveries board, and it pays on arrival. Deliveries never fail.
+_Avoid_: Mission, quest, job
+
+**Bonus window**:
+How long after a **Delivery** starts the **Crew** can arrive and earn its bonus on top of the reward. Arriving later still pays the reward.
+_Avoid_: Deadline, time limit

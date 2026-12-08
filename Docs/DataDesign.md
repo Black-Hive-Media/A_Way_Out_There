@@ -541,7 +541,7 @@ Each step builds on the one before and leaves the game playable. Status is noted
 9.  Done (committed; PR pending). Wear and repairs. Collision wear, tractor overheat wear, performance scaling, the port Repairs tab, and installing salvaged parts. See Changes from this design for what replaced the original plan.
 9b. Done. Dock menu and flight HUD. Rebuild the dock menu for readability and controllers (large text, no overlaps, big buttons, gamepad navigation) with new cartoon UI art, and add a flight HUD per ship: hull and part condition, credits, cargo, tractor heat and a comms panel (the ship AI's log now; quick-chat sending arrives in step 12), sized for split-screen.
 9c. Done. Collapsible HUD. Each flight HUD piece can be compact, hidden or slide in for events, keeping the ship and its tractor beam clear. See Collapsible HUD (step 9c) below.
-10.  Not started. Deliveries. Contracts for LivingCargo and passenger chatter.
+10.  Done. Deliveries. Contracts for LivingCargo and passenger chatter.
 11.  Not started. Split-screen and crew seats. PlayerInputManager joining, one Cinemachine camera per ship, Pilot and Co-pilot seats. SpacePortManager handles one playerObj and one camera today, plus a skip-first-trigger workaround (didIAwake); it needs to handle several ships.
 12.  Not started. Ship-to-ship docking. DockingSession, offers, gifts, quick chat; then NPC docking.
 13.  Not started. Dialog. Speakers, channels, tokens, exchanges.
@@ -576,6 +576,10 @@ Decisions made while building that differ from the sections above. The code foll
 •  The Codex records each item and variant found, who found it first and when; its screen comes later.
 •  Salvaged parts: Warp Drive installs as a Hyperdrive part (its jump range works from step 16) and Landing Gear as a Thrusters part. Install buttons are in the Upgrades tab. Salvage-only parts have for_sale = false in upgrades.csv and are never sold at ports.
 •  Item variants have their own art (world_sprite and icon in item_variants.csv); items have World Sprite and Icon fields.
+•  Step 10: delivery contracts start two ways: picking up a passenger floating in space (a Found row in deliveries.csv, else the item's target port), or accepting one on the Deliveries tab of a port with the Deliveries service (Board rows). City and Settlement offer deliveries for now.
+•  Step 10: the reward, bonus and bonus deadline are copied into the DeliveryState when a contract starts. Arriving pays the base reward always, plus the bonus (default half the base) inside the window. Passengers are never sold; they land automatically at their destination port.
+•  Step 10: passenger lines live in passenger_lines.csv (Boarding, Chatter, Thanks per dialog_key) until the dialog system (step 13). deliveries.csv has an optional passenger_name, so board passengers can have their own names.
+•  Step 10: NPC traders don't run deliveries yet; that waits for community goals (step 15).
 Open questions
 [ ] Quick-chat options for ship-to-ship comms: which preset lines and emotes, and how they're grouped in the menu. The set includes at least: "Any trades?", a request to dock sent to any ship in the same system, "Any good salvage?" and "Any good mining?".
 [ ] Does the buyback rule expire after some sim time, or apply forever to that item at that port? Decided: forever.

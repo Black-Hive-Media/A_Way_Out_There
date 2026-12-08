@@ -40,6 +40,8 @@ public class GameSession : MonoBehaviour
     public EconomySimulation Economy { get; private set; }
     /// <summary>Item spawns, variants, names and variant prices.</summary>
     public ItemCatalog Items { get; private set; }
+    /// <summary>Delivery contracts for Living Cargo. State is in Universe.deliveries.</summary>
+    public DeliveryService Deliveries { get; private set; }
     public int AutosaveSlot => autosaveSlot;
 
     /// <summary>The player ships, in save order.</summary>
@@ -67,6 +69,40 @@ public class GameSession : MonoBehaviour
         };
         Economy = new EconomySimulation(() => universe, content, Markets);
         Economy.Ticked += OnEconomyTick;
+        Deliveries = new DeliveryService(() => universe, content);
+    }
+
+    private void OnEnable()
+    {
+        foreach (Ship ship in ships)
+            if (ship != null)
+                ship.CargoAdded += OnCargoAdded;
+    }
+
+    private void OnDisable()
+    {
+        foreach (Ship ship in ships)
+            if (ship != null)
+                ship.CargoAdded -= OnCargoAdded;
+    }
+
+    /// <summary>A passenger picked up in space starts their delivery contract.</summary>
+    private void OnCargoAdded(ItemInstance item)
+    {
+        if (!DeliveryService.IsPassenger(item))
+            return;
+        foreach (Ship ship in ships)
+            if (ship != null && ship.Id == item.shipId)
+                Deliveries.EnsureContract(ship, item, CurrentSystemId, universe.clock.Now);
+    }
+
+    /// <summary>Lands the ship's passengers bound for this port, pays them out and writes a ledger row each.</summary>
+    public List<DeliveryResult> CompleteDeliveries(Ship ship, SpacePortDefinition port)
+    {
+        List<DeliveryResult> results = Deliveries.CompleteAt(ship, port, CurrentSystemId, universe.clock.Now);
+        foreach (DeliveryResult r in results)
+            Record(LedgerEvent.Delivered, r.passenger, fromShipId: ship.Id, portId: port.Id, price: r.reward + r.bonus);
+        return results;
     }
 
     private void Start()

@@ -144,6 +144,9 @@ public class Ship : MonoBehaviour
             ai.TriggerMessage(messageId);
     }
 
+    /// <summary>Anyone aboard speaks on this crew's comms (passengers). False if comms is hidden right now.</summary>
+    public bool Post(string speaker, string text) => ai != null && ai.Post(speaker, text);
+
     /// <summary>A fresh ship gets its hull's parts the first time anything asks about them.</summary>
     private void EnsureStartingParts()
     {

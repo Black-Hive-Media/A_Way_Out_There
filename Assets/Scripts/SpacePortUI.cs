@@ -67,6 +67,17 @@ public class SpacePortUI : MonoBehaviour
     [Tooltip("Optional: greyed out when nothing needs repairing.")]
     [SerializeField] private Button repairAllButton;
 
+    [Header("Deliveries page")]
+    [Tooltip("Objects shown on the Deliveries page: the delivery list, the arrivals banner...")]
+    [SerializeField] private GameObject[] deliveriesPage = new GameObject[0];
+    [Tooltip("Tab button that opens the Deliveries page. Shown at ports with the Deliveries service, or while passengers are aboard.")]
+    [SerializeField] private Button deliveriesTab;
+    [Tooltip("Parent of the delivery rows (a scroll view's Content).")]
+    [SerializeField] private Transform deliveriesContentParent;
+    [Tooltip("Optional: says who just arrived and what it paid.")]
+    [SerializeField] private TMPro.TextMeshProUGUI deliveryBanner;
+    [SerializeField] private Sprite passengerIcon;
+
     [Header("Controller and icons")]
     [Tooltip("The scene's EventSystem: a gamepad starts on the first row of each page.")]
     [SerializeField, Required] private UnityEngine.EventSystems.EventSystem eventSystem;
@@ -89,7 +100,7 @@ public class SpacePortUI : MonoBehaviour
 
     private EconomySimulation subscribedEconomy;
 
-    private enum Page { Sell, Upgrades, Buy, Repairs }
+    private enum Page { Sell, Upgrades, Buy, Repairs, Deliveries }
     private Page page = Page.Sell;
 
     /// <summary>The sell row for each cargo instance, by instanceId.</summary>
@@ -97,6 +108,11 @@ public class SpacePortUI : MonoBehaviour
     /// <summary>The market row for each item, by itemId.</summary>
     private readonly Dictionary<string, GameObject> buyButtons = new Dictionary<string, GameObject>();
     private int upgradeRowCount;
+    /// <summary>Passengers who arrived on this visit (shown on the Deliveries page until launch).</summary>
+    private readonly List<DeliveryResult> arrivals = new List<DeliveryResult>();
+    /// <summary>The Deliveries row for each passenger aboard, so its bonus countdown can tick.</summary>
+    private readonly Dictionary<DeliveryState, GameObject> carryingRows = new Dictionary<DeliveryState, GameObject>();
+    private float nextCountdownRefresh;
 
     /// <summary>The ship at the port (one ship for now; several is step 11).</summary>
     private Ship CurrentShip => port != null ? port.DockedShip : null;
@@ -143,6 +159,7 @@ public class SpacePortUI : MonoBehaviour
         if (PortOffers(SpacePortDefinition.PortServices.Buy)) pages.Add(Page.Buy);
         if (PortOffers(SpacePortDefinition.PortServices.Upgrade)) pages.Add(Page.Upgrades);
         if (PortOffers(SpacePortDefinition.PortServices.Repair)) pages.Add(Page.Repairs);
+        if (HasDeliveriesTab) pages.Add(Page.Deliveries);
         int index = Mathf.Max(0, pages.IndexOf(page));
         ShowPage(pages[(index + step + pages.Count) % pages.Count]);
     }
@@ -157,6 +174,7 @@ public class SpacePortUI : MonoBehaviour
             Page.Buy => buyContentParent,
             Page.Upgrades => upgradesContentParent,
             Page.Repairs => repairsContentParent,
+            Page.Deliveries => deliveriesContentParent,
             _ => contentParent,
         };
         Selectable target = null;
@@ -218,10 +236,15 @@ public class SpacePortUI : MonoBehaviour
             upgradesTab.gameObject.SetActive(PortOffers(SpacePortDefinition.PortServices.Upgrade));
         if (repairsTab != null)
             repairsTab.gameObject.SetActive(PortOffers(SpacePortDefinition.PortServices.Repair));
+        if (deliveriesTab != null)
+            deliveriesTab.gameObject.SetActive(HasDeliveriesTab);
 
         RefreshList();
         RefreshMarket();
-        ShowSellPage();
+        if (arrivals.Count > 0)
+            ShowDeliveriesPage();
+        else
+            ShowSellPage();
         SubscribeToEconomy();
         UpdateEventBanner();
         Session.RequestAutosave("dock");
@@ -239,6 +262,9 @@ public class SpacePortUI : MonoBehaviour
     /// <summary>Shows the hull and parts with their condition and repair prices. Hook the Repairs tab here.</summary>
     public void ShowRepairsPage() => ShowPage(Page.Repairs);
 
+    /// <summary>Shows passengers aboard and the port's delivery board. Hook the Deliveries tab here.</summary>
+    public void ShowDeliveriesPage() => ShowPage(Page.Deliveries);
+
     /// <summary>Shows what the port sells. Hook the Buy tab here.</summary>
     public void ShowBuyPage() => ShowPage(Page.Buy);
 
@@ -250,6 +276,8 @@ public class SpacePortUI : MonoBehaviour
             newPage = Page.Sell;
         if (newPage == Page.Repairs && !PortOffers(SpacePortDefinition.PortServices.Repair))
             newPage = Page.Sell;
+        if (newPage == Page.Deliveries && !HasDeliveriesTab)
+            newPage = Page.Sell;
         page = newPage;
 
         foreach (GameObject go in sellPage)
@@ -260,6 +288,9 @@ public class SpacePortUI : MonoBehaviour
             if (go != null) go.SetActive(page == Page.Upgrades);
         foreach (GameObject go in repairsPage)
             if (go != null) go.SetActive(page == Page.Repairs);
+        foreach (GameObject go in deliveriesPage)
+            if (go != null) go.SetActive(page == Page.Deliveries);
+        if (deliveriesTab != null) deliveriesTab.interactable = page != Page.Deliveries;
         if (repairsTab != null) repairsTab.interactable = page != Page.Repairs;
         if (sellTab != null) sellTab.interactable = page != Page.Sell;
         if (upgradesTab != null) upgradesTab.interactable = page != Page.Upgrades;
@@ -271,6 +302,8 @@ public class SpacePortUI : MonoBehaviour
             RefreshUpgrades();
         if (page == Page.Repairs)
             RefreshRepairs();
+        if (page == Page.Deliveries)
+            RefreshDeliveries();
         UpdateCargoText();
         SelectFirst();
         UpdateSellControls();
@@ -280,7 +313,10 @@ public class SpacePortUI : MonoBehaviour
     private void UpdateSellControls()
     {
         Ship current = CurrentShip;
-        bool hasCargo = current != null && current.State.cargo.Count > 0;
+        bool hasCargo = false;
+        if (current != null)
+            foreach (ItemInstance item in current.State.cargo)
+                hasCargo |= !DeliveryService.IsPassenger(item);
         if (sellAllButton != null)
             sellAllButton.interactable = hasCargo;
         if (emptyCargoMessage != null)
@@ -309,6 +345,7 @@ public class SpacePortUI : MonoBehaviour
         foreach (GameObject go in hideWhileDocked)
             if (go != null) go.SetActive(true);
         menuPanel.SetActive(false);
+        arrivals.Clear();
     }
 
     // ---------------------------------------------------------------- Sell page
@@ -326,6 +363,8 @@ public class SpacePortUI : MonoBehaviour
 
         foreach (ItemInstance item in current.State.cargo)
         {
+            if (DeliveryService.IsPassenger(item))
+                continue; // passengers are on the Deliveries page; they're delivered, never sold
             GameObject btnObj = Instantiate(soldItemPrefab, contentParent);
             btnObj.name = $"Sell {item.itemId} [{item.ShortId}]";
 
@@ -735,6 +774,115 @@ public class SpacePortUI : MonoBehaviour
         marketEventText.text = string.Join("\n", lines);
     }
 
+    // ---------------------------------------------------------------- Deliveries page
+
+    private DeliveryService Deliveries => Session != null ? Session.Deliveries : null;
+
+    private bool HasDeliveriesTab =>
+        PortOffers(SpacePortDefinition.PortServices.Deliveries) || arrivals.Count > 0 ||
+        (CurrentShip != null && Deliveries != null && Deliveries.IsCarrying(CurrentShip.Id));
+
+    /// <summary>The port calls this on landing with the passengers who just arrived; the menu opens on them.</summary>
+    public void ShowArrivals(List<DeliveryResult> results)
+    {
+        arrivals.Clear();
+        if (results != null)
+            arrivals.AddRange(results);
+    }
+
+    /// <summary>Rebuilds the Deliveries page: who just arrived, who is aboard, and this port's board.</summary>
+    public void RefreshDeliveries()
+    {
+        UpdateArrivalsBanner();
+        if (deliveriesContentParent == null)
+            return;
+        ClearRows(deliveriesContentParent);
+        carryingRows.Clear();
+
+        GameObject template = buyItemPrefab != null ? buyItemPrefab : soldItemPrefab;
+        Ship current = CurrentShip;
+        DeliveryService deliveries = Deliveries;
+        if (current == null || deliveries == null || template == null)
+            return;
+
+        foreach (DeliveryState s in deliveries.Carrying(current.Id))
+        {
+            GameObject row = Instantiate(template, deliveriesContentParent);
+            row.name = $"Aboard {s.instanceId}";
+            RowButton(row).interactable = false;
+            SetRowIcon(row, passengerIcon);
+            carryingRows[s] = row;
+            UpdateCarryingRow(row, s);
+        }
+
+        List<DeliveryOffer> offers = deliveries.BoardOffers(CurrentPort);
+        foreach (DeliveryOffer offer in offers)
+        {
+            GameObject row = Instantiate(template, deliveriesContentParent);
+            row.name = $"Offer {offer.delivery.Id}";
+            DeliveryOffer chosen = offer;
+            Button button = RowButton(row);
+            button.onClick.AddListener(() => AcceptDelivery(chosen));
+            bool fits = current.CanFit(offer.delivery.item);
+            button.interactable = fits;
+            string name = string.IsNullOrWhiteSpace(offer.delivery.passengerName) ? offer.delivery.item.itemName : offer.delivery.passengerName;
+            string reward = offer.delivery.Bonus > 0 ? $"{offer.delivery.baseReward} CR (+{offer.delivery.Bonus} if quick)" : $"{offer.delivery.baseReward} CR";
+            SetRowText(row, $"Take {name} to {deliveries.PortName(offer.destination.Id)}", fits ? reward : "No room in the hold");
+            SetRowIcon(row, offer.delivery.item.icon != null ? offer.delivery.item.icon : passengerIcon);
+        }
+
+        if (carryingRows.Count == 0 && offers.Count == 0)
+        {
+            GameObject row = Instantiate(template, deliveriesContentParent);
+            row.name = "No deliveries";
+            RowButton(row).interactable = false;
+            SetRowText(row, "No passengers waiting here right now", "");
+        }
+    }
+
+    private void UpdateArrivalsBanner()
+    {
+        if (deliveryBanner == null)
+            return;
+        deliveryBanner.gameObject.SetActive(arrivals.Count > 0);
+        var lines = new List<string>();
+        foreach (DeliveryResult r in arrivals)
+        {
+            string pay = r.bonus > 0 ? $"+{r.reward} CR, +{r.bonus} CR bonus" : $"+{r.reward} CR";
+            lines.Add(string.IsNullOrEmpty(r.thanks) ? $"<b>{r.name}</b> is here! {pay}" : $"<b>{r.name}</b>: \"{r.thanks}\" {pay}");
+        }
+        deliveryBanner.text = string.Join("\n", lines);
+    }
+
+    private void UpdateCarryingRow(GameObject row, DeliveryState s)
+    {
+        DeliveryService deliveries = Deliveries;
+        double left = s.bonusUntil - Session.Clock.Now;
+        string value = s.bonusReward > 0 && left > 0
+            ? $"Bonus {(int)left / 60}:{(int)left % 60:00} left"
+            : $"{s.baseReward} CR on arrival";
+        SetRowText(row, $"{deliveries.NameOf(s)} → {deliveries.PortName(s.destinationPortId)}", value);
+    }
+
+    /// <summary>Takes a passenger from the board aboard (if there's room).</summary>
+    public void AcceptDelivery(DeliveryOffer offer)
+    {
+        Ship current = CurrentShip;
+        DeliveryService deliveries = Deliveries;
+        if (current == null || deliveries == null)
+            return;
+        DeliveryAcceptResult result = deliveries.Accept(current, offer, Session.CurrentSystemId, Session.Clock.Now, out _);
+        if (result == DeliveryAcceptResult.NoRoom)
+            Say("CargoBayFull");
+        if (result == DeliveryAcceptResult.Accepted)
+        {
+            AfterTrade();
+            Session.RequestAutosave("delivery accepted");
+        }
+        RefreshDeliveries();
+        SelectFirst();
+    }
+
     // ---------------------------------------------------------------- Shared
 
     private void AfterTrade()
@@ -749,6 +897,13 @@ public class SpacePortUI : MonoBehaviour
     /// <summary>A gamepad never gets stranded: if the selected row was sold or removed, pick the first one again.</summary>
     private void Update()
     {
+        if (MenuOpen && page == Page.Deliveries && Time.unscaledTime >= nextCountdownRefresh)
+        {
+            nextCountdownRefresh = Time.unscaledTime + 0.5f;
+            foreach (KeyValuePair<DeliveryState, GameObject> pair in carryingRows)
+                if (pair.Value != null)
+                    UpdateCarryingRow(pair.Value, pair.Key);
+        }
         if (MenuOpen && eventSystem != null)
         {
             GameObject selected = eventSystem.currentSelectedGameObject;
