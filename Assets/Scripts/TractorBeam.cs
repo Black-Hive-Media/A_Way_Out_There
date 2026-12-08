@@ -479,6 +479,9 @@ public class TractorBeam : MonoBehaviour
     /// <summary>True while the beam is locked after an overheat.</summary>
     public bool IsOverheated => isOverheated;
 
+    /// <summary>True while the beam is out (the HUD shows heat then).</summary>
+    public bool IsDeployed => isDeployed;
+
     /// <summary>True while this beam holds the item (bumping your own catch causes no wear).</summary>
     public bool IsHolding(ItemWorldDisplay item) => item != null && attachedDisplay == item;
 

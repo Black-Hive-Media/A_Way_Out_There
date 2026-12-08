@@ -72,4 +72,25 @@ public sealed class PcSaveStorage : ISaveStorage
     }
 
     public string Describe(int slot) => PathFor(slot);
+
+    /// <summary>Settings live in saves/settings/&lt;name&gt;.json, so deleting a slot never touches them.</summary>
+    public string SettingsPathFor(string name) => Path.Combine(Folder, "settings", name + ".json");
+
+    public string ReadSettings(string name)
+    {
+        string path = SettingsPathFor(name);
+        return File.Exists(path) ? File.ReadAllText(path, Utf8NoBom) : null;
+    }
+
+    public void WriteSettings(string name, string text)
+    {
+        string path = SettingsPathFor(name);
+        Directory.CreateDirectory(Path.GetDirectoryName(path));
+        string temp = path + ".tmp";
+        File.WriteAllText(temp, text, Utf8NoBom);
+        if (File.Exists(path))
+            File.Replace(temp, path, null);
+        else
+            File.Move(temp, path);
+    }
 }

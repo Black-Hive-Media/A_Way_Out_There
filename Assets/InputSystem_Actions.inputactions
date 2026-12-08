@@ -125,6 +125,16 @@
                     "interactions": "",
                     "initialStateCheck": false,
                     "priority": 0
+                },
+                {
+                    "name": "HudMode",
+                    "type": "Button",
+                    "id": "5c1f7a3e-2b8d-4e61-9a47-0d3e6b2f8c15",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
                 }
             ],
             "bindings": [
@@ -576,6 +586,28 @@
                     "processors": "",
                     "groups": "Keyboard&Mouse",
                     "action": "Hail",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "a8e2d4c6-7f13-4b59-8e0a-3c6d9f1b2e74",
+                    "path": "<Gamepad>/dpad/down",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Gamepad",
+                    "action": "HudMode",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "d3b7f9e1-4c25-4a86-b0d2-6e8a1c5f7b39",
+                    "path": "<Keyboard>/tab",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "HudMode",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

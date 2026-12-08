@@ -62,6 +62,8 @@ public class Ship : MonoBehaviour
     public event Action<UpgradeSlot> UpgradeInstalled;
     /// <summary>Hull or part condition changed (wear or repair); stats are already applied.</summary>
     public event Action ConditionChanged;
+    /// <summary>The ship took wear; the argument is the lowest warning level passed (0.25, 0.5) or 0.</summary>
+    public event Action<float> Worn;
 
     public ShipState State
     {
@@ -408,12 +410,13 @@ public class Ship : MonoBehaviour
         if (rule == null || scale <= 0f)
             return null;
 
+        float crossed = 0f;
         float hullLoss = rule.hullWear / 100f * scale;
         if (hullLoss > 0f)
         {
             float before = State.hullCondition;
             State.hullCondition = Mathf.Clamp01(before - hullLoss);
-            WarnIfCrossed(before, State.hullCondition, "HullWorn50", "HullWorn25");
+            crossed = Lowest(crossed, WarnIfCrossed(before, State.hullCondition, "HullWorn50", "HullWorn25"));
         }
 
         UpgradeSlot? worn = null;
@@ -429,7 +432,7 @@ public class Ship : MonoBehaviour
                 float loss = rule.partWear / 100f * scale * (1f - Mathf.Clamp01(part.damageResistance));
                 float before = record.condition;
                 record.condition = Mathf.Clamp01(before - loss);
-                WarnIfCrossed(before, record.condition, "PartWorn50", "PartWorn25");
+                crossed = Lowest(crossed, WarnIfCrossed(before, record.condition, "PartWorn50", "PartWorn25"));
             }
             else
                 worn = null;
@@ -437,8 +440,11 @@ public class Ship : MonoBehaviour
 
         ApplyAllSlots();
         ConditionChanged?.Invoke();
+        Worn?.Invoke(crossed);
         return worn;
     }
+
+    private static float Lowest(float a, float b) => a == 0f ? b : b == 0f ? a : Mathf.Min(a, b);
 
     private UpgradeSlot? PickWearablePart()
     {
@@ -459,13 +465,14 @@ public class Ship : MonoBehaviour
         return 0f;
     }
 
-    private void WarnIfCrossed(float before, float after, string at50, string at25)
+    private float WarnIfCrossed(float before, float after, string at50, string at25)
     {
         float crossed = CrossedWarning(before, after);
         if (crossed == 0.25f)
             Say(at25);
         else if (crossed == 0.5f)
             Say(at50);
+        return crossed;
     }
 
     /// <summary>Bumps wear the ship: asteroids and floating debris, above their minimum speed. Other ships never do.</summary>

@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using TMPro;
 using System.Collections;
@@ -31,6 +32,11 @@ public class AI_Manager : MonoBehaviour
     private readonly List<string> history = new List<string>();
     private string currentLine = "";
 
+    /// <summary>A line started typing.</summary>
+    public event Action LineStarted;
+    /// <summary>The line finished typing (the HUD lets comms linger, then slides it away).</summary>
+    public event Action LineFinished;
+
     private Dictionary<string, AI_Message> messageDict = new Dictionary<string, AI_Message>();
     private Coroutine typeRoutine;
 
@@ -58,13 +64,13 @@ public class AI_Manager : MonoBehaviour
                 string chosenText = "";
 
                 // Procedural Logic: Snark vs. Helpful
-                if (Random.value < snarkProbability && data.snarkyVariations.Length > 0)
+                if (UnityEngine.Random.value < snarkProbability && data.snarkyVariations.Length > 0)
                 {
-                    chosenText = data.snarkyVariations[Random.Range(0, data.snarkyVariations.Length)];
+                    chosenText = data.snarkyVariations[UnityEngine.Random.Range(0, data.snarkyVariations.Length)];
                 }
                 else
                 {
-                    chosenText = data.helpfulVariations[Random.Range(0, data.helpfulVariations.Length)];
+                    chosenText = data.helpfulVariations[UnityEngine.Random.Range(0, data.helpfulVariations.Length)];
                 }
 
                 Post("Ship AI", chosenText);
@@ -79,12 +85,14 @@ public class AI_Manager : MonoBehaviour
         currentLine = prefix + text;
         messagePanel.SetActive(true);
         dialogueText.text = prefix;
+        LineStarted?.Invoke();
 
         foreach (char letter in text.ToCharArray())
         {
             dialogueText.text += letter;
             yield return new WaitForSeconds(typingSpeed);
         }
+        LineFinished?.Invoke();
 
         yield return new WaitForSeconds(displayDuration);
         if (hidePanelWhenDone)

@@ -540,7 +540,7 @@ Each step builds on the one before and leaves the game playable. Status is noted
 8b. Done (PR #12). Content catch-up. ItemVariant, ItemSpawn and ItemCategory content (retiring itemPool and LootEntry), the Codex, and the Universe created_at and playtime fields.
 9.  Done (committed; PR pending). Wear and repairs. Collision wear, tractor overheat wear, performance scaling, the port Repairs tab, and installing salvaged parts. See Changes from this design for what replaced the original plan.
 9b. Done. Dock menu and flight HUD. Rebuild the dock menu for readability and controllers (large text, no overlaps, big buttons, gamepad navigation) with new cartoon UI art, and add a flight HUD per ship: hull and part condition, credits, cargo, tractor heat and a comms panel (the ship AI's log now; quick-chat sending arrives in step 12), sized for split-screen.
-9c. Not started (designed). Collapsible HUD. Each flight HUD piece can be compact, hidden or slide in for events, keeping the ship and its tractor beam clear. See Collapsible HUD (step 9c) below.
+9c. Done. Collapsible HUD. Each flight HUD piece can be compact, hidden or slide in for events, keeping the ship and its tractor beam clear. See Collapsible HUD (step 9c) below.
 10.  Not started. Deliveries. Contracts for LivingCargo and passenger chatter.
 11.  Not started. Split-screen and crew seats. PlayerInputManager joining, one Cinemachine camera per ship, Pilot and Co-pilot seats. SpacePortManager handles one playerObj and one camera today, plus a skip-first-trigger workaround (didIAwake); it needs to handle several ships.
 12.  Not started. Ship-to-ship docking. DockingSession, offers, gifts, quick chat; then NPC docking.
