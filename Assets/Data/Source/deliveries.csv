@@ -1,0 +1,7 @@
+id,item_id,origin_system_id,source,destination_port_id,destination_port_type,base_reward,bonus_reward,bonus_window_seconds,dialog_key,passenger_name,notes
+dlv_found_person,itm_person,sys_sol,Found,port_settlement,,300,150,180,psg_person,,Picked up floating in debris; wants to get home to the Settlement
+dlv_found_cat,itm_cat_in_pet_carrier,sys_sol,Found,port_city,,200,100,180,psg_cat,,Fuego's family lives at City Port
+dlv_found_outlaw,itm_outlaw,sys_sol,Found,port_bounty,,250,125,180,psg_outlaw,,The Bounty Port would like a word with Frank
+dlv_board_commuter,itm_person,sys_sol,Board,,City,120,60,240,psg_person,Pip,Offered at ports other than City Port
+dlv_board_worker,itm_person,sys_sol,Board,port_refinery,,140,70,240,psg_person,Mo,A shift worker heading to the Refinery
+dlv_board_cat,itm_cat_in_pet_carrier,sys_sol,Board,,Settlement,100,50,240,psg_cat,Biscuit,A cat going home to the Settlement

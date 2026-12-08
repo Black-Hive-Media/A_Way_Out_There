@@ -43,12 +43,14 @@ public class AI_Manager : MonoBehaviour
     private void Awake() => Wiring.Check(this);
 
     /// <summary>Shows a line from anyone on the comms panel ("Big Bertha: ...", "You → Big Bertha: ...").</summary>
-    public void Post(string speaker, string text)
+    /// <returns>False if the panel is hidden (docked), so the line wasn't shown.</returns>
+    public bool Post(string speaker, string text)
     {
         if (!isActiveAndEnabled || string.IsNullOrEmpty(text))
-            return;
+            return false;
         if (typeRoutine != null) StopCoroutine(typeRoutine);
         typeRoutine = StartCoroutine(TypeText(string.IsNullOrEmpty(speaker) ? "" : $"<b>{speaker}:</b> ", text));
+        return true;
     }
 
     /// <summary>Says the line with this message id. Gameplay code calls Ship.Say, which calls this.</summary>

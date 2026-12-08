@@ -13,6 +13,8 @@ public enum LedgerEvent
     Perished,
     /// <summary>A salvaged ship part from the hold was installed on the ship (it leaves the cargo).</summary>
     Installed,
+    /// <summary>A passenger reached their port under a delivery contract (price = reward paid).</summary>
+    Delivered,
 }
 
 /// <summary>One thing that happened to one item instance.</summary>

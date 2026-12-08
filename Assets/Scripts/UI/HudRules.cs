@@ -22,6 +22,8 @@ public struct HudSignals
     /// <summary>A comms line is typing or has just finished.</summary>
     public bool commsTalking;
     public bool hailOpen;
+    /// <summary>A passenger is aboard under a delivery contract.</summary>
+    public bool deliveryAboard;
 }
 
 /// <summary>Which HUD pieces are on screen.</summary>
@@ -37,6 +39,8 @@ public struct HudView
     public bool comms;
     /// <summary>Comms shows its history and Hail button, not just the current line.</summary>
     public bool commsFull;
+    /// <summary>Who is aboard, where to, and the bonus countdown.</summary>
+    public bool delivery;
 }
 
 /// <summary>The HUD's rules (Docs/DataDesign.md, Collapsible HUD), kept free of Unity so tests can read them.</summary>
@@ -58,6 +62,7 @@ public static class HudRules
                     heat = true,
                     comms = true,
                     commsFull = true,
+                    delivery = s.deliveryAboard,
                 };
             case HudMode.Compact:
                 return new HudView
@@ -68,6 +73,7 @@ public static class HudRules
                     cargoSlots = s.recentHoldFull,
                     heat = s.beamInUse,
                     comms = s.commsTalking || s.hailOpen,
+                    delivery = s.deliveryAboard,
                 };
             default:
                 return new HudView

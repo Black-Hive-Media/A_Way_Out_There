@@ -8,6 +8,8 @@ public enum AcquisitionSource
     Mined,
     /// <summary>Bought at a port market; purchasedPortId and purchasePrice are set.</summary>
     Bought,
+    /// <summary>A passenger taken aboard from a port's Deliveries board.</summary>
+    Delivery,
 }
 
 /// <summary>

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -50,6 +51,10 @@ public class ShipHud : MonoBehaviour
     [SerializeField, Min(0)] private float pulseSeconds = 0.4f;
     [SerializeField, Min(0)] private float pulseScale = 0.15f;
 
+    [Header("Delivery (step 10)")]
+    [Tooltip("Who is aboard, where to, and the bonus countdown.")]
+    [SerializeField] private TextMeshProUGUI deliveryText;
+
     [Header("Colours")]
     [SerializeField] private Color goodColour = new Color(0.35f, 0.85f, 0.75f);
     [SerializeField] private Color wornColour = new Color(1f, 0.72f, 0.2f);
@@ -60,6 +65,7 @@ public class ShipHud : MonoBehaviour
 
     private Ship boundTo;
     private float pulseUntil = -1f;
+    private float nextDeliveryRefresh;
 
     /// <summary>Which colour a condition (0..1) shows: good above 50%, worn at 50% and below, bad at 25% and below.</summary>
     public enum Band { Good, Worn, Bad }
@@ -185,6 +191,11 @@ public class ShipHud : MonoBehaviour
         Flash(laser);
         Flash(tractor);
         Flash(thrusters);
+        if (deliveryText != null && Time.unscaledTime >= nextDeliveryRefresh)
+        {
+            nextDeliveryRefresh = Time.unscaledTime + 0.5f;
+            deliveryText.text = DeliveryLine();
+        }
         if (stripText != null)
         {
             float left = pulseUntil - Time.unscaledTime;
@@ -196,6 +207,25 @@ public class ShipHud : MonoBehaviour
             heatFill.fillAmount = ship.Tractor.Heat01;
             heatFill.color = ship.Tractor.IsOverheated ? badColour : heatColour;
         }
+    }
+
+    /// <summary>"Fuego → City Port · bonus 2:31" for the passenger whose bonus ends first.</summary>
+    private string DeliveryLine()
+    {
+        DeliveryService deliveries = ship.Session != null ? ship.Session.Deliveries : null;
+        if (deliveries == null)
+            return "";
+        List<DeliveryState> aboard = deliveries.Carrying(ship.Id);
+        if (aboard.Count == 0)
+            return "";
+        DeliveryState first = aboard[0];
+        string line = $"{deliveries.NameOf(first)} → {deliveries.PortName(first.destinationPortId)}";
+        double left = first.bonusUntil - ship.Session.Clock.Now;
+        if (first.bonusReward > 0 && left > 0)
+            line += $" · bonus {(int)left / 60}:{(int)left % 60:00}";
+        if (aboard.Count > 1)
+            line += $" (+{aboard.Count - 1})";
+        return line;
     }
 
     private void Flash(ConditionBar bar)

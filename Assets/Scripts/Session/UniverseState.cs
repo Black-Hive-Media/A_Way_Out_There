@@ -26,6 +26,8 @@ public class UniverseState
     public List<CodexEntry> codex = new List<CodexEntry>();
     /// <summary>Upgrade purchases, trade-ins and repairs by every ship (design table ShipServiceLog).</summary>
     public List<ServiceLogRow> serviceLog = new List<ServiceLogRow>();
+    /// <summary>Delivery contracts, aboard and delivered (design table DeliveryState).</summary>
+    public List<DeliveryState> deliveries = new List<DeliveryState>();
 }
 
 /// <summary>One item and variant found in this universe (design table Codex). Shared by every crew.</summary>
