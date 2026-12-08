@@ -53,6 +53,27 @@ public class NpcShipManager : MonoBehaviour
     /// <summary>NPC ids with a visible ship right now.</summary>
     public IReadOnlyCollection<string> VisibleNpcIds => views.Keys;
 
+    /// <summary>A visible NPC ship: its trader, kind and where it is now.</summary>
+    public struct VisibleShip
+    {
+        public NpcTraderState npc;
+        public NpcTraderArchetype archetype;
+        public Vector2 position;
+    }
+
+    /// <summary>The NPC ships drawn in this system right now (for the Hail menu).</summary>
+    public List<VisibleShip> VisibleShips()
+    {
+        var ships = new List<VisibleShip>();
+        EconomySimulation economy = session.Economy;
+        if (economy == null)
+            return ships;
+        foreach (NpcTraderState npc in economy.State.npcs)
+            if (views.TryGetValue(npc.id, out NpcShipView view) && view != null)
+                ships.Add(new VisibleShip { npc = npc, archetype = economy.FindArchetype(npc.archetypeId), position = view.transform.position });
+        return ships;
+    }
+
     private void Awake() => Wiring.Check(this);
 
     private void LateUpdate()

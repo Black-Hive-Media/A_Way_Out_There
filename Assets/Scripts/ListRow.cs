@@ -12,6 +12,8 @@ public class ListRow : MonoBehaviour
     [SerializeField, Required] private TextMeshProUGUI valueText;
     [Tooltip("What the row's button tints when selected or pressed.")]
     [SerializeField, Required] private Graphic highlight;
+    [Tooltip("Optional: the item, part or hull picture at the start of the row.")]
+    [SerializeField] private Image icon;
 
     private Button button;
 
@@ -27,6 +29,15 @@ public class ListRow : MonoBehaviour
             }
             return button;
         }
+    }
+
+    /// <summary>Shows a picture at the start of the row (hidden when null).</summary>
+    public void SetIcon(Sprite sprite)
+    {
+        if (icon == null)
+            return;
+        icon.sprite = sprite;
+        icon.enabled = sprite != null;
     }
 
     public void SetText(string name, string value)

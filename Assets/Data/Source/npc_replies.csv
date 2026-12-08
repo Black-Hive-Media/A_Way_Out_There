@@ -1,0 +1,13 @@
+id,personality_key,kind,lines,notes
+reply_default_salvage,default,AnySalvage,{port} is paying {price} CR for {item} right now. | Try {item}. {port} pays {price} CR.,Tokens: {item} {port} {price}
+reply_default_mining,default,AnyMining,{port} buys {item} for {price} CR. | Mine some {item}! {port} pays {price} CR.,
+reply_default_notip,default,NoTip,Nothing worth the trip right now. | All quiet out here today.,
+reply_hauler_salvage,hauler_gruff,AnySalvage,Hmph. {port} pays {price} CR for {item}. Don't tell everyone. | {item}'s fetching {price} CR at {port}. You didn't hear it from me.,Gruff but kind
+reply_hauler_mining,hauler_gruff,AnyMining,"Rocks, eh? {port} takes {item} at {price} CR. Good honest work. | {port}. {item}. {price} CR. Now let a hauler haul.",
+reply_hauler_notip,hauler_gruff,NoTip,"Nothing worth the fuel today, friend. | Quiet out here. Try me later.",
+reply_medic_salvage,medic_cheerful,AnySalvage,"Ooh, yes! {port} is paying {price} CR for {item}! | Good news, friend: {item} sells for {price} CR at {port}!",Cheerful
+reply_medic_mining,medic_cheerful,AnyMining,{port} wants {item} at {price} CR. Happy mining! | Try {item}! {port} pays {price} CR. Stay safe out there!,
+reply_medic_notip,medic_cheerful,NoTip,"Nothing exciting right now, but keep smiling! | All quiet. Have a lovely flight!",
+reply_scrapper_salvage,scrapper_cheeky,AnySalvage,Psst. {item}. {port}. {price} CR. You owe me one! | Salvage? {port} goes all gooey for {item}: {price} CR!,"Cheeky, never mean"
+reply_scrapper_mining,scrapper_cheeky,AnyMining,"Dig up some {item}. {port} pays {price} CR. Shiny! | Rocks are boring, but {item} at {price} CR from {port} isn't!",
+reply_scrapper_notip,scrapper_cheeky,NoTip,"Slim pickings, pal. Even I'm bored. | Nothing good. I checked. Twice.",

@@ -473,6 +473,12 @@ public class TractorBeam : MonoBehaviour
         }
     }
 
+    /// <summary>Beam heat, 0 (cool) to 1 (overheats), for the HUD.</summary>
+    public float Heat01 => maxHeat > 0f ? Mathf.Clamp01(currentHeat / maxHeat) : 0f;
+
+    /// <summary>True while the beam is locked after an overheat.</summary>
+    public bool IsOverheated => isOverheated;
+
     /// <summary>True while this beam holds the item (bumping your own catch causes no wear).</summary>
     public bool IsHolding(ItemWorldDisplay item) => item != null && attachedDisplay == item;
 

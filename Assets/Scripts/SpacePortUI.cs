@@ -17,6 +17,8 @@ public class SpacePortUI : MonoBehaviour
     [SerializeField, Required] private GameObject soldItemPrefab;
     [SerializeField] private PlayerCredits currentPlayerCredits;
     [SerializeField, Required] private GameObject gameCam;
+    [Tooltip("Hidden while docked (the flight HUD), shown again on launch.")]
+    [SerializeField] private GameObject[] hideWhileDocked = new GameObject[0];
     [Tooltip("Sell all cargo automatically 2 seconds after docking (the old behaviour). Off = sell with the item buttons or a Sell All button.")]
     [SerializeField] private bool autoSellOnDock = false;
     public Animator animator;
@@ -65,6 +67,22 @@ public class SpacePortUI : MonoBehaviour
     [Tooltip("Optional: greyed out when nothing needs repairing.")]
     [SerializeField] private Button repairAllButton;
 
+    [Header("Controller and icons")]
+    [Tooltip("The scene's EventSystem: a gamepad starts on the first row of each page.")]
+    [SerializeField, Required] private UnityEngine.EventSystems.EventSystem eventSystem;
+    [Tooltip("UI action that shows the previous tab (LB / Q).")]
+    [SerializeField, Required] private UnityEngine.InputSystem.InputActionReference previousTab;
+    [Tooltip("UI action that shows the next tab (RB / E).")]
+    [SerializeField, Required] private UnityEngine.InputSystem.InputActionReference nextTab;
+    [Tooltip("Optional: shows cargo used / max on every page.")]
+    [SerializeField] private TMPro.TextMeshProUGUI cargoText;
+    [SerializeField] private Sprite hullIcon;
+    [SerializeField] private Sprite cargoIcon;
+    [SerializeField] private Sprite laserIcon;
+    [SerializeField] private Sprite tractorIcon;
+    [SerializeField] private Sprite thrustersIcon;
+    [SerializeField] private Sprite hyperdriveIcon;
+
     [Header("Market events")]
     [Tooltip("Optional: shows the market events running at this port (hidden when there are none).")]
     [SerializeField] private TMPro.TextMeshProUGUI marketEventText;
@@ -101,11 +119,98 @@ public class SpacePortUI : MonoBehaviour
 
     private void Awake() => Wiring.Check(this);
 
+    private void OnEnable()
+    {
+        if (previousTab != null) previousTab.action.performed += OnPreviousTab;
+        if (nextTab != null) nextTab.action.performed += OnNextTab;
+    }
+
+    private void OnDisable()
+    {
+        if (previousTab != null) previousTab.action.performed -= OnPreviousTab;
+        if (nextTab != null) nextTab.action.performed -= OnNextTab;
+    }
+
+    private void OnPreviousTab(UnityEngine.InputSystem.InputAction.CallbackContext _) => CycleTab(-1);
+    private void OnNextTab(UnityEngine.InputSystem.InputAction.CallbackContext _) => CycleTab(+1);
+
+    /// <summary>Shows the previous or next tab this port offers (LB / RB).</summary>
+    public void CycleTab(int step)
+    {
+        if (!MenuOpen)
+            return;
+        var pages = new List<Page> { Page.Sell };
+        if (PortOffers(SpacePortDefinition.PortServices.Buy)) pages.Add(Page.Buy);
+        if (PortOffers(SpacePortDefinition.PortServices.Upgrade)) pages.Add(Page.Upgrades);
+        if (PortOffers(SpacePortDefinition.PortServices.Repair)) pages.Add(Page.Repairs);
+        int index = Mathf.Max(0, pages.IndexOf(page));
+        ShowPage(pages[(index + step + pages.Count) % pages.Count]);
+    }
+
+    /// <summary>Puts the gamepad on the page's first row (or its main button).</summary>
+    private void SelectFirst()
+    {
+        if (eventSystem == null || !MenuOpen)
+            return;
+        Transform list = page switch
+        {
+            Page.Buy => buyContentParent,
+            Page.Upgrades => upgradesContentParent,
+            Page.Repairs => repairsContentParent,
+            _ => contentParent,
+        };
+        Selectable target = null;
+        if (list != null)
+            for (int i = 0; i < list.childCount && target == null; i++)
+                if (list.GetChild(i).TryGetComponent(out Button b) && b.interactable)
+                    target = b;
+        if (target == null)
+            target = page == Page.Repairs ? repairAllButton : page == Page.Sell ? sellAllButton : null;
+        if (target != null && target.isActiveAndEnabled)
+            eventSystem.SetSelectedGameObject(target.gameObject);
+    }
+
+    /// <summary>Removes a list's rows now (so the new first row can be selected this frame).</summary>
+    private static void ClearRows(Transform list)
+    {
+        for (int i = list.childCount - 1; i >= 0; i--)
+        {
+            Transform child = list.GetChild(i);
+            child.SetParent(null, false);
+            Destroy(child.gameObject);
+        }
+    }
+
+    private Sprite SlotIcon(UpgradeSlot slot) => slot switch
+    {
+        UpgradeSlot.Cargo => cargoIcon,
+        UpgradeSlot.MiningLaser => laserIcon,
+        UpgradeSlot.Tractor => tractorIcon,
+        UpgradeSlot.Thrusters => thrustersIcon,
+        UpgradeSlot.Hyperdrive => hyperdriveIcon,
+        _ => null,
+    };
+
+    private static void SetRowIcon(GameObject row, Sprite sprite)
+    {
+        if (row.TryGetComponent(out ListRow listRow))
+            listRow.SetIcon(sprite);
+    }
+
+    private void UpdateCargoText()
+    {
+        Ship current = CurrentShip;
+        if (cargoText != null && current != null)
+            cargoText.text = $"Cargo {current.CargoUnitsUsed}/{current.CargoUnitsMax}";
+    }
+
     public void OpenMenu()
     {
         menuPanel.SetActive(true);
         //Swap Cameras:
         gameCam.SetActive(false);
+        foreach (GameObject go in hideWhileDocked)
+            if (go != null) go.SetActive(false);
 
         if (buyTab != null)
             buyTab.gameObject.SetActive(PortOffers(SpacePortDefinition.PortServices.Buy));
@@ -166,6 +271,8 @@ public class SpacePortUI : MonoBehaviour
             RefreshUpgrades();
         if (page == Page.Repairs)
             RefreshRepairs();
+        UpdateCargoText();
+        SelectFirst();
         UpdateSellControls();
     }
 
@@ -199,6 +306,8 @@ public class SpacePortUI : MonoBehaviour
     {
         yield return new WaitForSeconds(5f);
         gameCam.SetActive(true);
+        foreach (GameObject go in hideWhileDocked)
+            if (go != null) go.SetActive(true);
         menuPanel.SetActive(false);
     }
 
@@ -207,7 +316,7 @@ public class SpacePortUI : MonoBehaviour
     public void RefreshList()
     {
         // 1. Clear existing UI items
-        foreach (Transform child in contentParent) Destroy(child.gameObject);
+        ClearRows(contentParent);
         sellButtons.Clear();
 
         // 2. Spawn a button for every individual item in cargo
@@ -254,6 +363,7 @@ public class SpacePortUI : MonoBehaviour
             string value = definition == null ? "?" :
                 markets != null ? $"{markets.QuoteSale(portId, item)} CR" : $"{definition.baseValue} CR";
             SetRowText(row, itemName, value);
+            SetRowIcon(row, Session != null ? Session.Items.IconOf(item) : null);
         }
     }
 
@@ -319,7 +429,7 @@ public class SpacePortUI : MonoBehaviour
     {
         if (buyContentParent == null)
             return;
-        foreach (Transform child in buyContentParent) Destroy(child.gameObject);
+        ClearRows(buyContentParent);
         buyButtons.Clear();
 
         MarketService markets = Markets;
@@ -339,6 +449,7 @@ public class SpacePortUI : MonoBehaviour
             button.onClick.AddListener(() => BuyItem(item));
             buyButtons[item.Id] = row;
             UpdateBuyRow(row, listing);
+            SetRowIcon(row, item.icon);
         }
         UpdateSellControls();
     }
@@ -405,7 +516,7 @@ public class SpacePortUI : MonoBehaviour
     {
         if (upgradesContentParent == null)
             return;
-        foreach (Transform child in upgradesContentParent) Destroy(child.gameObject);
+        ClearRows(upgradesContentParent);
         upgradeRowCount = 0;
 
         GameObject template = upgradeRowPrefab != null ? upgradeRowPrefab : buyItemPrefab != null ? buyItemPrefab : soldItemPrefab;
@@ -427,6 +538,7 @@ public class SpacePortUI : MonoBehaviour
             if (salvage.replaces != null)
                 value += $", replaces {salvage.replaces.DisplayName}";
             SetRowText(row, $"{SlotName(salvage.part.slot)}: {name}", value);
+            SetRowIcon(row, Session.Items.IconOf(salvage.item));
             upgradeRowCount++;
         }
 
@@ -439,6 +551,7 @@ public class SpacePortUI : MonoBehaviour
             button.onClick.AddListener(() => BuyUpgrade(upgrade));
             button.interactable = offer.state == UpgradeOfferState.Available;
             SetRowText(row, $"{SlotName(upgrade.slot)}: {upgrade.DisplayName}", UpgradeValueText(offer));
+            SetRowIcon(row, SlotIcon(upgrade.slot));
             upgradeRowCount++;
         }
         UpdateSellControls();
@@ -504,7 +617,7 @@ public class SpacePortUI : MonoBehaviour
     {
         if (repairsContentParent == null)
             return;
-        foreach (Transform child in repairsContentParent) Destroy(child.gameObject);
+        ClearRows(repairsContentParent);
 
         GameObject template = buyItemPrefab != null ? buyItemPrefab : soldItemPrefab;
         Ship current = CurrentShip;
@@ -523,6 +636,7 @@ public class SpacePortUI : MonoBehaviour
 
                 string name = quote.target.isHull ? "Hull" : $"{SlotName(quote.target.slot)}: {quote.part.DisplayName}";
                 SetRowText(row, $"{name} ({quote.condition:P0})", RepairValueText(quote, current.Credits));
+                SetRowIcon(row, quote.target.isHull ? hullIcon : SlotIcon(quote.target.slot));
             }
         }
         if (repairAllButton != null)
@@ -629,6 +743,18 @@ public class SpacePortUI : MonoBehaviour
         UpdateBuyPrices();
         UpdateSellControls();
         RefreshCredits();
+        UpdateCargoText();
+    }
+
+    /// <summary>A gamepad never gets stranded: if the selected row was sold or removed, pick the first one again.</summary>
+    private void Update()
+    {
+        if (MenuOpen && eventSystem != null)
+        {
+            GameObject selected = eventSystem.currentSelectedGameObject;
+            if (selected == null || !selected.activeInHierarchy)
+                SelectFirst();
+        }
     }
 
     /// <summary>The row's button (its ListRow adds one the first time).</summary>
