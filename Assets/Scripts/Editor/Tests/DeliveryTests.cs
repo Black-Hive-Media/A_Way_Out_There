@@ -146,13 +146,26 @@ public class DeliveryTests
     {
         Ship ship = MakeShip();
         ItemInstance item = PickUp(ship, 0);
+        deliveries.EnsureContract(ship, item, sol.Id, 0);
         int before = ship.Credits;
 
         List<DeliveryResult> results = deliveries.CompleteAt(ship, city, sol.Id, 500);
 
-        Assert.AreEqual(1, results.Count, "a passenger with no contract yet gets one on landing");
+        Assert.AreEqual(1, results.Count);
         Assert.AreEqual(0, results[0].bonus);
         Assert.AreEqual(before + 200, ship.Credits);
+    }
+
+    [Test]
+    public void APassengerWithNoContractYet_GetsOneOnLanding()
+    {
+        Ship ship = MakeShip();
+        PickUp(ship, 0); // e.g. cargo from a save made before step 10
+
+        List<DeliveryResult> results = deliveries.CompleteAt(ship, city, sol.Id, 5);
+
+        Assert.AreEqual(1, results.Count);
+        Assert.AreEqual(200, results[0].reward);
     }
 
     [Test]

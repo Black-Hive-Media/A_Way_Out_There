@@ -4,9 +4,12 @@ using UnityEngine;
 
 public class AsteroidSpawner : MonoBehaviour
 {
+    [Tooltip("Old (before step 11a): the one ship to spawn around. Spawning now follows every ship showing in GameSession.Ships; remove once 11a is confirmed.")]
     public GameObject ship;
     [Tooltip("The pool that makes and recycles asteroids and items.")]
     [SerializeField, Required] private ItemPoolManager pool;
+    [Tooltip("The scene's GameSession: asteroids spawn around each of its ships that's showing.")]
+    [SerializeField, Required] private GameSession session;
     public GameObject[] asteroidPrefabs;
     public float spawnRadius = 50f;
     public int maxAsteroids = 10;
@@ -24,7 +27,6 @@ public class AsteroidSpawner : MonoBehaviour
     public Collider2D mapBoundary; // Drag your Polygon/Composite Collider here
     public int maxSpawnAttempts = 10; // Failsafe to prevent infinite loops
 
-    private Vector2 lastSpawnPosition;
     private void Awake() => Wiring.Check(this);
 
     void Start()
@@ -33,13 +35,14 @@ public class AsteroidSpawner : MonoBehaviour
     }
     void Update()
     {
-        float distanceMoved = Vector2.Distance(ship.transform.position, lastSpawnPosition);
-        if (distanceMoved >= distanceBetweenSpawnChecks)
+        // Every ship that's showing (step 11a) gets spawns around it once it's this far from the spawner.
+        foreach (Ship crew in session.Ships)
         {
-            TrySpawnItem();
-            lastSpawnPosition = transform.position;
+            if (crew == null || !crew.isActiveAndEnabled)
+                continue;
+            if (Vector2.Distance(crew.transform.position, transform.position) >= distanceBetweenSpawnChecks)
+                TrySpawnItem(crew.transform.position);
         }
-         
     }
     /*IEnumerator MaintainPopulation()
     {
@@ -68,7 +71,7 @@ public class AsteroidSpawner : MonoBehaviour
 
         activeAsteroids.Add(asteroid);
     }*/
-    void TrySpawnItem()
+    void TrySpawnItem(Vector2 around)
     {
         Vector2 spawnPos = Vector2.zero;
         bool isValid = false;
@@ -80,7 +83,7 @@ public class AsteroidSpawner : MonoBehaviour
             attempts++;
 
             // Pick a random spot (using your existing circular/distance logic)
-            spawnPos = (Vector2)ship.transform.position + (Random.insideUnitCircle.normalized *
+            spawnPos = around + (Random.insideUnitCircle.normalized *
                        Random.Range(minDistanceFromPlayer, maxDistanceFromPlayer));
              
             // 2. CHECK: Is this specific point inside the map's collider?
@@ -114,6 +117,7 @@ public class AsteroidSpawner : MonoBehaviour
     {
         Gizmos.color = Color.cyan;
         // Draws the inner "No-Spawn" zone
+        if (ship == null) return;
         Gizmos.DrawWireSphere(ship.transform.position, minDistanceFromPlayer);
 
         Gizmos.color = Color.red;
