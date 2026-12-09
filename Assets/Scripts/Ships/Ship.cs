@@ -21,6 +21,8 @@ public class Ship : MonoBehaviour
     [SerializeField, Required] private GameSession session;
     [Tooltip("The ship AI that talks to this ship's crew.")]
     [SerializeField, Required] private AI_Manager ai;
+    [Tooltip("This ship's slot: camera, follow camera, HUD and dock menu (step 11a).")]
+    [SerializeField, Required] private ShipRig rig;
     [Tooltip("This ship's mining laser (the HardPoints child).")]
     [SerializeField, Required] private LaserController laser;
     [Tooltip("This ship's tractor beam (the TractorBeam child).")]
@@ -83,6 +85,7 @@ public class Ship : MonoBehaviour
     public ShipHullDefinition Hull => hull;
     public int BaseCargoUnits => hull != null ? hull.baseCargoUnits : 0;
     public GameSession Session => session;
+    public ShipRig Rig => rig;
 
     /// <summary>The installed Cargo upgrade, or null for the base hold.</summary>
     public UpgradeDefinition CargoUpgrade => GetInstalled(UpgradeSlot.Cargo);

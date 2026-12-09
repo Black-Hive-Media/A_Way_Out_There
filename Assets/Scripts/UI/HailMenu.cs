@@ -47,16 +47,36 @@ public class HailMenu : MonoBehaviour
 
     private void Awake() => Wiring.Check(this);
 
+    private InputAction hail, cancel;
+
+    private bool started;
+
+    private void Start()
+    {
+        started = true;
+        Subscribe(); // after every OnEnable, so a joining player's PlayerInput has its own actions
+    }
+
     private void OnEnable()
     {
-        if (hailAction != null) hailAction.action.performed += OnHail;
-        if (cancelAction != null) cancelAction.action.performed += OnCancel;
+        if (started)
+            Subscribe();
+    }
+
+    private void Subscribe()
+    {
+        if (hail != null) hail.performed -= OnHail;
+        if (cancel != null) cancel.performed -= OnCancel;
+        hail = PlayerActions.For(ship != null ? ship.Input : null, hailAction);
+        cancel = PlayerActions.For(ship != null ? ship.Input : null, cancelAction);
+        if (hail != null) hail.performed += OnHail;
+        if (cancel != null) cancel.performed += OnCancel;
     }
 
     private void OnDisable()
     {
-        if (hailAction != null) hailAction.action.performed -= OnHail;
-        if (cancelAction != null) cancelAction.action.performed -= OnCancel;
+        if (hail != null) hail.performed -= OnHail;
+        if (cancel != null) cancel.performed -= OnCancel;
         if (isOpen)
         {
             // Hidden (docking): just close; the port owns the controls now

@@ -55,14 +55,27 @@ public class HudModes : MonoBehaviour
     private float wearUntil = -1f, warningUntil = -1f, holdFullUntil = -1f, commsUntil = -1f, labelUntil = -1f;
     private bool commsTyping, wasHoldFull, started;
     private Ship boundTo;
+    private InputAction cycle;
 
     public HudMode Mode => mode;
+
+    /// <summary>Split-screen sets this when the view is a quarter of the screen (no room for Full).</summary>
+    public bool QuarterScreen
+    {
+        get => quarterScreen;
+        set
+        {
+            quarterScreen = value;
+            mode = HudRules.Allowed(mode, quarterScreen);
+        }
+    }
 
     private void Awake() => Wiring.Check(this);
 
     private void OnEnable()
     {
-        if (cycleAction != null) cycleAction.action.performed += OnCycle;
+        if (started)
+            SubscribeCycle();
         if (comms != null)
         {
             comms.LineStarted += OnLineStarted;
@@ -82,7 +95,7 @@ public class HudModes : MonoBehaviour
 
     private void OnDisable()
     {
-        if (cycleAction != null) cycleAction.action.performed -= OnCycle;
+        if (cycle != null) cycle.performed -= OnCycle;
         if (comms != null)
         {
             comms.LineStarted -= OnLineStarted;
@@ -101,8 +114,16 @@ public class HudModes : MonoBehaviour
     {
         mode = HudRules.Allowed(LoadSettings().HudMode, quarterScreen);
         started = true;
+        SubscribeCycle(); // after every OnEnable, so a joining player's PlayerInput has its own actions
         SnapAll();
         modeLabelPiece.Snap(false, true);
+    }
+
+    private void SubscribeCycle()
+    {
+        if (cycle != null) cycle.performed -= OnCycle;
+        cycle = PlayerActions.For(ship != null ? ship.Input : null, cycleAction);
+        if (cycle != null) cycle.performed += OnCycle;
     }
 
     private void OnCycle(InputAction.CallbackContext _) => SetMode(HudRules.Next(mode, quarterScreen));

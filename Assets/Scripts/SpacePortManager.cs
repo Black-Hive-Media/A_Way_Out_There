@@ -4,7 +4,8 @@ using Unity.Cinemachine;
 using UnityEngine;
 
 /// <summary>
-/// One space port in the scene: docking (landing, doors, camera), the ship docked here, and the
+/// One space port in the scene: docking (landing, doors, each ship's camera and dock menu; several
+/// ships can be in the bay at once, step 11a), and the
 /// port's upgrade store (what's on offer, buying with trade-in). One per port object, with its
 /// SpacePortDefinition and the scene's GameSession assigned in the Inspector.
 /// </summary>
@@ -17,12 +18,16 @@ public class SpacePortManager : MonoBehaviour
     [Tooltip("Which space port this station is (Assets/Data/Content/Ports).")]
     [SerializeField, Required] private SpacePortDefinition port;
 
-    [Required] public CinemachineCamera vcam;
-    [Required] public SpacePortUI portUI;
+    [Tooltip("Old (before step 11a): the single follow camera. Each ship's own (ShipRig) is used now; remove once 11a is confirmed.")]
+    public CinemachineCamera vcam;
+    [Tooltip("Old (before step 11a): the single dock menu. Each ship's own (ShipRig) is used now; remove once 11a is confirmed.")]
+    public SpacePortUI portUI;
     [Required] public Animator doorAnimator;
 
     [SerializeField] private float landingSpeed = 2f;
     [SerializeField] private float zDepthTarget = 5f;
+    [Tooltip("Sideways space between ships parked in the bay at the same time.")]
+    [SerializeField, Min(0f)] private float baySpacing = 3f;
 
     /// <summary>
     /// The ship can start the scene inside the port's trigger (fresh start, or a save made while
@@ -30,30 +35,47 @@ public class SpacePortManager : MonoBehaviour
     /// </summary>
     private const float IgnoreTriggersAfterLoadSeconds = 1f;
 
-    /// <summary>The ship at this port, or null. One ship for now; several ships docking is step 11.</summary>
-    public Ship DockedShip { get; private set; }
+    /// <summary>Ships in the bay (landing, docked or launching), with the bay slot each one uses.</summary>
+    private readonly Dictionary<Ship, int> bay = new Dictionary<Ship, int>();
 
     public SpacePortDefinition Port => port;
     public string PortId => port != null ? port.Id : "";
     public GameSession Session => session;
 
+    /// <summary>True while this ship is in the bay (landing, docked or launching).</summary>
+    public bool IsDocked(Ship ship) => ship != null && bay.ContainsKey(ship);
+
     private void Awake() => Wiring.Check(this);
 
     // ---------------------------------------------------------------- Docking
 
-    public void UITakeControl()
+    /// <summary>Bay slot 0 is the middle; then right, left, further right...</summary>
+    private float BayX(Ship ship)
     {
-        // Switches to the "UI" map and automatically disables the previous one
-        DockedShip.Input.SwitchCurrentActionMap("UI");
-        DockedShip.Systems.SetSystemActive(false, false);
+        int slot = bay.TryGetValue(ship, out int s) ? s : 0;
+        int side = slot % 2 == 1 ? 1 : -1;
+        return side * ((slot + 1) / 2) * baySpacing;
     }
 
-    public void PlayerTakeControl()
+    private int FreeSlot()
     {
-        StopAllCoroutines();
-        if (DockedShip != null)
-            StartCoroutine(LaunchShip(DockedShip));
-        portUI.CloseMenu();
+        for (int slot = 0; ; slot++)
+            if (!bay.ContainsValue(slot))
+                return slot;
+    }
+
+    private void TakeControl(Ship ship)
+    {
+        ship.Input.SwitchCurrentActionMap("UI");
+        ship.Systems.SetSystemActive(false, false);
+    }
+
+    /// <summary>Sends this ship back out to space. Its dock menu's Launch button calls this.</summary>
+    public void Launch(Ship ship)
+    {
+        if (ship == null || !bay.ContainsKey(ship))
+            return;
+        StartCoroutine(LaunchShip(ship));
     }
 
     private IEnumerator LaunchShip(Ship ship)
@@ -64,7 +86,7 @@ public class SpacePortManager : MonoBehaviour
         yield return new WaitForSeconds(3.5f);
         ship.HullRenderer.sortingOrder = 0;
         // Straight up out of the bay
-        Vector3 targetPosition = new Vector3(0, -29.4f, 0);
+        Vector3 targetPosition = new Vector3(BayX(ship), -29.4f, 0);
 
         while (Vector3.Distance(shipTransform.position, targetPosition) > 0.01f)
         {
@@ -73,25 +95,27 @@ public class SpacePortManager : MonoBehaviour
         }
 
         shipTransform.position = new Vector3(shipTransform.position.x, shipTransform.position.y, 0);
-        vcam.Follow = shipTransform;
+        ship.Rig.FollowCamera.Follow = shipTransform;
         ship.Input.SwitchCurrentActionMap("Player");
+        bay.Remove(ship);
         session.RequestAutosave("undock");
     }
 
     private IEnumerator LandShip(Ship ship)
     {
         Transform shipTransform = ship.transform;
-        Vector3 targetPosition = new Vector3(0, -32.48f, zDepthTarget);
-        Vector3 camTargetPosition = new Vector3(0, -21, vcam.transform.position.z);
-        vcam.Follow = null;
+        CinemachineCamera follow = ship.Rig.FollowCamera;
+        Vector3 targetPosition = new Vector3(BayX(ship), -32.48f, zDepthTarget);
+        Vector3 camTargetPosition = new Vector3(0, -21, follow.transform.position.z);
+        follow.Follow = null;
 
-        Vector3 startPos = vcam.transform.position;
+        Vector3 startPos = follow.transform.position;
         float elapsed = 0;
         while (elapsed < 2.0f)
         {
             elapsed += Time.deltaTime;
             float t = Mathf.SmoothStep(0, 1, elapsed / 2.0f);
-            vcam.transform.position = Vector3.Lerp(startPos, camTargetPosition, t);
+            follow.transform.position = Vector3.Lerp(startPos, camTargetPosition, t);
             yield return null;
         }
 
@@ -105,20 +129,21 @@ public class SpacePortManager : MonoBehaviour
         ship.HullRenderer.sortingOrder = -2; // behind the closing doors
         doorAnimator.Play("doors_close", 0);
         yield return new WaitForSecondsRealtime(5);
-        portUI.ShowArrivals(session.CompleteDeliveries(ship, port));
-        portUI.OpenMenu();
+        SpacePortUI menu = ship.Rig.DockMenu;
+        menu.ShowArrivals(session.CompleteDeliveries(ship, port));
+        menu.OpenMenu(this);
     }
 
     private void OnTriggerEnter2D(Collider2D collision)
     {
-        // Only the ship's own hull collider docks (not its tractor beam trigger)
+        // Only a ship's own hull collider docks (not its tractor beam trigger)
         if (!collision.TryGetComponent(out Ship ship))
             return;
-        if (Time.timeSinceLevelLoad < IgnoreTriggersAfterLoadSeconds)
+        if (Time.timeSinceLevelLoad < IgnoreTriggersAfterLoadSeconds || bay.ContainsKey(ship))
             return;
 
-        DockedShip = ship;
-        UITakeControl();
+        bay[ship] = FreeSlot();
+        TakeControl(ship);
         doorAnimator.Play("doors_open", 0);
         StartCoroutine(LandShip(ship));
     }

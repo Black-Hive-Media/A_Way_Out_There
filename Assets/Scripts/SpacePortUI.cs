@@ -9,8 +9,10 @@ using UnityEngine.UI;
 /// </summary>
 public class SpacePortUI : MonoBehaviour
 {
-    [Tooltip("The port this menu belongs to (its docked ship, market, store and session).")]
-    [SerializeField, Required] private SpacePortManager port;
+    [Tooltip("The ship this menu belongs to (step 11a: one dock menu per ship, in its own view).")]
+    [SerializeField, Required] private Ship ship;
+    [Tooltip("The port the ship is docked at. Set when it docks; the Inspector value isn't needed.")]
+    [SerializeField] private SpacePortManager port;
     [SerializeField, Required] private GameObject menuPanel;
     [SerializeField, Required] private Transform contentParent;
     [Tooltip("Row template with a ListRow component (also used for market and upgrade rows unless set below).")]
@@ -115,7 +117,7 @@ public class SpacePortUI : MonoBehaviour
     private float nextCountdownRefresh;
 
     /// <summary>The ship at the port (one ship for now; several is step 11).</summary>
-    private Ship CurrentShip => port != null ? port.DockedShip : null;
+    private Ship CurrentShip => port != null ? ship : null;
 
     private SpacePortDefinition CurrentPort => port != null ? port.Port : null;
     private string CurrentPortId => CurrentPort != null ? CurrentPort.Id : "";
@@ -135,17 +137,26 @@ public class SpacePortUI : MonoBehaviour
 
     private void Awake() => Wiring.Check(this);
 
-    private void OnEnable()
+    private UnityEngine.InputSystem.InputAction previousTabAction, nextTabAction;
+
+    /// <summary>Listens to this ship's player's tab buttons (each player has their own copy of the actions).</summary>
+    private void SubscribeTabs()
     {
-        if (previousTab != null) previousTab.action.performed += OnPreviousTab;
-        if (nextTab != null) nextTab.action.performed += OnNextTab;
+        UnsubscribeTabs();
+        previousTabAction = PlayerActions.For(ship.Input, previousTab);
+        nextTabAction = PlayerActions.For(ship.Input, nextTab);
+        if (previousTabAction != null) previousTabAction.performed += OnPreviousTab;
+        if (nextTabAction != null) nextTabAction.performed += OnNextTab;
     }
 
-    private void OnDisable()
+    private void UnsubscribeTabs()
     {
-        if (previousTab != null) previousTab.action.performed -= OnPreviousTab;
-        if (nextTab != null) nextTab.action.performed -= OnNextTab;
+        if (previousTabAction != null) previousTabAction.performed -= OnPreviousTab;
+        if (nextTabAction != null) nextTabAction.performed -= OnNextTab;
+        previousTabAction = nextTabAction = null;
     }
+
+    private void OnDisable() => UnsubscribeTabs();
 
     private void OnPreviousTab(UnityEngine.InputSystem.InputAction.CallbackContext _) => CycleTab(-1);
     private void OnNextTab(UnityEngine.InputSystem.InputAction.CallbackContext _) => CycleTab(+1);
@@ -222,8 +233,11 @@ public class SpacePortUI : MonoBehaviour
             cargoText.text = $"Cargo {current.CargoUnitsUsed}/{current.CargoUnitsMax}";
     }
 
-    public void OpenMenu()
+    /// <summary>The port calls this when the ship has landed.</summary>
+    public void OpenMenu(SpacePortManager at)
     {
+        port = at;
+        SubscribeTabs();
         menuPanel.SetActive(true);
         //Swap Cameras:
         gameCam.SetActive(false);
@@ -327,8 +341,18 @@ public class SpacePortUI : MonoBehaviour
             emptyUpgradesMessage.SetActive(page == Page.Upgrades && upgradesContentParent != null && upgradeRowCount == 0);
     }
 
+    /// <summary>Launches this ship back into space. Hook the Launch button here.</summary>
+    public void Launch()
+    {
+        if (port == null || !MenuOpen)
+            return;
+        port.Launch(ship);
+        CloseMenu();
+    }
+
     public void CloseMenu()
     {
+        UnsubscribeTabs();
 
         //call animation
         animator.Play("leaving");
