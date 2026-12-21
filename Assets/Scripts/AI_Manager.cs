@@ -5,8 +5,8 @@ using System.Collections;
 using System.Collections.Generic;
 
 /// <summary>
-/// The ship AI's voice: types a helpful or cheeky line into the message panel. Ships hold a
-/// reference to it in the Inspector and speak through Ship.Say.
+/// A crew's comms panel: types each line in, with the speaker's name coloured by channel. Ships hold
+/// a reference to it in the Inspector; Ship.Say and Ship.Hear pick lines (DialogService) and post here.
 /// </summary>
 public class AI_Manager : MonoBehaviour
 {
@@ -17,10 +17,18 @@ public class AI_Manager : MonoBehaviour
     [Header("Settings")]
     [SerializeField] private float typingSpeed = 0.05f;
     [SerializeField] private float displayDuration = 3f;
+    [Tooltip("Unused since step 13a (each player's Ship AI tone setting decides); remove once confirmed.")]
     [Range(0, 1)] public float snarkProbability = 0.3f;
 
     [Header("Data")]
-    [SerializeField, Required] private AIMessageDatabase database;
+    [Tooltip("Unused since step 13a (lines come from dialog_lines.csv); remove once confirmed.")]
+    [SerializeField] private AIMessageDatabase database;
+
+    [Header("Channel colours")]
+    [SerializeField] private Color shipAiColor = new Color(0.5f, 0.85f, 1f);
+    [SerializeField] private Color portColor = new Color(0.55f, 0.95f, 0.55f);
+    [SerializeField] private Color openColor = new Color(1f, 0.85f, 0.42f);
+    [SerializeField] private Color playerColor = Color.white;
 
     [Header("Comms log")]
     [Tooltip("Optional: shows the last few lines above the current one (the HUD's comms panel).")]
@@ -37,49 +45,30 @@ public class AI_Manager : MonoBehaviour
     /// <summary>The line finished typing (the HUD lets comms linger, then slides it away).</summary>
     public event Action LineFinished;
 
-    private Dictionary<string, AI_Message> messageDict = new Dictionary<string, AI_Message>();
     private Coroutine typeRoutine;
 
     private void Awake() => Wiring.Check(this);
 
     /// <summary>Shows a line from anyone on the comms panel ("Big Bertha: ...", "You → Big Bertha: ...").</summary>
     /// <returns>False if the panel is hidden (docked), so the line wasn't shown.</returns>
-    public bool Post(string speaker, string text)
+    public bool Post(string speaker, string text, DialogChannel channel = DialogChannel.ShipAI)
     {
         if (!isActiveAndEnabled || string.IsNullOrEmpty(text))
             return false;
         if (typeRoutine != null) StopCoroutine(typeRoutine);
-        typeRoutine = StartCoroutine(TypeText(string.IsNullOrEmpty(speaker) ? "" : $"<b>{speaker}:</b> ", text));
+        string prefix = string.IsNullOrEmpty(speaker) ? ""
+            : $"<color=#{ColorUtility.ToHtmlStringRGB(ColorOf(channel))}><b>{speaker}:</b></color> ";
+        typeRoutine = StartCoroutine(TypeText(prefix, text));
         return true;
     }
 
-    /// <summary>Says the line with this message id. Gameplay code calls Ship.Say, which calls this.</summary>
-    public void TriggerMessage(string id)
+    private Color ColorOf(DialogChannel channel) => channel switch
     {
-        if (!isActiveAndEnabled)
-            return;
-        AI_Message data = database.GetMessage(id);
-        if (data != null)
-        {
-           // if (messageDict.TryGetValue(id, out AI_Message data))
-            //{
-                string chosenText = "";
-
-                // Procedural Logic: Snark vs. Helpful
-                if (UnityEngine.Random.value < snarkProbability && data.snarkyVariations.Length > 0)
-                {
-                    chosenText = data.snarkyVariations[UnityEngine.Random.Range(0, data.snarkyVariations.Length)];
-                }
-                else
-                {
-                    chosenText = data.helpfulVariations[UnityEngine.Random.Range(0, data.helpfulVariations.Length)];
-                }
-
-                Post("Ship AI", chosenText);
-            //}
-        }
-    }
-   
+        DialogChannel.PortComms => portColor,
+        DialogChannel.OpenComms => openColor,
+        DialogChannel.PlayerComms => playerColor,
+        _ => shipAiColor,
+    };
 
     private IEnumerator TypeText(string prefix, string text)
     {

@@ -98,7 +98,15 @@ public class SpacePortManager : MonoBehaviour
         ship.Rig.FollowCamera.Follow = shipTransform;
         ship.Input.SwitchCurrentActionMap("Player");
         bay.Remove(ship);
+        PortControlSays(ship, DialogTriggers.PortFarewell);
         session.RequestAutosave("undock");
+    }
+
+    /// <summary>Port Control speaks to a crew in the port's personality (step 13a).</summary>
+    private void PortControlSays(Ship ship, string trigger)
+    {
+        string name = string.IsNullOrWhiteSpace(port.displayName) ? port.name : port.displayName;
+        ship.Hear(ship.Ask(SpeakerKind.PortControl, port.personalityKey, PortId), $"{name} Control", trigger, ("port", name));
     }
 
     private IEnumerator LandShip(Ship ship)
@@ -144,6 +152,7 @@ public class SpacePortManager : MonoBehaviour
 
         bay[ship] = FreeSlot();
         TakeControl(ship);
+        PortControlSays(ship, DialogTriggers.PortWelcome);
         doorAnimator.Play("doors_open", 0);
         StartCoroutine(LandShip(ship));
     }
@@ -198,11 +207,11 @@ public class SpacePortManager : MonoBehaviour
         {
             case RepairResult.Repaired:
             case RepairResult.PartlyRepaired:
-                ship.Say("RepairDone");
+                ship.Say(DialogTriggers.RepairDone);
                 session.RequestAutosave("repair");
                 break;
             case RepairResult.NotEnoughCredits:
-                ship.Say("InsufficientFunds");
+                ship.Say(DialogTriggers.InsufficientFunds);
                 break;
         }
         return result;
@@ -218,7 +227,7 @@ public class SpacePortManager : MonoBehaviour
         if (item == null)
             return false;
         session.Record(LedgerEvent.Installed, item, fromShipId: ship.Id, portId: PortId);
-        ship.Say("SalvageInstalled");
+        ship.Say(DialogTriggers.SalvageInstalled);
         session.RequestAutosave("install");
         return true;
     }
@@ -236,15 +245,15 @@ public class SpacePortManager : MonoBehaviour
                 // Cargo and laser upgrades say their own line (CargoUpgraded / LaserUpgraded);
                 // a second message here would replace it before it's shown.
                 if (upgrade.slot != UpgradeSlot.Cargo && upgrade.slot != UpgradeSlot.MiningLaser)
-                    ship.Say("PurchaseSuccess");
+                    ship.Say(DialogTriggers.PurchaseSuccess);
                 session.RequestAutosave("upgrade");
                 break;
             case UpgradePurchaseResult.NotEnoughCredits:
-                ship.Say("InsufficientFunds");
+                ship.Say(DialogTriggers.InsufficientFunds);
                 break;
             case UpgradePurchaseResult.AlreadyInstalled:
             case UpgradePurchaseResult.AlreadyBetter:
-                ship.Say("AlreadyOwnAllUpgrades");
+                ship.Say(DialogTriggers.AlreadyOwnAllUpgrades);
                 break;
             default:
                 Debug.Log($"[Upgrades] Couldn't buy {upgrade.Id}: {result}.");

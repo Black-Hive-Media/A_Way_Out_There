@@ -56,7 +56,7 @@ public class PassengerChatter : MonoBehaviour
         if (waitingHellos.Count > 0)
         {
             DeliveryState hello = waitingHellos[0];
-            string line = hello.status == DeliveryStatus.Carrying ? deliveries.Line(hello, PassengerLineDefinition.Moment.Boarding) : "";
+            string line = hello.status == DeliveryStatus.Carrying ? deliveries.Line(hello, DialogTriggers.PassengerBoarding) : "";
             if (line.Length == 0)
                 waitingHellos.RemoveAt(0);
             else if (ship.Post(deliveries.NameOf(hello), line))
@@ -73,7 +73,7 @@ public class PassengerChatter : MonoBehaviour
         if (aboard.Count > 0)
         {
             DeliveryState speaker = aboard[Random.Range(0, aboard.Count)];
-            ship.Post(deliveries.NameOf(speaker), deliveries.Line(speaker, PassengerLineDefinition.Moment.Chatter));
+            ship.Post(deliveries.NameOf(speaker), deliveries.Line(speaker, DialogTriggers.PassengerChatter));
         }
         ScheduleNext();
     }

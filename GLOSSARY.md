@@ -101,3 +101,21 @@ _Avoid_: Deal, bid, contract
 **Gift**:
 An **Offer** that gives items or credits for nothing back.
 _Avoid_: Donation, transfer
+
+## Dialog
+
+**Speaker**:
+Who says a line: the Ship AI, Port Control, an NPC trader, a **Passenger**, or another crew's ship. Each speaks in its own personality.
+_Avoid_: Character, NPC voice, narrator
+
+**Trigger**:
+What makes a **Speaker** say something, such as CargoBayFull or PortWelcome. Every line in dialog_lines.csv has one.
+_Avoid_: Event, message id, cue
+
+**Channel**:
+Where a line is heard: aboard your own ship, Port Control, open comms (NPC ships) or between crews. The comms panel colours the speaker's name by channel.
+_Avoid_: Frequency, radio
+
+**Tone**:
+How a player's Ship AI talks: Helpful, Mixed (mostly helpful, sometimes cheeky) or Cheeky. Each player picks their own in the Hail menu. Cheeky is playful, never mean.
+_Avoid_: Snark, attitude, sass

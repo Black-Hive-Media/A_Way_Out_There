@@ -27,6 +27,7 @@ public class CoPilotSeat : MonoBehaviour
     [SerializeField, Range(0.05f, 0.95f)] private float deadZone = 0.35f;
     [Tooltip("How fast the tools swing round, in degrees per second.")]
     [SerializeField, Min(30f)] private float turnSpeed = 540f;
+    [Tooltip("Unused since step 13a (dialog_lines.csv CoPilotWelcome); remove once confirmed.")]
     [SerializeField] private string welcomeLine = "Welcome aboard, Co-pilot! You run the laser and the tractor beam.";
 
     private PlayerInput input;
@@ -65,7 +66,7 @@ public class CoPilotSeat : MonoBehaviour
         else
             Input.SwitchCurrentControlScheme("Gamepad", device);
         ship.Systems.SetSystemActive(false, false);
-        ship.Post("Ship AI", welcomeLine);
+        ship.Say(DialogTriggers.CoPilotWelcome);
         Debug.Log($"[Crew] {device.displayName} joined as Co-pilot on {ship.Id}.");
     }
 

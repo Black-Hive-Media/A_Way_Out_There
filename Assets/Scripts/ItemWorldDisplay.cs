@@ -87,9 +87,9 @@ public class ItemWorldDisplay : MonoBehaviour
     public string PickupLine()
     {
         if (itemData is LivingCargo cargo && cargo.isHostile)
-            return "PickedUpOutlaw";
+            return DialogTriggers.PickedUpOutlaw;
         if (itemData != null && itemData.targetSpacePort != null && itemData.targetSpacePort.portType == SpacePortDefinition.PortType.Refinery)
-            return "PickedUpDirt";
+            return DialogTriggers.PickedUpDirt;
         return null;
     }
     void FixedUpdate()

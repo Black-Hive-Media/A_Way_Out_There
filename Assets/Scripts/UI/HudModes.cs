@@ -238,37 +238,9 @@ public class HudModes : MonoBehaviour
 
     // ---------------------------------------------------------------- Settings
 
-    private string SettingsName => PlayerSettings.FileNameFor(ship.Input != null ? ship.Input.playerIndex : 0);
+    private int PlayerIndex => ship.Input != null ? ship.Input.playerIndex : 0;
 
-    private PlayerSettings LoadSettings()
-    {
-        string text = session.Saves?.Storage.ReadSettings(SettingsName);
-        if (string.IsNullOrEmpty(text))
-            return new PlayerSettings();
-        try
-        {
-            return JsonUtility.FromJson<PlayerSettings>(text) ?? new PlayerSettings();
-        }
-        catch (System.ArgumentException e)
-        {
-            Debug.LogWarning($"[HUD] Settings '{SettingsName}' couldn't be read, using defaults: {e.Message}", this);
-            return new PlayerSettings();
-        }
-    }
+    private PlayerSettings LoadSettings() => PlayerSettingsStore.Load(session.Saves, PlayerIndex);
 
-    private void SaveSettings()
-    {
-        if (session.Saves == null)
-            return;
-        PlayerSettings settings = LoadSettings();
-        settings.hudMode = mode.ToString();
-        try
-        {
-            session.Saves.Storage.WriteSettings(SettingsName, JsonUtility.ToJson(settings, true));
-        }
-        catch (System.IO.IOException e)
-        {
-            Debug.LogWarning($"[HUD] Couldn't save settings '{SettingsName}': {e.Message}", this);
-        }
-    }
+    private void SaveSettings() => PlayerSettingsStore.Update(session.Saves, PlayerIndex, s => s.hudMode = mode.ToString());
 }

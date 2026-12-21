@@ -116,7 +116,7 @@ public class NpcDocking : MonoBehaviour
         yield return new WaitForSeconds(replyDelay);
         if (s.status != DockStatus.Requested)
             yield break;
-        Say(npc, s.requester, NpcReplyDefinition.Kind.DockYes);
+        Say(npc, s.requester, DialogTriggers.DockYes);
         StartDetour(s, npc); // the session goes Active when it arrives
     }
 
@@ -150,7 +150,7 @@ public class NpcDocking : MonoBehaviour
             return;
         }
         if (docked.Remove(s) && s.status == DockStatus.Ended)
-            Say(npc, s.Other(npc), NpcReplyDefinition.Kind.Bye);
+            Say(npc, s.Other(npc), DialogTriggers.Bye);
         if (detours.TryGetValue(npc.Id, out Detour d) && d.session == s)
         {
             d.leg = Leg.Returning;
@@ -175,13 +175,13 @@ public class NpcDocking : MonoBehaviour
         if (verdict != NpcVerdict.Accept)
         {
             Docking.Respond(offer, false);
-            NpcReplyDefinition.Kind kind = verdict == NpcVerdict.PayLess ? NpcReplyDefinition.Kind.PayLess
-                : verdict == NpcVerdict.WantMore ? NpcReplyDefinition.Kind.WantMore : NpcReplyDefinition.Kind.CantCarry;
-            Say(npc, offer.from, kind, refused != null ? session.Items.NameOf(refused) : "", counter);
+            string trigger = verdict == NpcVerdict.PayLess ? DialogTriggers.PayLess
+                : verdict == NpcVerdict.WantMore ? DialogTriggers.WantMore : DialogTriggers.CantCarry;
+            Say(npc, offer.from, trigger, refused != null ? session.Items.NameOf(refused) : "", counter);
             yield break;
         }
         if (Docking.Respond(offer, true) == TradeResult.Done)
-            Say(npc, offer.from, offer.kind == OfferKind.Gift ? NpcReplyDefinition.Kind.GiftThanks : NpcReplyDefinition.Kind.Deal);
+            Say(npc, offer.from, offer.kind == OfferKind.Gift ? DialogTriggers.GiftThanks : DialogTriggers.Deal);
     }
 
     /// <summary>
@@ -215,23 +215,21 @@ public class NpcDocking : MonoBehaviour
     private void OnChatted(ITradeParty from, ITradeParty to, QuickChatDefinition line)
     {
         if (to is NpcParty npc)
-            StartCoroutine(SayLater(npc, from, NpcReplyDefinition.Kind.Chat));
+            StartCoroutine(SayLater(npc, from, DialogTriggers.Chat));
     }
 
-    private IEnumerator SayLater(NpcParty npc, ITradeParty to, NpcReplyDefinition.Kind kind)
+    private IEnumerator SayLater(NpcParty npc, ITradeParty to, string trigger)
     {
         yield return new WaitForSeconds(replyDelay);
-        Say(npc, to, kind);
+        Say(npc, to, trigger);
     }
 
-    private void Say(NpcParty npc, ITradeParty to, NpcReplyDefinition.Kind kind, string item = "", int price = 0)
+    /// <summary>The NPC speaks to a crew in its personality's voice ({item} and {price} filled in).</summary>
+    private void Say(NpcParty npc, ITradeParty to, string trigger, string item = "", int price = 0)
     {
-        if (!(to is Ship ship))
-            return;
-        string personality = npc.Archetype != null ? npc.Archetype.personalityKey : NpcReplyDefinition.DefaultPersonality;
-        NpcReplyDefinition reply = NpcReplyDefinition.Find(session.Content, personality, kind);
-        if (reply != null)
-            ship.Post(npc.DisplayName, reply.Pick(random, item, "", price));
+        if (to is Ship ship)
+            ship.Hear(ship.Ask(SpeakerKind.Trader, npc.Archetype != null ? npc.Archetype.personalityKey : ""),
+                npc.DisplayName, trigger, ("item", item), ("price", price.ToString("N0")));
     }
 
     // ---------------------------------------------------------------- Each frame
@@ -296,7 +294,7 @@ public class NpcDocking : MonoBehaviour
                     Docking.Answer(d.session, true);
                 break;
             case Leg.Approaching when Time.time - d.startedAt > approachTimeout:
-                d.ship.Post("Ship AI", $"{d.npc.DisplayName} couldn't catch up. Slow down and ask again!");
+                d.ship.Say(DialogTriggers.DockCouldntCatchUp, ("other", d.npc.DisplayName));
                 Docking.End(d.session);
                 break;
             case Leg.Returning when there:
@@ -326,7 +324,7 @@ public class NpcDocking : MonoBehaviour
                 crewAskedAt[ship.Id] = Time.time;
                 npcAskedAt[npc.Id] = Time.time;
                 if (Docking.Request(npc, ship, out _) == DockRefusal.None)
-                    Say(npc, ship, NpcReplyDefinition.Kind.DockAsk);
+                    Say(npc, ship, DialogTriggers.DockAsk);
                 return;
             }
         }

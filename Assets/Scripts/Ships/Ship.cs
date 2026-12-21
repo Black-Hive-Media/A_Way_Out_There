@@ -150,15 +150,51 @@ public class Ship : MonoBehaviour, ITradeParty
         EnsureStartingParts();
     }
 
-    /// <summary>The ship AI says one of its lines (an ai_messages.csv message_id) to this crew.</summary>
-    public void Say(string messageId)
+    /// <summary>The crew's Ship AI tone setting. HailMenu loads it from the player's settings and changes it.</summary>
+    public ShipAiTone Tone { get; set; } = ShipAiTone.Mixed;
+
+    /// <summary>The ship AI says its line for this trigger (DialogTriggers) to this crew.</summary>
+    public void Say(string trigger, params (string key, string value)[] tokens)
     {
-        if (ai != null)
-            ai.TriggerMessage(messageId);
+        if (CanHear)
+            Hear(Ask(SpeakerKind.ShipAI), "Ship AI", trigger, tokens);
     }
 
-    /// <summary>Anyone aboard speaks on this crew's comms (passengers). False if comms is hidden right now.</summary>
-    public bool Post(string speaker, string text) => ai != null && ai.Post(speaker, text);
+    /// <summary>False for a ship with no comms panel or session (tests, unwired prefabs): it stays quiet.</summary>
+    private bool CanHear => ai != null && session != null && session.Dialog != null;
+
+    /// <summary>A dialog request heard by this crew, here and now, in its tone.</summary>
+    public DialogAsk Ask(SpeakerKind speaker, string speakerKey = "", string portId = "") => new DialogAsk
+    {
+        speaker = speaker,
+        speakerKey = speakerKey ?? "",
+        systemId = session != null ? session.CurrentSystemId : "",
+        portId = portId ?? "",
+        tone = Tone,
+        listenerId = Id,
+    };
+
+    /// <summary>
+    /// Someone speaks to this crew: their dialog line for the trigger, with {ship}, {credits} and
+    /// {system} filled in besides the tokens given. False if there's no line or comms is hidden.
+    /// </summary>
+    public bool Hear(DialogAsk ask, string speakerName, string trigger, params (string key, string value)[] tokens)
+    {
+        if (!CanHear)
+            return false;
+        var all = new List<(string key, string value)>(tokens ?? System.Array.Empty<(string, string)>())
+        {
+            ("ship", DisplayName),
+            ("credits", Credits.ToString("N0")),
+            ("system", session.CurrentSystem != null ? session.CurrentSystem.displayName : ""),
+        };
+        DialogLine line = session.Dialog.Line(trigger, ask, all.ToArray());
+        return !line.IsEmpty && ai.Post(speakerName, line.text, line.channel);
+    }
+
+    /// <summary>Anyone speaks on this crew's comms with text already chosen. False if comms is hidden right now.</summary>
+    public bool Post(string speaker, string text, DialogChannel channel = DialogChannel.ShipAI) =>
+        ai != null && ai.Post(speaker, text, channel);
 
     /// <summary>A fresh ship gets its hull's parts the first time anything asks about them.</summary>
     private void EnsureStartingParts()
@@ -321,7 +357,7 @@ public class Ship : MonoBehaviour, ITradeParty
         if (announce)
         {
             if (slot == UpgradeSlot.MiningLaser)
-                Say("LaserUpgraded");
+                Say(DialogTriggers.LaserUpgraded);
             UpgradeInstalled?.Invoke(slot);
         }
         return previous;
@@ -432,7 +468,7 @@ public class Ship : MonoBehaviour, ITradeParty
         {
             float before = State.hullCondition;
             State.hullCondition = Mathf.Clamp01(before - hullLoss);
-            crossed = Lowest(crossed, WarnIfCrossed(before, State.hullCondition, "HullWorn50", "HullWorn25"));
+            crossed = Lowest(crossed, WarnIfCrossed(before, State.hullCondition, DialogTriggers.HullWorn50, DialogTriggers.HullWorn25));
         }
 
         UpgradeSlot? worn = null;
@@ -448,7 +484,7 @@ public class Ship : MonoBehaviour, ITradeParty
                 float loss = rule.partWear / 100f * scale * (1f - Mathf.Clamp01(part.damageResistance));
                 float before = record.condition;
                 record.condition = Mathf.Clamp01(before - loss);
-                crossed = Lowest(crossed, WarnIfCrossed(before, record.condition, "PartWorn50", "PartWorn25"));
+                crossed = Lowest(crossed, WarnIfCrossed(before, record.condition, DialogTriggers.PartWorn50, DialogTriggers.PartWorn25));
             }
             else
                 worn = null;

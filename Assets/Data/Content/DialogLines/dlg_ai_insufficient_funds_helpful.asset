@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fb4ac97df4be49c4fab183f1c1eeea2f, type: 3}
+  m_Name: dlg_ai_insufficient_funds_helpful
+  m_EditorClassIdentifier: Assembly-CSharp::DialogLineDefinition
+  id: dlg_ai_insufficient_funds_helpful
+  triggerKey: InsufficientFunds
+  speakerKind: 0
+  speakerKey: 
+  channel: 0
+  tone: 1
+  lines:
+  - We don't have enough credits for that yet. Let's sell some cargo first.
+  - We're a little short. Time to haul more salvage.
+  weight: 1
+  cooldownSeconds: 0
+  systemId: 
+  portId: 

@@ -18,5 +18,5 @@ MonoBehaviour:
   portType: 0
   position: {x: 45, y: -35}
   services: 5
-  personalityKey: 
+  personalityKey: bounty_brisk
   dockingCapacity: 4

@@ -111,9 +111,14 @@ public class PlayerSettings
 {
     public int version = 1;
     public string hudMode = HudRules.FirstMode.ToString();
+    /// <summary>The player's Ship AI tone (step 13a): Helpful, Mixed or Cheeky.</summary>
+    public string shipAiTone = ShipAiTone.Mixed.ToString();
 
     public HudMode HudMode =>
         Enum.TryParse(hudMode, out HudMode mode) && Enum.IsDefined(typeof(HudMode), mode) ? mode : HudRules.FirstMode;
+
+    public ShipAiTone ShipAiTone =>
+        Enum.TryParse(shipAiTone, out ShipAiTone tone) && Enum.IsDefined(typeof(ShipAiTone), tone) ? tone : ShipAiTone.Mixed;
 
     public static string FileNameFor(int playerIndex) => $"player_{playerIndex}";
 }
