@@ -13,6 +13,8 @@ public class QuickChatDefinition : ContentDefinition
         AnySalvage,
         /// <summary>Asks for a tip on mining; the reply names a port paying well for something rocks drop.</summary>
         AnyMining,
+        /// <summary>A friendly line for another crew (hello, thanks...); NPCs don't answer these yet.</summary>
+        Chat,
     }
 
     [Tooltip("What the crew says.")]
