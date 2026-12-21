@@ -543,7 +543,7 @@ Each step builds on the one before and leaves the game playable. Status is noted
 9c. Done. Collapsible HUD. Each flight HUD piece can be compact, hidden or slide in for events, keeping the ship and its tractor beam clear. See Collapsible HUD (step 9c) below.
 10.  Done. Deliveries. Contracts for LivingCargo and passenger chatter.
 11a. Done. Split-screen ships. Up to 4 ships pre-placed in the scene, hidden until a player joins (gamepad Start, or Enter on a free keyboard). Each ship has its own split-screen view, Cinemachine camera, flight HUD, dock menu and UI event system; several ships can dock at the same port at once. Asteroids and debris spawn around every active ship. SpacePortManager handled one playerObj and one camera, plus a skip-first-trigger workaround (didIAwake); it now handles several ships.
-11b. Not started. Crew seats. The join prompt offers "New ship" or "Co-pilot on Ship N". The Pilot flies; the Co-pilot aims and fires the mining laser and tractor beam with their own stick. A solo pilot keeps doing everything.
+11b. Done. Crew seats. The join prompt offers "New ship" or "Co-pilot on Ship N" (picked with the joining controller; with one free seat it is taken straight away). The Pilot flies; the Co-pilot aims the mining laser and tractor beam with either stick (or the mouse) and fires them, and the Pilot's tool buttons pause while a Co-pilot is seated. A solo pilot keeps doing everything. Tools stop while docked or hailing. Leaving a seat comes later.
 12.  Not started. Ship-to-ship docking. DockingSession, offers, gifts, quick chat; then NPC docking.
 13.  Not started. Dialog. Speakers, channels, tokens, exchanges.
 14.  Not started. Console saves. Switch and Xbox ISaveStorage implementations, which need their dev kits and SDKs.

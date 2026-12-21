@@ -17,10 +17,13 @@ public class ShipRig : MonoBehaviour
     [SerializeField, Required] private HudModes hud;
     [Tooltip("The dock menu's own camera (shown instead of the view camera while docked).")]
     [SerializeField, Required] private Camera dockCamera;
+    [Tooltip("This ship's Co-pilot seat (hidden until someone takes it).")]
+    [SerializeField, Required] private CoPilotSeat coPilot;
 
     public Ship Ship => ship;
     public CinemachineCamera FollowCamera => followCamera;
     public SpacePortUI DockMenu => dockMenu;
+    public CoPilotSeat CoPilot => coPilot;
 
     /// <summary>True once a player has this ship (its slot is showing).</summary>
     public bool Joined => gameObject.activeSelf;

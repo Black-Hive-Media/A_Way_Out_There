@@ -5,19 +5,20 @@ using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Utilities;
 
 /// <summary>
-/// Local multiplayer joining (step 11a). A new player presses Start on a gamepad (or Enter on a
-/// keyboard no one is using) and gets the next hidden ship slot, paired with that device. Views are
-/// then laid out with SplitScreenLayout. Slot 1 is player 1 and always showing. The Co-pilot choice
-/// arrives in step 11b.
+/// Local multiplayer joining (steps 11a, 11b). A new player presses Start on a gamepad (or Enter on
+/// a keyboard no one is using) and picks a seat on the join prompt: a new ship (the next hidden
+/// slot, laid out with SplitScreenLayout) or Co-pilot on a flying ship. With only one seat free
+/// they take it straight away. Slot 1 is player 1 and always showing.
 /// </summary>
 public class CrewJoin : MonoBehaviour
 {
     [Tooltip("Every ship slot, in join order. Slot 1 starts showing; the rest start hidden.")]
     [SerializeField, Required] private List<ShipRig> rigs = new List<ShipRig>();
+    [SerializeField, Required] private JoinPrompt prompt;
 
     private IDisposable listener;
 
-    /// <summary>A player joined and took this ship.</summary>
+    /// <summary>A player joined and took a new ship.</summary>
     public event Action<ShipRig> Joined;
 
     private void Awake() => Wiring.Check(this);
@@ -38,25 +39,62 @@ public class CrewJoin : MonoBehaviour
 
     private void OnButton(InputControl control)
     {
-        if (!IsJoinButton(control) || IsInUse(control.device))
+        if (!IsJoinButton(control) || prompt.IsOpen || IsInUse(control.device))
             return;
-        foreach (ShipRig rig in rigs)
-            if (rig != null && !rig.Joined)
-            {
-                Join(rig, control.device);
-                return;
-            }
+        List<SeatChoice> options = Options();
+        if (options.Count == 1)
+            Take(control.device, options[0]);
+        else if (options.Count > 1)
+            prompt.Open(control.device, options, Take);
     }
 
-    /// <summary>True if a showing ship already uses this device.</summary>
+    private List<SeatChoice> Options()
+    {
+        var joined = new bool[rigs.Count];
+        var coPilot = new bool[rigs.Count];
+        for (int i = 0; i < rigs.Count; i++)
+        {
+            // A missing slot counts as taken, so it's never offered
+            joined[i] = rigs[i] == null || rigs[i].Joined;
+            coPilot[i] = rigs[i] == null || rigs[i].CoPilot.Seated;
+        }
+        return CrewSeats.Options(joined, coPilot);
+    }
+
+    /// <summary>True if a Pilot or Co-pilot already uses this device.</summary>
     private bool IsInUse(InputDevice device)
     {
         foreach (ShipRig rig in rigs)
-            if (rig != null && rig.Joined && rig.Ship.Input != null)
-                foreach (InputDevice d in rig.Ship.Input.devices)
-                    if (d == device)
-                        return true;
+        {
+            if (rig == null || !rig.Joined)
+                continue;
+            if (Uses(rig.Ship.Input, device) || (rig.CoPilot.Seated && Uses(rig.CoPilot.Input, device)))
+                return true;
+        }
         return false;
+    }
+
+    private static bool Uses(PlayerInput input, InputDevice device)
+    {
+        if (input != null)
+            foreach (InputDevice d in input.devices)
+                if (d == device)
+                    return true;
+        return false;
+    }
+
+    private void Take(InputDevice device, SeatChoice choice)
+    {
+        if (IsInUse(device))
+            return;
+        ShipRig rig = rigs[choice.ship];
+        if (choice.role == SeatRole.CoPilot)
+        {
+            if (rig.Joined && !rig.CoPilot.Seated)
+                rig.CoPilot.Seat(device);
+        }
+        else if (!rig.Joined)
+            Join(rig, device);
     }
 
     private void Join(ShipRig rig, InputDevice device)

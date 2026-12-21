@@ -86,6 +86,8 @@ public class Ship : MonoBehaviour
     public int BaseCargoUnits => hull != null ? hull.baseCargoUnits : 0;
     public GameSession Session => session;
     public ShipRig Rig => rig;
+    /// <summary>True while a Co-pilot runs this ship's laser and tractor beam (step 11b).</summary>
+    public bool HasCoPilot => rig != null && rig.CoPilot != null && rig.CoPilot.Seated;
 
     /// <summary>The installed Cargo upgrade, or null for the base hold.</summary>
     public UpgradeDefinition CargoUpgrade => GetInstalled(UpgradeSlot.Cargo);

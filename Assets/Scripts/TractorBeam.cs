@@ -140,20 +140,18 @@ public class TractorBeam : MonoBehaviour
     /// <param name="context"></param>
     public void PullBeam(InputAction.CallbackContext context)
     {
-        // 1. Check if the button was just pressed
+        if (ship.HasCoPilot)
+            return; // the Co-pilot pulls (CoPilotSeat)
         if (context.started)
-        {
-            if (isDeployed == true)
-            {
-                isBeaming = true;
-            }
-        }
-        
-        // 2. Check if the button was just released
+            Pull(true);
         if (context.canceled)
-        {
-            isBeaming = false;
-        }
+            Pull(false);
+    }
+
+    /// <summary>Reels in while held; only once the beam is deployed.</summary>
+    public void Pull(bool held)
+    {
+        isBeaming = held && isDeployed;
     }
     void Update()
     {
