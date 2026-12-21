@@ -6,9 +6,23 @@ public class ShipSystemsManager : MonoBehaviour
     [SerializeField] private GameObject laserObject;
     [SerializeField] private GameObject tractorBeamObject;
 
- 
+    private Ship ship;
+
+    /// <summary>The Pilot's buttons run the tools only while no Co-pilot is seated (step 11b).</summary>
+    private bool PilotRunsTools
+    {
+        get
+        {
+            if (ship == null)
+                TryGetComponent(out ship);
+            return ship == null || !ship.HasCoPilot;
+        }
+    }
+
     public void OnSelectLaser(InputAction.CallbackContext context)
     {
+        if (!PilotRunsTools)
+            return;
         if (context.performed) 
         {
             SetSystemActive(true, false);
@@ -22,6 +36,8 @@ public class ShipSystemsManager : MonoBehaviour
     // Called by your "SwitchToTractor" Input Action
     public void OnSelectTractor(InputAction.CallbackContext context)
     {
+        if (!PilotRunsTools)
+            return;
         if (context.performed) 
         {
             SetSystemActive(false, true);
