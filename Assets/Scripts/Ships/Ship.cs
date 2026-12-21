@@ -77,6 +77,8 @@ public class Ship : MonoBehaviour
     }
 
     public string Id => State.id;
+    /// <summary>The ship's name as crews see it ("Ship 1").</summary>
+    public string DisplayName => string.IsNullOrEmpty(State.name) ? shipName : State.name;
     public int Credits => State.credits;
     public int CargoUnitsUsed => State.CargoUnitsUsed;
     public int CargoUnitsMax => State.cargoUnitsMax;
@@ -87,6 +89,8 @@ public class Ship : MonoBehaviour
     public GameSession Session => session;
     public ShipRig Rig => rig;
     /// <summary>True while a Co-pilot runs this ship's laser and tractor beam (step 11b).</summary>
+    /// <summary>True while the Pilot has the flight controls (not docked, not in a menu).</summary>
+    public bool IsFlying => Input != null && Input.currentActionMap != null && Input.currentActionMap.name == "Player";
     public bool HasCoPilot => rig != null && rig.CoPilot != null && rig.CoPilot.Seated;
 
     /// <summary>The installed Cargo upgrade, or null for the base hold.</summary>
@@ -542,7 +546,7 @@ public class Ship : MonoBehaviour
         {
             id = shipId, // the scene ship keeps its id
             hullId = !string.IsNullOrEmpty(saved.hullId) ? saved.hullId : hull != null ? hull.Id : "",
-            name = string.IsNullOrEmpty(saved.name) ? shipName : saved.name,
+            name = shipName, // crews can't rename ships yet, so the scene name wins (older saves said "Ship 1" for every ship)
             credits = Mathf.Max(0, saved.credits),
             fuel = saved.fuel,
             hullCondition = Mathf.Clamp01(saved.hullCondition),

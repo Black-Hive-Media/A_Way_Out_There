@@ -1,3 +1,8 @@
 id,text,kind,order,notes
 qc_any_salvage,Any good salvage?,AnySalvage,10,Reply names a port paying well for a debris item (live prices)
 qc_any_mining,Any good mining?,AnyMining,20,Reply names a port paying well for something rocks drop
+qc_hello,Hello there!,Chat,1,A friendly hello for another crew
+qc_any_trades,Any trades?,Chat,5,
+qc_thanks,Thanks a bunch!,Chat,30,
+qc_nice_flying,Nice flying!,Chat,40,
+qc_see_you,See you out there!,Chat,50,

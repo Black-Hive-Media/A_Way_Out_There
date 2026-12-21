@@ -15,6 +15,10 @@ public enum LedgerEvent
     Installed,
     /// <summary>A passenger reached their port under a delivery contract (price = reward paid).</summary>
     Delivered,
+    /// <summary>Sold or bought ship to ship while docked (price = this item's share of the credits).</summary>
+    Traded,
+    /// <summary>Given ship to ship while docked.</summary>
+    Gifted,
 }
 
 /// <summary>One thing that happened to one item instance.</summary>

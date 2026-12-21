@@ -89,3 +89,15 @@ _Avoid_: Mission, quest, job
 **Bonus window**:
 How long after a **Delivery** starts the **Crew** can arrive and earn its bonus on top of the reward. Arriving later still pays the reward.
 _Avoid_: Deadline, time limit
+
+**Docking** (ship to ship):
+Two ships holding still side by side in space so their **Crews** can trade. One Pilot asks from the Hail menu and the other Pilot agrees. Not the same as landing at a port.
+_Avoid_: Linking, boarding, connecting
+
+**Offer**:
+A proposed ship-to-ship trade: sell, buy or **Gift**, of items and credits. The receiving Pilot accepts or says no thanks; there are no counter-offers.
+_Avoid_: Deal, bid, contract
+
+**Gift**:
+An **Offer** that gives items or credits for nothing back.
+_Avoid_: Donation, transfer

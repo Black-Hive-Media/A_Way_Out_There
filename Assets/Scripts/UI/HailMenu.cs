@@ -6,10 +6,10 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// The Hail menu on the flight HUD: pick a ship in this system (NPC traders now, other crews from
-/// step 11), then a quick-chat line (quick_chat.csv). NPCs answer on the comms panel in their own
-/// personality (npc_replies.csv) with a live market tip. Docking and trading arrive in step 12.
-/// While open, the crew's input switches to the UI controls; the ship keeps drifting.
+/// The Hail menu on the flight HUD: pick a ship in this system (other crews first, then NPC traders),
+/// then a quick-chat line (quick_chat.csv) or, for a crew, a dock request (step 12). NPCs answer on
+/// the comms panel in their own personality (npc_replies.csv) with a live market tip; NPC docking
+/// arrives in step 12b. While open, the crew's input switches to the UI controls; the ship keeps drifting.
 /// </summary>
 public class HailMenu : MonoBehaviour
 {
@@ -42,10 +42,16 @@ public class HailMenu : MonoBehaviour
     private readonly System.Random random = new System.Random();
     private bool isOpen;
     private NpcTraderState target;
+    private Ship crewTarget;
+    private RowList rows;
 
     public bool IsOpen => isOpen;
 
-    private void Awake() => Wiring.Check(this);
+    private void Awake()
+    {
+        if (Wiring.Check(this))
+            rows = new RowList(listParent, rowPrefab, eventSystem);
+    }
 
     private InputAction hail, cancel;
 
@@ -82,6 +88,7 @@ public class HailMenu : MonoBehaviour
             // Hidden (docking): just close; the port owns the controls now
             isOpen = false;
             target = null;
+            crewTarget = null;
             panel.SetActive(false);
         }
     }
@@ -96,7 +103,7 @@ public class HailMenu : MonoBehaviour
     {
         if (!isOpen)
             return;
-        if (target != null)
+        if (target != null || crewTarget != null)
             ShowShips();
         else
             Close();
@@ -119,7 +126,8 @@ public class HailMenu : MonoBehaviour
             return;
         isOpen = false;
         target = null;
-        ClearRows();
+        crewTarget = null;
+        rows.Clear();
         panel.SetActive(false);
         eventSystem.SetSelectedGameObject(null);
         ship.Input.SwitchCurrentActionMap("Player");
@@ -128,10 +136,19 @@ public class HailMenu : MonoBehaviour
     private void ShowShips()
     {
         target = null;
+        crewTarget = null;
         title.text = "Hail a ship";
-        ClearRows();
+        rows.Clear();
 
         Vector2 here = ship.transform.position;
+        foreach (Ship crew in session.Ships)
+        {
+            if (crew == null || crew == ship || !crew.isActiveAndEnabled)
+                continue;
+            Ship other = crew;
+            float crewMetres = Vector2.Distance(here, other.transform.position) * metresPerUnit;
+            rows.Add($"{other.DisplayName} (crew)", $"{crewMetres:N0} m", other.HullRenderer != null ? other.HullRenderer.sprite : null, () => ShowCrew(other));
+        }
         List<NpcShipManager.VisibleShip> ships = npcShips.VisibleShips();
         ships.Sort((a, b) => Vector2.Distance(here, a.position).CompareTo(Vector2.Distance(here, b.position)));
         foreach (NpcShipManager.VisibleShip s in ships)
@@ -139,26 +156,78 @@ public class HailMenu : MonoBehaviour
             NpcTraderState npc = s.npc;
             string kind = s.archetype != null ? s.archetype.displayName : "Trader";
             float metres = Vector2.Distance(here, s.position) * metresPerUnit;
-            AddRow($"{npc.name} ({kind})", $"{metres:N0} m", s.archetype != null ? s.archetype.shipSprite : null, () => ShowLines(npc));
+            rows.Add($"{npc.name} ({kind})", $"{metres:N0} m", s.archetype != null ? s.archetype.shipSprite : null, () => ShowLines(npc));
         }
-        if (ships.Count == 0)
-            AddRow("No ships in range right now", "", null, Close);
-        AddRow("Close", "", null, Close);
-        SelectFirst();
+        if (rows.Count == 0)
+            rows.Add("No ships in range right now", "", null, Close);
+        rows.Add("Close", "", null, Close);
+        rows.Select(0);
+    }
+
+    private void ShowCrew(Ship other)
+    {
+        target = null;
+        crewTarget = other;
+        title.text = $"Hail {other.DisplayName}";
+        rows.Clear();
+        rows.Add("Ask to dock and trade", "", null, () => RequestDock(other));
+        foreach (QuickChatDefinition line in Lines())
+            rows.Add(line.text, "", commsIcon, () => SendToCrew(other, line));
+        rows.Add("Back", "", null, ShowShips);
+        rows.Select(0);
+    }
+
+    private void SendToCrew(Ship other, QuickChatDefinition line)
+    {
+        Close();
+        comms.Post($"You → {other.DisplayName}", line.text);
+        other.Post(ship.DisplayName, line.text);
+    }
+
+    /// <summary>Asks another crew to dock, if both ships are close and slow and they're free to answer.</summary>
+    private void RequestDock(Ship other)
+    {
+        Close();
+        DockingRules rules = session.DockingRules;
+        float distance = Vector2.Distance(ship.transform.position, other.transform.position);
+        DockRefusal refusal = DockingService.Check(rules, distance, ship.Body.linearVelocity.magnitude, other.Body.linearVelocity.magnitude);
+        if (refusal == DockRefusal.None && !other.IsFlying)
+            refusal = DockRefusal.Busy;
+        if (refusal == DockRefusal.None)
+            refusal = session.Docking.Request(ship, other, out _);
+
+        string name = other.DisplayName;
+        comms.Post("Ship AI", refusal switch
+        {
+            DockRefusal.None => $"Asking {name} to dock...",
+            DockRefusal.TooFar => $"Get within {rules.range * metresPerUnit:N0} m of {name} to dock.",
+            DockRefusal.TooFast => "Slow down first! Both ships need to be nearly still to dock.",
+            DockRefusal.Busy => $"{name} is busy right now. Try again in a moment.",
+            _ => $"{name} is already talking to another ship.",
+        });
+    }
+
+    /// <summary>Quick-chat lines in menu order. withTips: only the lines NPCs answer with a tip.</summary>
+    private List<QuickChatDefinition> Lines(bool withTips = false)
+    {
+        var lines = new List<QuickChatDefinition>();
+        foreach (QuickChatDefinition line in session.Content.All<QuickChatDefinition>())
+            if (!withTips || line.kind != QuickChatDefinition.Kind.Chat)
+                lines.Add(line);
+        lines.Sort((a, b) => a.order != b.order ? a.order.CompareTo(b.order) : string.CompareOrdinal(a.Id, b.Id));
+        return lines;
     }
 
     private void ShowLines(NpcTraderState npc)
     {
         target = npc;
+        crewTarget = null;
         title.text = $"Hail {npc.name}";
-        ClearRows();
-
-        var lines = new List<QuickChatDefinition>(session.Content.All<QuickChatDefinition>());
-        lines.Sort((a, b) => a.order != b.order ? a.order.CompareTo(b.order) : string.CompareOrdinal(a.Id, b.Id));
-        foreach (QuickChatDefinition line in lines)
-            AddRow(line.text, "", commsIcon, () => Send(line));
-        AddRow("Back", "", null, ShowShips);
-        SelectFirst();
+        rows.Clear();
+        foreach (QuickChatDefinition line in Lines(withTips: true))
+            rows.Add(line.text, "", commsIcon, () => Send(line));
+        rows.Add("Back", "", null, ShowShips);
+        rows.Select(0);
     }
 
     private void Send(QuickChatDefinition line)
@@ -215,36 +284,5 @@ public class HailMenu : MonoBehaviour
                 fallback = r;
         }
         return fallback;
-    }
-
-    // ---------------------------------------------------------------- Rows
-
-    private void AddRow(string name, string value, Sprite icon, UnityEngine.Events.UnityAction onClick)
-    {
-        GameObject row = Instantiate(rowPrefab, listParent);
-        if (!row.TryGetComponent(out ListRow listRow))
-        {
-            Debug.LogError($"[Hail] Row template '{rowPrefab.name}' has no ListRow.", this);
-            return;
-        }
-        listRow.SetText(name, value);
-        listRow.SetIcon(icon);
-        listRow.Button.onClick.AddListener(onClick);
-    }
-
-    private void ClearRows()
-    {
-        for (int i = listParent.childCount - 1; i >= 0; i--)
-        {
-            Transform child = listParent.GetChild(i);
-            child.SetParent(null, false);
-            Destroy(child.gameObject);
-        }
-    }
-
-    private void SelectFirst()
-    {
-        if (listParent.childCount > 0)
-            eventSystem.SetSelectedGameObject(listParent.GetChild(0).gameObject);
     }
 }

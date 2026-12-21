@@ -25,6 +25,9 @@ public class GameSession : MonoBehaviour
     [Tooltip("On start, load the autosave slot if it exists, otherwise start a new game in it.")]
     [SerializeField] private bool loadOnStart = true;
 
+    [Header("Ship-to-ship docking")]
+    [SerializeField] private DockingRules dockingRules = new DockingRules();
+
     private UniverseState universe = new UniverseState();
     private bool autosavePending;
     private bool autosaveBlocked;
@@ -42,6 +45,9 @@ public class GameSession : MonoBehaviour
     public ItemCatalog Items { get; private set; }
     /// <summary>Delivery contracts for Living Cargo. State is in Universe.deliveries.</summary>
     public DeliveryService Deliveries { get; private set; }
+    /// <summary>Ship-to-ship docking and trading (step 12).</summary>
+    public DockingService Docking { get; private set; }
+    public DockingRules DockingRules => dockingRules;
     public int AutosaveSlot => autosaveSlot;
 
     /// <summary>The player ships, in save order.</summary>
@@ -70,6 +76,8 @@ public class GameSession : MonoBehaviour
         Economy = new EconomySimulation(() => universe, content, Markets);
         Economy.Ticked += OnEconomyTick;
         Deliveries = new DeliveryService(() => universe, content);
+        Docking = new DockingService(() => universe.clock.Now,
+            (e, item, from, to, price) => Record(e, item, fromShipId: from.Id, toShipId: to.Id, price: price));
     }
 
     private void OnEnable()
@@ -183,6 +191,22 @@ public class GameSession : MonoBehaviour
     }
 
     private void OnApplicationQuit() => SaveNow("quit");
+
+    /// <summary>
+    /// What an item is worth here: the best price a port in the current system pays for it now,
+    /// else its base value. Ship-to-ship offers start at this price.
+    /// </summary>
+    public int LocalPrice(ItemInstance item)
+    {
+        CollectibleItem definition = item != null ? item.Resolve(content) : null;
+        if (definition == null)
+            return 0;
+        int best = 0;
+        foreach (SpacePortDefinition port in content.All<SpacePortDefinition>())
+            if (port.system == currentSystem && Markets.SellsItem(port.Id, definition))
+                best = Mathf.Max(best, Markets.QuoteSale(port.Id, item));
+        return best > 0 ? best : Mathf.Max(1, definition.baseValue);
+    }
 
     // ---------------------------------------------------------------- Ledger
 

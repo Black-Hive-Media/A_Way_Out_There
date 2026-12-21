@@ -38,7 +38,7 @@ public class CoPilotSeat : MonoBehaviour
     public bool Seated => gameObject.activeSelf;
     public PlayerInput Input => input != null ? input : input = GetComponent<PlayerInput>();
 
-    private bool Flying => ship.Input.currentActionMap != null && ship.Input.currentActionMap.name == "Player";
+    private bool Flying => ship.IsFlying;
 
     private void Awake() => Wiring.Check(this);
 
