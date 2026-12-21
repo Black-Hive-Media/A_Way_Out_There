@@ -5,8 +5,9 @@ using UnityEngine;
 /// <summary>
 /// NPC traders in ship-to-ship docking (step 12b). Answers crews' dock requests and offers for the
 /// NPCs (NpcTradeJudge decides; the NPC speaks its personality's npc_replies.csv lines on the crew's
-/// comms panel), keeps a docked NPC parked by pausing its trip, and now and then has an NPC that
-/// drifts close to a slow crew ask to dock. One in the scene.
+/// comms panel), and now and then has an NPC that drifts close to a slow crew ask to dock. An NPC
+/// that docks leaves its route: it flies over and parks beside the crew's ship (its trip waits),
+/// then flies back to its route after undocking. One in the scene.
 /// </summary>
 public class NpcDocking : MonoBehaviour
 {
@@ -17,6 +18,14 @@ public class NpcDocking : MonoBehaviour
     [Header("Answers")]
     [Tooltip("Seconds before an NPC answers.")]
     [SerializeField, Min(0f)] private float replyDelay = 1.2f;
+
+    [Header("Flying over")]
+    [Tooltip("How fast an NPC flies over to dock and back to its route (units per second).")]
+    [SerializeField, Min(0.1f)] private float approachSpeed = 12f;
+    [Tooltip("How far beside the crew's ship it parks.")]
+    [SerializeField, Min(0.5f)] private float parkGap = 4f;
+    [Tooltip("Seconds it tries to reach a crew before giving up.")]
+    [SerializeField, Min(1f)] private float approachTimeout = 30f;
 
     [Header("NPCs asking crews")]
     [Tooltip("Seconds between looks for a nearby crew to ask.")]
@@ -35,6 +44,21 @@ public class NpcDocking : MonoBehaviour
     private readonly Dictionary<string, float> npcAskedAt = new Dictionary<string, float>();
     private readonly Dictionary<DockingSession, float> npcRequestedAt = new Dictionary<DockingSession, float>();
     private readonly HashSet<DockingSession> docked = new HashSet<DockingSession>();
+
+    private enum Leg { Approaching, Parked, Returning }
+
+    /// <summary>An NPC off its route: flying to a crew's ship, parked beside it, or flying back.</summary>
+    private class Detour
+    {
+        public NpcParty npc;
+        public Ship ship;
+        public DockingSession session;
+        public Vector2 at;
+        public Leg leg;
+        public float startedAt;
+    }
+
+    private readonly Dictionary<string, Detour> detours = new Dictionary<string, Detour>();
     private readonly System.Random random = new System.Random();
     private double lastNow;
     private float nextLook;
@@ -92,8 +116,24 @@ public class NpcDocking : MonoBehaviour
         yield return new WaitForSeconds(replyDelay);
         if (s.status != DockStatus.Requested)
             yield break;
-        Docking.Answer(s, true);
         Say(npc, s.requester, NpcReplyDefinition.Kind.DockYes);
+        StartDetour(s, npc); // the session goes Active when it arrives
+    }
+
+    private void StartDetour(DockingSession s, NpcParty npc)
+    {
+        if (!(s.Other(npc) is Ship ship))
+            return;
+        if (!detours.TryGetValue(npc.Id, out Detour d))
+        {
+            npcShips.TryGetPosition(npc.Id, out Vector2 at);
+            d = new Detour { npc = npc, at = at };
+            detours[npc.Id] = d;
+        }
+        d.ship = ship;
+        d.session = s;
+        d.leg = Leg.Approaching;
+        d.startedAt = Time.time;
     }
 
     private void OnChanged(DockingSession s)
@@ -103,9 +143,19 @@ public class NpcDocking : MonoBehaviour
             return;
         npcRequestedAt.Remove(s);
         if (s.status == DockStatus.Active)
+        {
             docked.Add(s);
-        else if (docked.Remove(s) && s.status == DockStatus.Ended)
+            if (!detours.ContainsKey(npc.Id))
+                StartDetour(s, npc); // it asked and the crew said yes: come alongside
+            return;
+        }
+        if (docked.Remove(s) && s.status == DockStatus.Ended)
             Say(npc, s.Other(npc), NpcReplyDefinition.Kind.Bye);
+        if (detours.TryGetValue(npc.Id, out Detour d) && d.session == s)
+        {
+            d.leg = Leg.Returning;
+            d.session = null;
+        }
     }
 
     private void OnOfferMade(TradeOffer offer)
@@ -120,8 +170,8 @@ public class NpcDocking : MonoBehaviour
         if (offer.status != OfferStatus.Proposed)
             yield break;
 
-        float margin = session.Economy.Margin(npc.Archetype);
-        NpcVerdict verdict = NpcTradeJudge.Judge(offer, npc.Archetype, margin, BestResale, out int counter, out ItemInstance refused);
+        NpcVerdict verdict = NpcTradeJudge.Judge(offer, npc.Archetype,
+            item => Quote(npc, item, offer.kind, offer.ItemGiver.Cargo), out int counter, out ItemInstance refused);
         if (verdict != NpcVerdict.Accept)
         {
             Docking.Respond(offer, false);
@@ -136,19 +186,19 @@ public class NpcDocking : MonoBehaviour
 
     /// <summary>
     /// The NPC's set price for one item in a trade of this kind: what it pays (Sell), what it charges
-    /// (Buy), or the item's local worth (Gift). -1 if it doesn't carry that kind of cargo.
+    /// (Buy), or the item's local worth (Gift). -1 if it doesn't carry that kind of cargo. Every unit
+    /// of the same item and Variant in the hold it comes from has the same price.
     /// </summary>
-    public int Quote(NpcParty npc, ItemInstance item, OfferKind kind)
+    public int Quote(NpcParty npc, ItemInstance item, OfferKind kind, IEnumerable<ItemInstance> hold)
     {
         if (item == null || (kind != OfferKind.Buy && npc.Archetype != null && !npc.Archetype.Allows(item.Definition)))
             return -1;
+        if (kind == OfferKind.Gift)
+            return session.LocalPrice(item);
         float margin = session.Economy.Margin(npc.Archetype);
-        return kind switch
-        {
-            OfferKind.Sell => NpcTradeJudge.Pays(BestResale(item), margin),
-            OfferKind.Buy => NpcTradeJudge.Asks(item, BestResale(item), margin),
-            _ => session.LocalPrice(item),
-        };
+        return NpcTradeJudge.SamePriceForAll(item, hold, unit => kind == OfferKind.Sell
+            ? NpcTradeJudge.Pays(BestResale(unit), margin)
+            : NpcTradeJudge.Asks(unit, BestResale(unit), margin));
     }
 
     /// <summary>The most any port pays for this item right now: what an NPC could resell it for.</summary>
@@ -204,18 +254,55 @@ public class NpcDocking : MonoBehaviour
                 Docking.End(s);
                 continue;
             }
-            if (s.status == DockStatus.Active)
-            {
-                // Parked: the trip waits while the crews trade
-                npc.Npc.departedAt += elapsed;
-                npc.Npc.arriveAt += elapsed;
-            }
         }
+
+        foreach (Detour d in new List<Detour>(detours.Values))
+            Fly(d, elapsed);
 
         if (Time.time >= nextLook)
         {
             nextLook = Time.time + askCheckSeconds;
             MaybeAsk();
+        }
+    }
+
+    private void Fly(Detour d, double elapsed)
+    {
+        if (d.leg != Leg.Returning)
+        {
+            // Off its route: the trip waits
+            d.npc.Npc.departedAt += elapsed;
+            d.npc.Npc.arriveAt += elapsed;
+        }
+
+        Vector2 target;
+        if (d.leg == Leg.Returning)
+        {
+            if (!npcShips.TryGetRoutePosition(d.npc.Id, out target))
+                target = d.at;
+        }
+        else
+            target = d.ship.Position + (Vector2)d.ship.transform.right * parkGap;
+
+        d.at = Vector2.MoveTowards(d.at, target, approachSpeed * Time.deltaTime);
+        npcShips.SetDetour(d.npc.Id, d.at);
+        bool there = Vector2.Distance(d.at, target) < 0.3f;
+
+        switch (d.leg)
+        {
+            case Leg.Approaching when there:
+                d.leg = Leg.Parked;
+                if (d.session != null && d.session.status == DockStatus.Requested)
+                    Docking.Answer(d.session, true);
+                break;
+            case Leg.Approaching when Time.time - d.startedAt > approachTimeout:
+                d.ship.Post("Ship AI", $"{d.npc.DisplayName} couldn't catch up. Slow down and ask again!");
+                Docking.End(d.session);
+                break;
+            case Leg.Returning when there:
+                npcShips.ClearDetour(d.npc.Id);
+                detours.Remove(d.npc.Id);
+                break;
         }
     }
 

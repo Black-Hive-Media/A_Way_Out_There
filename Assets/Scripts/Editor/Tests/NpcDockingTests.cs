@@ -82,8 +82,10 @@ public class NpcDockingTests
         return session;
     }
 
+    /// <summary>Judges at the NPC's set prices for items that would resell for this much.</summary>
     private NpcVerdict Judge(TradeOffer offer, out int counter, int resale = 100) =>
-        NpcTradeJudge.Judge(offer, medic, Margin, item => resale, out counter, out _);
+        NpcTradeJudge.Judge(offer, medic, item => offer.kind == OfferKind.Sell
+            ? NpcTradeJudge.Pays(resale, Margin) : NpcTradeJudge.Asks(item, resale, Margin), out counter, out _);
 
     [Test]
     public void AnNpc_BuysForAtMostItsResalePriceLessItsMargin()
@@ -113,6 +115,18 @@ public class NpcDockingTests
     }
 
     [Test]
+    public void EveryUnitOfTheSameItem_HasTheSamePrice()
+    {
+        ItemInstance first = Item(bandages, paid: 53), second = Item(bandages, paid: 54), other = Item(gold, paid: 90);
+        var hold = new List<ItemInstance> { first, second, other };
+        System.Func<ItemInstance, int> asks = unit => NpcTradeJudge.Asks(unit, 0, Margin);
+
+        Assert.AreEqual(68, NpcTradeJudge.SamePriceForAll(first, hold, asks));
+        Assert.AreEqual(68, NpcTradeJudge.SamePriceForAll(second, hold, asks));
+        Assert.AreEqual(113, NpcTradeJudge.SamePriceForAll(other, hold, asks), "other items keep their own price");
+    }
+
+    [Test]
     public void AnNpcsSetPrices_AreWhatItAccepts_AndItNeverSellsForLessThanItWouldPay()
     {
         ItemInstance free = Item(bandages, paid: 0);
@@ -133,7 +147,7 @@ public class NpcDockingTests
 
         TradeOffer offer = docking.Propose(session, crew, OfferKind.Gift, new[] { a.instanceId }, 0);
 
-        Assert.AreEqual(NpcVerdict.CantCarry, NpcTradeJudge.Judge(offer, medic, Margin, item => 100, out _, out ItemInstance refused));
+        Assert.AreEqual(NpcVerdict.CantCarry, NpcTradeJudge.Judge(offer, medic, item => 0, out _, out ItemInstance refused));
         Assert.AreSame(a, refused);
     }
 

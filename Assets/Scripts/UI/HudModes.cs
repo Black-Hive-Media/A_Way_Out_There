@@ -89,6 +89,7 @@ public class HudModes : MonoBehaviour
             ship.Worn += OnWorn;
             ship.CargoAdded += OnCargoChanged;
             ship.CargoRemoved += OnCargoChanged;
+            ship.CargoRejected += OnCargoRejected;
             wasHoldFull = ship.IsCargoFull;
         }
         if (started)
@@ -108,6 +109,7 @@ public class HudModes : MonoBehaviour
             boundTo.Worn -= OnWorn;
             boundTo.CargoAdded -= OnCargoChanged;
             boundTo.CargoRemoved -= OnCargoChanged;
+            boundTo.CargoRejected -= OnCargoRejected;
             boundTo = null;
         }
     }
@@ -153,6 +155,8 @@ public class HudModes : MonoBehaviour
             holdFullUntil = Time.unscaledTime + peekSeconds;
         wasHoldFull = full;
     }
+
+    private void OnCargoRejected(ItemInstance _) => holdFullUntil = Time.unscaledTime + peekSeconds;
 
     private void OnLineStarted() => commsTyping = true;
 

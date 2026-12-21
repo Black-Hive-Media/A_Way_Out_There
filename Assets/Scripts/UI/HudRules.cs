@@ -15,7 +15,7 @@ public struct HudSignals
     public bool recentWear;
     /// <summary>Something dropped through 25% Condition in the last few seconds.</summary>
     public bool recentWarning25;
-    /// <summary>The hold became full in the last few seconds.</summary>
+    /// <summary>The hold became full, or turned an item away for lack of room, in the last few seconds.</summary>
     public bool recentHoldFull;
     /// <summary>The tractor beam is out or still has heat.</summary>
     public bool beamInUse;
@@ -71,6 +71,7 @@ public static class HudRules
                     statusCompact = !s.recentWear,
                     strip = true,
                     cargoSlots = s.recentHoldFull,
+                    holdFullBanner = s.recentHoldFull,
                     heat = s.beamInUse,
                     comms = s.commsTalking || s.hailOpen,
                     delivery = s.deliveryAboard,
@@ -79,6 +80,7 @@ public static class HudRules
                 return new HudView
                 {
                     statusBars = s.recentWarning25,
+                    holdFullBanner = s.recentHoldFull,
                     heat = s.beamInUse,
                     comms = s.commsTalking || s.hailOpen,
                 };

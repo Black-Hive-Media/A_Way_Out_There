@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 public enum NpcVerdict
 {
@@ -27,9 +28,23 @@ public static class NpcTradeJudge
     public static int Asks(ItemInstance item, int resale, float margin) =>
         Math.Max((int)Math.Ceiling(item.purchasePrice * (1.0 + margin) - 1e-4), Pays(resale, margin));
 
-    /// <param name="resale">The best price the NPC could get for an item at a port.</param>
-    public static NpcVerdict Judge(TradeOffer offer, NpcTraderArchetype archetype, float margin,
-        Func<ItemInstance, int> resale, out int counterPrice, out ItemInstance refused)
+    /// <summary>
+    /// One price for every unit of the same item and Variant in a hold: the highest of their own
+    /// prices (units bought one after another cost the NPC a little more each).
+    /// </summary>
+    public static int SamePriceForAll(ItemInstance item, IEnumerable<ItemInstance> hold, Func<ItemInstance, int> unitPrice)
+    {
+        int best = unitPrice(item);
+        if (hold != null)
+            foreach (ItemInstance other in hold)
+                if (other != null && other != item && other.itemId == item.itemId && other.variantId == item.variantId)
+                    best = Math.Max(best, unitPrice(other));
+        return best;
+    }
+
+    /// <param name="price">The NPC's set price for one item in this kind of trade.</param>
+    public static NpcVerdict Judge(TradeOffer offer, NpcTraderArchetype archetype,
+        Func<ItemInstance, int> price, out int counterPrice, out ItemInstance refused)
     {
         counterPrice = 0;
         refused = null;
@@ -51,14 +66,14 @@ public static class NpcTradeJudge
         {
             case OfferKind.Sell:
                 foreach (string id in offer.instanceIds)
-                    counterPrice += Pays(resale(offer.ItemGiver.FindCargo(id)), margin);
+                    counterPrice += Math.Max(0, price(offer.ItemGiver.FindCargo(id)));
                 return offer.credits <= counterPrice ? NpcVerdict.Accept : NpcVerdict.PayLess;
             case OfferKind.Buy:
                 foreach (string id in offer.instanceIds)
                 {
                     ItemInstance item = offer.ItemGiver.FindCargo(id);
                     if (item != null)
-                        counterPrice += Asks(item, resale(item), margin);
+                        counterPrice += Math.Max(0, price(item));
                 }
                 return offer.credits >= counterPrice ? NpcVerdict.Accept : NpcVerdict.WantMore;
             default:

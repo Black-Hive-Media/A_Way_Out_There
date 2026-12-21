@@ -187,15 +187,16 @@ public class HailMenu : MonoBehaviour
     }
 
     /// <summary>
-    /// Asks another ship to dock, if both are close and slow and the other is free to answer.
-    /// NPC traders stop for you, so their speed counts as 0.
+    /// Asks another ship to dock. A crew must be close, slow and free to answer; an NPC trader in
+    /// the Hail list can be asked from anywhere, and flies over to you (NpcDocking).
     /// </summary>
     private void RequestDock(ITradeParty other, float otherSpeed, bool otherFree)
     {
         Close();
         DockingRules rules = session.DockingRules;
         float distance = Vector2.Distance(ship.Position, other.Position);
-        DockRefusal refusal = DockingService.Check(rules, distance, ship.Body.linearVelocity.magnitude, otherSpeed);
+        DockRefusal refusal = other.IsNpc ? DockRefusal.None
+            : DockingService.Check(rules, distance, ship.Body.linearVelocity.magnitude, otherSpeed);
         if (refusal == DockRefusal.None && !otherFree)
             refusal = DockRefusal.Busy;
         if (refusal == DockRefusal.None)

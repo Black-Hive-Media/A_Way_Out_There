@@ -49,6 +49,9 @@ public class NpcShipManager : MonoBehaviour
     private readonly HashSet<string> shownThisFrame = new HashSet<string>();
     private readonly List<string> toRemove = new List<string>();
     private readonly HashSet<string> warnedNoSprite = new HashSet<string>();
+    /// <summary>NPCs drawn off their route (flying over to dock, step 12b), and where their route would put them.</summary>
+    private readonly Dictionary<string, Vector2> detours = new Dictionary<string, Vector2>();
+    private readonly Dictionary<string, Vector2> routePositions = new Dictionary<string, Vector2>();
 
     /// <summary>NPC ids with a visible ship right now.</summary>
     public IReadOnlyCollection<string> VisibleNpcIds => views.Keys;
@@ -73,6 +76,14 @@ public class NpcShipManager : MonoBehaviour
                 ships.Add(new VisibleShip { npc = npc, archetype = economy.FindArchetype(npc.archetypeId), position = view.transform.position });
         return ships;
     }
+
+    /// <summary>Draws this NPC here instead of on its route, until ClearDetour.</summary>
+    public void SetDetour(string npcId, Vector2 position) => detours[npcId] = position;
+
+    public void ClearDetour(string npcId) => detours.Remove(npcId);
+
+    /// <summary>Where this NPC's route would put it now (also while it's on a detour).</summary>
+    public bool TryGetRoutePosition(string npcId, out Vector2 position) => routePositions.TryGetValue(npcId, out position);
 
     /// <summary>Where this NPC's ship is drawn now; false if it isn't visible in this system.</summary>
     public bool TryGetPosition(string npcId, out Vector2 position)
@@ -103,6 +114,7 @@ public class NpcShipManager : MonoBehaviour
                 toRemove.Add(pair.Key);
         foreach (string id in toRemove)
         {
+            routePositions.Remove(id);
             if (views[id] != null)
                 Destroy(views[id].gameObject);
             views.Remove(id);
@@ -119,6 +131,16 @@ public class NpcShipManager : MonoBehaviour
 
         NpcShipPath.Pose pose = NpcShipPath.Evaluate(origin, destination, npc.Progress(now), systemId,
             economy.Distance(origin, destination), jumpPoint, NpcShipPath.ParkingOffset(npc.id, parkingRadius), jumpFadeDistance);
+        routePositions[npc.id] = pose.position;
+        if (detours.TryGetValue(npc.id, out Vector2 detour))
+        {
+            Vector2 from = views.TryGetValue(npc.id, out NpcShipView shown) && shown != null ? (Vector2)shown.transform.position : detour;
+            Vector2 move = detour - from;
+            pose.heading = move.sqrMagnitude > 1e-4f ? move.normalized : Vector2.zero;
+            pose.position = detour;
+            pose.visible = true;
+            pose.jumpFade = 1f;
+        }
         if (!pose.visible)
             return;
 

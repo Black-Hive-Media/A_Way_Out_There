@@ -31,15 +31,19 @@ public class HudRulesTests
         Assert.IsFalse(quiet.statusBars || quiet.wallet || quiet.cargoSlots || quiet.heat || quiet.comms || quiet.holdFullBanner);
 
         HudView busy = HudRules.For(HudMode.Compact, new HudSignals { recentWear = true, recentHoldFull = true, beamInUse = true, commsTalking = true, deliveryAboard = true });
-        Assert.IsTrue(busy.statusBars && busy.cargoSlots && busy.heat && busy.comms && busy.delivery);
+        Assert.IsTrue(busy.statusBars && busy.cargoSlots && busy.holdFullBanner && busy.heat && busy.comms && busy.delivery);
         Assert.IsFalse(busy.statusCompact || busy.commsFull);
     }
 
     [Test]
-    public void Hidden_OnlyComms25PercentWarningsAndHeatComeIn()
+    public void Hidden_OnlyComms25PercentWarningsHeatAndFullHoldComeIn()
     {
-        HudView worn = HudRules.For(HudMode.Hidden, new HudSignals { recentWear = true, recentHoldFull = true, deliveryAboard = true });
+        HudView worn = HudRules.For(HudMode.Hidden, new HudSignals { recentWear = true, deliveryAboard = true });
         Assert.IsFalse(worn.statusBars || worn.statusCompact || worn.strip || worn.cargoSlots || worn.holdFullBanner || worn.delivery);
+
+        HudView full = HudRules.For(HudMode.Hidden, new HudSignals { recentHoldFull = true });
+        Assert.IsTrue(full.holdFullBanner);
+        Assert.IsFalse(full.cargoSlots);
 
         HudView warned = HudRules.For(HudMode.Hidden, new HudSignals { recentWear = true, recentWarning25 = true, beamInUse = true, hailOpen = true });
         Assert.IsTrue(warned.statusBars && warned.heat && warned.comms);

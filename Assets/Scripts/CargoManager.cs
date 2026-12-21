@@ -173,10 +173,18 @@ public class CargoManager : MonoBehaviour
         if (definition != null && definition.prefabForHud != null && hud.slot >= 0)
         {
             Transform slot = placeHolderIconPos[hud.slot];
-            hud.icon = Instantiate(definition.prefabForHud);
+            // Parented in local space: the HUD canvas is scaled far below world size, so keeping the
+            // prefab's world scale would blow the icon up across the whole view.
+            hud.icon = Instantiate(definition.prefabForHud, slot, false);
+            if (hud.icon.transform is RectTransform rect)
+            {
+                // Fill the slot: the prefabs carry stray offsets and sizes from their old scene placement
+                rect.anchorMin = Vector2.zero;
+                rect.anchorMax = Vector2.one;
+                rect.sizeDelta = Vector2.zero;
+                rect.anchoredPosition = Vector2.zero;
+            }
             hud.icon.name = $"{definition.prefabForHud.name} [{item.ShortId}]";
-            hud.icon.transform.position = slot.position;
-            hud.icon.transform.SetParent(slot);
             Sprite picture = ship.Session != null && ship.Session.Items != null ? ship.Session.Items.IconOf(item) : null;
             if (picture != null && hud.icon.TryGetComponent(out Image image))
             {
