@@ -74,6 +74,14 @@ public class NpcShipManager : MonoBehaviour
         return ships;
     }
 
+    /// <summary>Where this NPC's ship is drawn now; false if it isn't visible in this system.</summary>
+    public bool TryGetPosition(string npcId, out Vector2 position)
+    {
+        bool shown = views.TryGetValue(npcId, out NpcShipView view) && view != null;
+        position = shown ? (Vector2)view.transform.position : Vector2.zero;
+        return shown;
+    }
+
     private void Awake() => Wiring.Check(this);
 
     private void LateUpdate()

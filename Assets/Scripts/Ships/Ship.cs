@@ -8,7 +8,7 @@ using UnityEngine;
 /// Goes on the root of the player ship (PlayerShip in GameScene).
 /// </summary>
 [DisallowMultipleComponent]
-public class Ship : MonoBehaviour
+public class Ship : MonoBehaviour, ITradeParty
 {
     [Header("Identity")]
     [SerializeField] private string shipId = "ship_1";
@@ -83,6 +83,10 @@ public class Ship : MonoBehaviour
     public int CargoUnitsUsed => State.CargoUnitsUsed;
     public int CargoUnitsMax => State.cargoUnitsMax;
     public bool IsCargoFull => State.IsCargoFull;
+    public IReadOnlyList<ItemInstance> Cargo => State.cargo;
+    public int CargoUnitsFree => State.CargoUnitsFree;
+    public Vector2 Position => transform.position;
+    public bool IsNpc => false;
 
     public ShipHullDefinition Hull => hull;
     public int BaseCargoUnits => hull != null ? hull.baseCargoUnits : 0;

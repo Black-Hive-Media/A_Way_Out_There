@@ -5,9 +5,9 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// Ship-to-ship docking on one crew's flight HUD (step 12a). Answers dock requests, then, while
-/// docked, sells, buys and gives items and credits through offers the other Pilot accepts or
-/// declines. Docked ships hold still with the crew's input on the UI controls. The rules live in
+/// Ship-to-ship docking on one crew's flight HUD (step 12). Answers dock requests, then, while
+/// docked, sells, buys and gives items and credits through offers the other Pilot (or NPC trader,
+/// answered by NpcDocking) accepts or declines. Docked ships hold still with the crew's input on the UI controls. The rules live in
 /// DockingService; this only shows them.
 /// </summary>
 public class TradeMenu : MonoBehaviour
@@ -22,6 +22,8 @@ public class TradeMenu : MonoBehaviour
     [SerializeField, Required] private InputActionReference cancelAction;
     [Tooltip("UI action that moves the selection; left and right change the price.")]
     [SerializeField, Required] private InputActionReference navigateAction;
+    [Tooltip("Gives NPC traders' set prices (step 12b).")]
+    [SerializeField, Required] private NpcDocking npcDocking;
 
     [Header("Menu")]
     [SerializeField, Required] private GameObject panel;
@@ -34,7 +36,7 @@ public class TradeMenu : MonoBehaviour
     [Header("Feel")]
     [Tooltip("Seconds a dock request waits for an answer.")]
     [SerializeField, Min(1f)] private float requestTimeout = 20f;
-    [SerializeField] private string chosenMark = "✓ ";
+    [SerializeField] private string chosenMark = "[x] ";
 
     private InputAction cancel, navigate;
     private bool started;
@@ -54,7 +56,9 @@ public class TradeMenu : MonoBehaviour
     public bool IsOpen => page != Page.Closed;
 
     private DockingService Docking => session.Docking;
-    private Ship Other => dock != null ? dock.Other(ship) : null;
+    private ITradeParty Other => dock != null ? dock.Other(ship) : null;
+    /// <summary>Selling to or buying from an NPC: it names its price, which can't be changed.</summary>
+    private bool FixedPrice => dock != null && dock.Npc != null && picking != OfferKind.Gift;
 
     private void Awake()
     {
@@ -93,6 +97,7 @@ public class TradeMenu : MonoBehaviour
         Docking.Changed += OnChanged;
         Docking.OfferMade += OnOfferMade;
         Docking.OfferAnswered += OnOfferAnswered;
+        Docking.Chatted += OnChatted;
     }
 
     private void Unsubscribe()
@@ -104,18 +109,19 @@ public class TradeMenu : MonoBehaviour
         Docking.Changed -= OnChanged;
         Docking.OfferMade -= OnOfferMade;
         Docking.OfferAnswered -= OnOfferAnswered;
+        Docking.Chatted -= OnChatted;
     }
 
     // ---------------------------------------------------------------- Service events
 
     private void OnRequested(DockingSession s)
     {
-        if (s.target == ship)
+        if (TradeParties.Same(s.target, ship))
         {
             dock = s;
             ShowRequest();
         }
-        else if (s.requester == ship)
+        else if (TradeParties.Same(s.requester, ship))
         {
             dock = s;
             askedAt = Time.time;
@@ -126,7 +132,7 @@ public class TradeMenu : MonoBehaviour
     {
         if (!s.Has(ship))
             return;
-        Ship other = s.Other(ship);
+        ITradeParty other = s.Other(ship);
         switch (s.status)
         {
             case DockStatus.Active:
@@ -136,7 +142,7 @@ public class TradeMenu : MonoBehaviour
                 ShowDocked();
                 break;
             case DockStatus.Declined:
-                if (s.requester == ship)
+                if (TradeParties.Same(s.requester, ship))
                     Say($"{other.DisplayName} said no thanks. Maybe later!");
                 dock = null;
                 Hide();
@@ -152,25 +158,25 @@ public class TradeMenu : MonoBehaviour
 
     private void OnOfferMade(TradeOffer offer)
     {
-        if (offer.to == ship)
+        if (TradeParties.Same(offer.to, ship))
         {
             incoming = offer;
             ShowIncoming();
         }
-        else if (offer.from == ship)
+        else if (TradeParties.Same(offer.from, ship))
             ShowWaiting(offer);
     }
 
     private void OnOfferAnswered(TradeOffer offer, TradeResult result)
     {
-        if (offer.from == ship)
+        if (TradeParties.Same(offer.from, ship))
         {
             if (offer.status != OfferStatus.Cancelled)
                 Say(ResultLine(offer, result, proposer: true));
             if (page == Page.Waiting)
                 ShowDocked();
         }
-        else if (offer.to == ship && offer == incoming)
+        else if (TradeParties.Same(offer.to, ship) && offer == incoming)
         {
             incoming = null;
             if (offer.status == OfferStatus.Cancelled && dock != null)
@@ -188,11 +194,11 @@ public class TradeMenu : MonoBehaviour
     {
         if (dock == null)
             return;
-        if (dock.status == DockStatus.Requested && dock.requester == ship)
+        if (dock.status == DockStatus.Requested && TradeParties.Same(dock.requester, ship))
         {
             if (!ship.IsFlying || Time.time - askedAt > requestTimeout)
             {
-                Ship other = Other;
+                ITradeParty other = Other;
                 Docking.End(dock);
                 Say($"{other.DisplayName} didn't answer. Try again later!");
             }
@@ -200,7 +206,7 @@ public class TradeMenu : MonoBehaviour
         }
         if (dock.status == DockStatus.Active)
         {
-            if (Vector2.Distance(ship.transform.position, Other.transform.position) > session.DockingRules.breakRange)
+            if (Vector2.Distance(ship.Position, Other.Position) > session.DockingRules.breakRange)
                 Docking.End(dock);
             else if (page == Page.Pick)
                 NudgePrice();
@@ -210,7 +216,7 @@ public class TradeMenu : MonoBehaviour
     /// <summary>Left and right on the price row change it, repeating while held.</summary>
     private void NudgePrice()
     {
-        if (priceRow == null || navigate == null || eventSystem.currentSelectedGameObject != priceRow.gameObject)
+        if (FixedPrice || priceRow == null || navigate == null || eventSystem.currentSelectedGameObject != priceRow.gameObject)
         {
             heldDirection = 0;
             return;
@@ -230,15 +236,17 @@ public class TradeMenu : MonoBehaviour
 
     private void SetPrice(int value)
     {
-        int max = picking == OfferKind.Sell ? 99999 : ship.Credits; // you can't offer credits you don't have
-        price = Mathf.Clamp(value, 0, max);
+        if (FixedPrice)
+            price = value;
+        else
+            price = Mathf.Clamp(value, 0, picking == OfferKind.Sell ? 99999 : ship.Credits); // you can't offer credits you don't have
         if (priceRow != null)
-            priceRow.SetText(PriceLabel, $"◀ {price:N0} CR ▶");
+            priceRow.SetText(PriceLabel, FixedPrice ? $"{price:N0} CR" : $"< {price:N0} CR >");
     }
 
     private string PriceLabel => picking switch
     {
-        OfferKind.Sell => "Asking price",
+        OfferKind.Sell => FixedPrice ? $"{Other.DisplayName} pays" : "Asking price",
         OfferKind.Buy => "You pay",
         _ => "Credits to give",
     };
@@ -257,7 +265,7 @@ public class TradeMenu : MonoBehaviour
     {
         if (dock == null)
             return;
-        if (approve && Vector2.Distance(ship.transform.position, Other.transform.position) > session.DockingRules.breakRange)
+        if (approve && Vector2.Distance(ship.Position, Other.Position) > session.DockingRules.breakRange)
         {
             Say($"{Other.DisplayName} drifted too far away to dock.");
             Docking.End(dock);
@@ -268,7 +276,7 @@ public class TradeMenu : MonoBehaviour
 
     private void ShowDocked()
     {
-        Ship other = Other;
+        ITradeParty other = Other;
         if (other == null)
             return;
         Show(Page.Docked, $"Docked with {other.DisplayName}\n<size=60%>You have {ship.Credits:N0} CR · {other.DisplayName} has {other.Credits:N0} CR</size>");
@@ -281,10 +289,10 @@ public class TradeMenu : MonoBehaviour
         rows.Select(0);
     }
 
-    private static string Count(Ship ship)
+    private static string Count(ITradeParty party)
     {
         int n = 0;
-        foreach (ItemInstance item in ship.State.cargo)
+        foreach (ItemInstance item in party.Cargo)
             if (DockingService.IsTradeable(item))
                 n++;
         return n == 1 ? "1 item" : $"{n} items";
@@ -301,24 +309,29 @@ public class TradeMenu : MonoBehaviour
 
     private void ShowPick(int select)
     {
-        Ship other = Other;
-        Ship source = picking == OfferKind.Buy ? other : ship;
+        ITradeParty other = Other;
+        ITradeParty source = picking == OfferKind.Buy ? other : ship;
         Show(Page.Pick, picking switch
         {
+            OfferKind.Sell when FixedPrice => $"Sell to {other.DisplayName}\n<size=60%>Pick items to sell at {other.DisplayName}'s prices</size>",
+            OfferKind.Buy when FixedPrice => $"Buy from {other.DisplayName}\n<size=60%>Pick items to buy at {other.DisplayName}'s prices</size>",
             OfferKind.Sell => $"Sell to {other.DisplayName}\n<size=60%>Pick items, set your price, then send</size>",
             OfferKind.Buy => $"Buy from {other.DisplayName}\n<size=60%>Pick items, set what you'll pay, then send</size>",
             _ => $"A gift for {other.DisplayName}\n<size=60%>Pick items and credits to give</size>",
         });
 
         bool any = false;
-        foreach (ItemInstance item in source.State.cargo)
+        foreach (ItemInstance item in source.Cargo)
         {
             if (!DockingService.IsTradeable(item))
                 continue;
             any = true;
             string id = item.instanceId;
             bool picked = chosen.Contains(id);
-            ListRow row = rows.Add((picked ? chosenMark : "") + session.Items.NameOf(item), $"{session.LocalPrice(item):N0} CR", null, () => Toggle(id));
+            int itemPrice = ItemPrice(item);
+            ListRow row = itemPrice < 0
+                ? rows.Add(session.Items.NameOf(item), "Not wanted", null, null)
+                : rows.Add((picked ? chosenMark : "") + session.Items.NameOf(item), $"{itemPrice:N0} CR", null, () => Toggle(id));
             if (row != null && item.Definition != null)
                 row.SetIcon(item.Definition.icon);
         }
@@ -337,20 +350,24 @@ public class TradeMenu : MonoBehaviour
         int at = rows.SelectedIndex;
         if (!chosen.Remove(instanceId))
             chosen.Add(instanceId);
-        if (!priceTouched && picking != OfferKind.Gift)
+        if (FixedPrice || (!priceTouched && picking != OfferKind.Gift))
             price = SuggestedPrice();
         ShowPick(at);
     }
 
-    /// <summary>The chosen items at local prices: the starting price of a sale or purchase.</summary>
+    /// <summary>The chosen items at their prices: an NPC's set price, else the starting price to change.</summary>
     private int SuggestedPrice()
     {
-        Ship source = picking == OfferKind.Buy ? Other : ship;
+        ITradeParty source = picking == OfferKind.Buy ? Other : ship;
         int total = 0;
         foreach (string id in chosen)
-            total += session.LocalPrice(source.FindCargo(id));
+            total += Mathf.Max(0, ItemPrice(source.FindCargo(id)));
         return total;
     }
+
+    /// <summary>An item's price in this trade: the NPC's set price (-1 if it won't take it), else the local price.</summary>
+    private int ItemPrice(ItemInstance item) =>
+        dock != null && dock.Npc != null ? npcDocking.Quote(dock.Npc, item, picking) : session.LocalPrice(item);
 
     private void Send()
     {
@@ -400,7 +417,7 @@ public class TradeMenu : MonoBehaviour
         }
         else
         {
-            bool iPay = offer.Payer == ship;
+            bool iPay = TradeParties.Same(offer.Payer, ship);
             rows.Add(iPay ? (mine ? "You offer" : "You pay") : (mine ? "You ask" : "They pay you"), $"{offer.credits:N0} CR", null, null);
         }
     }
@@ -418,35 +435,43 @@ public class TradeMenu : MonoBehaviour
     private void SendChat(QuickChatDefinition line)
     {
         ship.Post($"You → {Other.DisplayName}", line.text);
-        Other.Post(ship.DisplayName, line.text);
+        Docking.Chat(dock, ship, line);
+    }
+
+    /// <summary>Another crew's quick-chat line (NPCs answer through NpcDocking).</summary>
+    private void OnChatted(ITradeParty from, ITradeParty to, QuickChatDefinition line)
+    {
+        if (TradeParties.Same(to, ship) && !from.IsNpc)
+            ship.Post(from.DisplayName, line.text);
     }
 
     // ---------------------------------------------------------------- Lines
 
     private static string ResultLine(TradeOffer offer, TradeResult result, bool proposer)
     {
-        Ship me = proposer ? offer.from : offer.to;
-        string other = (proposer ? offer.to : offer.from).DisplayName;
+        ITradeParty me = proposer ? offer.from : offer.to;
+        ITradeParty otherParty = proposer ? offer.to : offer.from;
+        string other = otherParty.DisplayName;
         int n = offer.instanceIds.Count;
         string things = n == 0 ? "credits" : n == 1 ? "1 item" : $"{n} items";
         switch (result)
         {
             case TradeResult.Done:
                 if (offer.kind == OfferKind.Gift)
-                    return proposer ? $"{other} loved your gift!" : $"You got a gift from {other}!";
-                bool iGotItems = offer.ItemTaker == me;
+                    return otherParty.IsNpc ? "" : proposer ? $"{other} loved your gift!" : $"You got a gift from {other}!";
+                bool iGotItems = TradeParties.Same(offer.ItemTaker, me);
                 return iGotItems ? $"Trade done! {things} aboard for {offer.credits:N0} CR."
                                  : $"Trade done! {things} sold for {offer.credits:N0} CR.";
             case TradeResult.NoRoom:
-                return offer.ItemTaker == me ? "Your hold is too full for that." : $"{other}'s hold is too full for that.";
+                return TradeParties.Same(offer.ItemTaker, me) ? "Your hold is too full for that." : $"{other}'s hold is too full for that.";
             case TradeResult.NotEnoughCredits:
-                return offer.Payer == me ? "You don't have enough credits for that." : $"{other} doesn't have enough credits for that.";
+                return TradeParties.Same(offer.Payer, me) ? "You don't have enough credits for that." : $"{other} doesn't have enough credits for that.";
             case TradeResult.ItemGone:
                 return "Some of those items aren't aboard any more.";
             case TradeResult.NotDocked:
                 return "You're not docked any more.";
             default:
-                return proposer ? $"{other} said no thanks." : "";
+                return proposer && !otherParty.IsNpc ? $"{other} said no thanks." : ""; // NPCs say why themselves
         }
     }
 

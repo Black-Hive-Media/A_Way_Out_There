@@ -251,7 +251,8 @@ public class EconomySimulation
         return null;
     }
 
-    private float Margin(NpcTraderArchetype a) => a != null && a.minProfitMargin > 0 ? a.minProfitMargin : Settings.npcMinProfitMargin;
+    /// <summary>The profit an NPC of this kind wants on top of cost (its own, else the economy default).</summary>
+    public float Margin(NpcTraderArchetype a) => a != null && a.minProfitMargin > 0 ? a.minProfitMargin : Settings.npcMinProfitMargin;
     private int MaxCredits(NpcTraderArchetype a) => a != null && a.maxCredits > 0 ? a.maxCredits : Settings.npcMaxCredits;
     private int CargoUnitsMax(NpcTraderArchetype a) => a != null ? a.cargoUnits : 0;
 
