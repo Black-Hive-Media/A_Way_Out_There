@@ -38861,6 +38861,7 @@ MonoBehaviour:
   ship: {fileID: 966693185}
   session: {fileID: 1068458267}
   npcShips: {fileID: 1008240912}
+  npcDocking: {fileID: 1166090415}
   comms: {fileID: 1596945563}
   eventSystem: {fileID: 798437111}
   hailAction: {fileID: -3252142402942769306, guid: 3590b91b4603b465dbb4216d601bff33, type: 3}
@@ -38948,13 +38949,14 @@ MonoBehaviour:
   eventSystem: {fileID: 798437111}
   cancelAction: {fileID: -1967631576421560919, guid: 3590b91b4603b465dbb4216d601bff33, type: 3}
   navigateAction: {fileID: -8784545083839296357, guid: 3590b91b4603b465dbb4216d601bff33, type: 3}
+  npcDocking: {fileID: 1166090415}
   panel: {fileID: 629115458}
   title: {fileID: 67633414}
   listParent: {fileID: 892982648}
   rowPrefab: {fileID: 5721363633253209873, guid: 3862e54380f08de49a49c67a60cdc89d, type: 3}
   commsIcon: {fileID: 21300000, guid: e563826ab1f7cfa46808e2fa5d06f34d, type: 3}
   requestTimeout: 20
-  chosenMark: "\u2713 "
+  chosenMark: '[x] '
 --- !u!1 &334128115
 GameObject:
   m_ObjectHideFlags: 0
@@ -65271,6 +65273,7 @@ MonoBehaviour:
   ship: {fileID: 309054669}
   session: {fileID: 1068458267}
   npcShips: {fileID: 1008240912}
+  npcDocking: {fileID: 1166090415}
   comms: {fileID: 830009893}
   eventSystem: {fileID: 471956251}
   hailAction: {fileID: -3252142402942769306, guid: 3590b91b4603b465dbb4216d601bff33, type: 3}
@@ -65438,13 +65441,14 @@ MonoBehaviour:
   eventSystem: {fileID: 471956251}
   cancelAction: {fileID: -1967631576421560919, guid: 3590b91b4603b465dbb4216d601bff33, type: 3}
   navigateAction: {fileID: -8784545083839296357, guid: 3590b91b4603b465dbb4216d601bff33, type: 3}
+  npcDocking: {fileID: 1166090415}
   panel: {fileID: 1061156042}
   title: {fileID: 1404159775}
   listParent: {fileID: 387875693}
   rowPrefab: {fileID: 5721363633253209873, guid: 3862e54380f08de49a49c67a60cdc89d, type: 3}
   commsIcon: {fileID: 21300000, guid: e563826ab1f7cfa46808e2fa5d06f34d, type: 3}
   requestTimeout: 20
-  chosenMark: "\u2713 "
+  chosenMark: '[x] '
 --- !u!1 &619224421
 GameObject:
   m_ObjectHideFlags: 0
@@ -122712,6 +122716,58 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1163293040}
   m_CullTransparentMesh: 1
+--- !u!1 &1166090414
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1166090416}
+  - component: {fileID: 1166090415}
+  m_Layer: 0
+  m_Name: NpcDocking
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1166090415
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1166090414}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 74ddef6e4f93b044ebdd39d2986a7aa2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NpcDocking
+  session: {fileID: 1068458267}
+  npcShips: {fileID: 1008240912}
+  replyDelay: 1.2
+  askCheckSeconds: 5
+  askChance: 0.15
+  askCrewCooldown: 120
+  askNpcCooldown: 600
+  requestTimeout: 20
+--- !u!4 &1166090416
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1166090414}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1166154224
 GameObject:
   m_ObjectHideFlags: 0
@@ -122750,6 +122806,7 @@ MonoBehaviour:
   ship: {fileID: 868100270}
   session: {fileID: 1068458267}
   npcShips: {fileID: 1008240912}
+  npcDocking: {fileID: 1166090415}
   comms: {fileID: 1483789384}
   eventSystem: {fileID: 576890167}
   hailAction: {fileID: -3252142402942769306, guid: 3590b91b4603b465dbb4216d601bff33, type: 3}
@@ -122959,13 +123016,14 @@ MonoBehaviour:
   eventSystem: {fileID: 576890167}
   cancelAction: {fileID: -1967631576421560919, guid: 3590b91b4603b465dbb4216d601bff33, type: 3}
   navigateAction: {fileID: -8784545083839296357, guid: 3590b91b4603b465dbb4216d601bff33, type: 3}
+  npcDocking: {fileID: 1166090415}
   panel: {fileID: 547387056}
   title: {fileID: 588616012}
   listParent: {fileID: 464955910}
   rowPrefab: {fileID: 5721363633253209873, guid: 3862e54380f08de49a49c67a60cdc89d, type: 3}
   commsIcon: {fileID: 21300000, guid: e563826ab1f7cfa46808e2fa5d06f34d, type: 3}
   requestTimeout: 20
-  chosenMark: "\u2713 "
+  chosenMark: '[x] '
 --- !u!1 &1167491085
 GameObject:
   m_ObjectHideFlags: 0
@@ -179414,6 +179472,7 @@ MonoBehaviour:
   ship: {fileID: 1925017156}
   session: {fileID: 1068458267}
   npcShips: {fileID: 1008240912}
+  npcDocking: {fileID: 1166090415}
   comms: {fileID: 519700817}
   eventSystem: {fileID: 1810366967}
   hailAction: {fileID: -3252142402942769306, guid: 3590b91b4603b465dbb4216d601bff33, type: 3}
@@ -179581,13 +179640,14 @@ MonoBehaviour:
   eventSystem: {fileID: 1810366967}
   cancelAction: {fileID: -1967631576421560919, guid: 3590b91b4603b465dbb4216d601bff33, type: 3}
   navigateAction: {fileID: -8784545083839296357, guid: 3590b91b4603b465dbb4216d601bff33, type: 3}
+  npcDocking: {fileID: 1166090415}
   panel: {fileID: 1330638617}
   title: {fileID: 1778648995}
   listParent: {fileID: 45552282}
   rowPrefab: {fileID: 5721363633253209873, guid: 3862e54380f08de49a49c67a60cdc89d, type: 3}
   commsIcon: {fileID: 21300000, guid: e563826ab1f7cfa46808e2fa5d06f34d, type: 3}
   requestTimeout: 20
-  chosenMark: "\u2713 "
+  chosenMark: '[x] '
 --- !u!1 &1567347101
 GameObject:
   m_ObjectHideFlags: 0
@@ -271551,6 +271611,7 @@ SceneRoots:
   - {fileID: 1077409921}
   - {fileID: 1068458268}
   - {fileID: 1008240913}
+  - {fileID: 1166090416}
   - {fileID: 1587637739}
   - {fileID: 1349461338}
   - {fileID: 640233673}

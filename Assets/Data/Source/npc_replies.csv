@@ -11,3 +11,39 @@ reply_medic_notip,medic_cheerful,NoTip,"Nothing exciting right now, but keep smi
 reply_scrapper_salvage,scrapper_cheeky,AnySalvage,Psst. {item}. {port}. {price} CR. You owe me one! | Salvage? {port} goes all gooey for {item}: {price} CR!,"Cheeky, never mean"
 reply_scrapper_mining,scrapper_cheeky,AnyMining,"Dig up some {item}. {port} pays {price} CR. Shiny! | Rocks are boring, but {item} at {price} CR from {port} isn't!",
 reply_scrapper_notip,scrapper_cheeky,NoTip,"Slim pickings, pal. Even I'm bored. | Nothing good. I checked. Twice.",
+reply_default_dockyes,default,DockYes,Sure! On my way over. | Coming alongside now!,
+reply_default_dockask,default,DockAsk,Fancy a trade? Come say hello! | Got a minute? Let's dock and trade.,
+reply_default_deal,default,Deal,"Deal! Pleasure doing business. | Done! Thanks, friend.",
+reply_default_payless,default,PayLess,"Bit too pricey for me. I'd pay {price} CR. | I can do {price} CR, no more.",Tokens: {price} {item}
+reply_default_wantmore,default,WantMore,I'd need {price} CR for that. | Make it {price} CR and it's yours.,Tokens: {price} {item}
+reply_default_cantcarry,default,CantCarry,"Sorry, I don't carry {item}. | {item}? Not my kind of cargo, sorry.",Tokens: {price} {item}
+reply_default_giftthanks,default,GiftThanks,"Oh, thank you! That's kind of you. | A gift? You're a star!",
+reply_default_chat,default,Chat,Hello to you too! | Good to see a friendly face out here.,
+reply_default_bye,default,Bye,Safe flying! | See you out there!,
+reply_hauler_dockyes,hauler_gruff,DockYes,"Hmph. Fine, I'm coming over. | Alright, alright. Hold still, I'm on my way.",
+reply_hauler_dockask,hauler_gruff,DockAsk,You there. Got anything worth hauling? | Hmph. Come trade if you're trading.,
+reply_hauler_deal,hauler_gruff,Deal,Fair enough. Done. | Hmph. Good deal. Don't tell anyone.,
+reply_hauler_payless,hauler_gruff,PayLess,"Too steep. {price} CR, take it or leave it. | {price} CR. That's my offer.",Tokens: {price} {item}
+reply_hauler_wantmore,hauler_gruff,WantMore,"{price} CR or it stays in my hold. | Not for less than {price} CR, friend.",Tokens: {price} {item}
+reply_hauler_cantcarry,hauler_gruff,CantCarry,"I don't haul {item}. | {item}? Wrong hauler, friend.",Tokens: {price} {item}
+reply_hauler_giftthanks,hauler_gruff,GiftThanks,Hmph. ...Thanks. That's decent of you. | Well now. Much obliged.,
+reply_hauler_chat,hauler_gruff,Chat,"Hmph. Hello. | Aye. Busy hauling, but hello.",
+reply_hauler_bye,hauler_gruff,Bye,Off you go then. Fly steady. | Hmph. Safe hauls.,
+reply_medic_dockyes,medic_cheerful,DockYes,"Of course! Zooming over now! | Yay, visitors! On my way!",
+reply_medic_dockask,medic_cheerful,DockAsk,Hiya! Want to dock and trade? | Hello! Got anything to swap?,
+reply_medic_deal,medic_cheerful,Deal,Wonderful! Thank you so much! | Deal! You're lovely!,
+reply_medic_payless,medic_cheerful,PayLess,"Ooh, a bit much for me. How about {price} CR? | I could do {price} CR!",Tokens: {price} {item}
+reply_medic_wantmore,medic_cheerful,WantMore,Could you do {price} CR? | It's yours for {price} CR!,Tokens: {price} {item}
+reply_medic_cantcarry,medic_cheerful,CantCarry,"Oh, I only carry medical supplies! No {item}, sorry! | Sorry, no room for {item} in a medic ship!",Tokens: {price} {item}
+reply_medic_giftthanks,medic_cheerful,GiftThanks,"For me? Oh, thank you! | You're so kind! Thank you!",
+reply_medic_chat,medic_cheerful,Chat,Hello hello! Stay healthy! | Hi! Lovely day for flying!,
+reply_medic_bye,medic_cheerful,Bye,Bye! Stay safe out there! | Take care! Wear your seatbelt!,
+reply_scrapper_dockyes,scrapper_cheeky,DockYes,"Ooh, company! Coming over, pal! | Hold your rockets, I'm on my way!",
+reply_scrapper_dockask,scrapper_cheeky,DockAsk,Psst! Wanna trade? | Hey pal! Got anything shiny?,
+reply_scrapper_deal,scrapper_cheeky,Deal,"Ha! Deal! You drive a fun bargain. | Sold! Pleasure, pal.",
+reply_scrapper_payless,scrapper_cheeky,PayLess,Ha! Nice try. {price} CR. | {price} CR and not a credit more!,Tokens: {price} {item}
+reply_scrapper_wantmore,scrapper_cheeky,WantMore,"Cheeky! {price} CR, pal. | That's worth {price} CR at least!",Tokens: {price} {item}
+reply_scrapper_cantcarry,scrapper_cheeky,CantCarry,"{item}? Nah, not my thing. | Keep your {item}, pal.",Tokens: {price} {item}
+reply_scrapper_giftthanks,scrapper_cheeky,GiftThanks,A present? For me? You shouldn't have! | Ooh! I'm keeping this one.,
+reply_scrapper_chat,scrapper_cheeky,Chat,"Heh. Hiya, pal! | Oh, it's you again! Hi!",
+reply_scrapper_bye,scrapper_cheeky,Bye,"Laters, pal! | Off you pop! Bye!",

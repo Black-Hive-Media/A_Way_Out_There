@@ -77,7 +77,8 @@ public class GameSession : MonoBehaviour
         Economy.Ticked += OnEconomyTick;
         Deliveries = new DeliveryService(() => universe, content);
         Docking = new DockingService(() => universe.clock.Now,
-            (e, item, from, to, price) => Record(e, item, fromShipId: from.Id, toShipId: to.Id, price: price));
+            (e, item, from, to, price) => Record(e, item, fromShipId: from.IsNpc ? "" : from.Id, toShipId: to.IsNpc ? "" : to.Id,
+                price: price, npcId: from.IsNpc ? from.Id : to.IsNpc ? to.Id : ""));
     }
 
     private void OnEnable()
@@ -214,7 +215,7 @@ public class GameSession : MonoBehaviour
     /// Writes a ledger row stamped with the current sim time. An item collected or mined from space
     /// also goes in the Codex if it's the first of its item and variant.
     /// </summary>
-    public LedgerRow Record(LedgerEvent eventType, ItemInstance item, string fromShipId = "", string toShipId = "", string portId = "", int price = 0)
+    public LedgerRow Record(LedgerEvent eventType, ItemInstance item, string fromShipId = "", string toShipId = "", string portId = "", int price = 0, string npcId = "")
     {
         if (eventType == LedgerEvent.Collected || eventType == LedgerEvent.Mined)
         {
@@ -222,6 +223,8 @@ public class GameSession : MonoBehaviour
             if (first != null)
                 Debug.Log($"[Codex] First find: {(Items != null ? Items.NameOf(item) : item.itemId)} by {toShipId}.");
         }
-        return universe.ledger.Record(eventType, item != null ? item.instanceId : "", item != null ? item.itemId : "", universe.clock.Now, fromShipId, toShipId, portId, price);
+        LedgerRow row = universe.ledger.Record(eventType, item != null ? item.instanceId : "", item != null ? item.itemId : "", universe.clock.Now, fromShipId, toShipId, portId, price);
+        row.npcId = npcId ?? "";
+        return row;
     }
 }

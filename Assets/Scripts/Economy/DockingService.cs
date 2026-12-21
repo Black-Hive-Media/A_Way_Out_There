@@ -33,46 +33,49 @@ public class DockingRules
 public class DockingSession
 {
     public string id;
-    public Ship requester;
-    public Ship target;
+    public ITradeParty requester;
+    public ITradeParty target;
     public DockStatus status;
     public double startedAt;
     /// <summary>The offer waiting for an answer, or null. One at a time.</summary>
     public TradeOffer pending;
 
-    public bool Has(Ship ship) => ship != null && (ship == requester || ship == target);
-    public Ship Other(Ship ship) => ship == requester ? target : requester;
+    public bool Has(ITradeParty party) => TradeParties.Same(party, requester) || TradeParties.Same(party, target);
+    public ITradeParty Other(ITradeParty party) => TradeParties.Same(party, requester) ? target : requester;
+    /// <summary>The NPC side, or null for two crews.</summary>
+    public NpcParty Npc => requester as NpcParty ?? target as NpcParty;
 }
 
 public class TradeOffer
 {
     public string id;
     public DockingSession session;
-    public Ship from;
-    public Ship to;
+    public ITradeParty from;
+    public ITradeParty to;
     public OfferKind kind;
     public List<string> instanceIds = new List<string>();
     public int credits;
     public OfferStatus status;
 
     /// <summary>The ship the items leave.</summary>
-    public Ship ItemGiver => kind == OfferKind.Buy ? to : from;
-    public Ship ItemTaker => kind == OfferKind.Buy ? from : to;
+    public ITradeParty ItemGiver => kind == OfferKind.Buy ? to : from;
+    public ITradeParty ItemTaker => kind == OfferKind.Buy ? from : to;
     /// <summary>The ship the credits leave.</summary>
-    public Ship Payer => kind == OfferKind.Sell ? to : from;
-    public Ship Payee => kind == OfferKind.Sell ? from : to;
+    public ITradeParty Payer => kind == OfferKind.Sell ? to : from;
+    public ITradeParty Payee => kind == OfferKind.Sell ? from : to;
 }
 
 /// <summary>
 /// Ship-to-ship docking and trading (step 12): dock requests, offers and the transfers they make.
 /// Passengers can't be traded (they're delivered). Trades don't touch port markets; each item moved
-/// writes a Traded or Gifted ledger row. The receiving Pilot accepts or declines; there are no
-/// counter-offers (a declined offer can be changed and sent again).
+/// writes a Traded or Gifted ledger row. The receiving Pilot (or NPC) accepts or declines; there are
+/// no counter-offers (a declined offer can be changed and sent again). Crews and NPC traders
+/// (step 12b) take part the same way, through ITradeParty.
 /// </summary>
 public class DockingService
 {
     private readonly Func<double> now;
-    private readonly Action<LedgerEvent, ItemInstance, Ship, Ship, int> record;
+    private readonly Action<LedgerEvent, ItemInstance, ITradeParty, ITradeParty, int> record;
     private readonly List<DockingSession> sessions = new List<DockingSession>();
     private int nextId = 1;
 
@@ -83,9 +86,11 @@ public class DockingService
     public event Action<TradeOffer> OfferMade;
     /// <summary>An offer was accepted, declined (or failed: the result says why) or cancelled.</summary>
     public event Action<TradeOffer, TradeResult> OfferAnswered;
+    /// <summary>A quick-chat line sent between docked ships: from, to, line.</summary>
+    public event Action<ITradeParty, ITradeParty, QuickChatDefinition> Chatted;
 
     /// <param name="record">Writes a ledger row: event, item, from ship, to ship, price.</param>
-    public DockingService(Func<double> now, Action<LedgerEvent, ItemInstance, Ship, Ship, int> record)
+    public DockingService(Func<double> now, Action<LedgerEvent, ItemInstance, ITradeParty, ITradeParty, int> record)
     {
         this.now = now;
         this.record = record;
@@ -102,20 +107,23 @@ public class DockingService
     }
 
     /// <summary>The ship's Requested or Active session, or null.</summary>
-    public DockingSession SessionOf(Ship ship)
+    public DockingSession SessionOf(ITradeParty party)
     {
         foreach (DockingSession s in sessions)
-            if (s.Has(ship))
+            if (s.Has(party))
                 return s;
         return null;
     }
 
-    public bool IsDocked(Ship ship) => SessionOf(ship)?.status == DockStatus.Active;
+    public bool IsDocked(ITradeParty party) => SessionOf(party)?.status == DockStatus.Active;
 
-    public DockRefusal Request(Ship from, Ship to, out DockingSession session)
+    /// <summary>Every Requested or Active session.</summary>
+    public IReadOnlyList<DockingSession> Sessions => sessions;
+
+    public DockRefusal Request(ITradeParty from, ITradeParty to, out DockingSession session)
     {
         session = null;
-        if (from == null || to == null || from == to)
+        if (from == null || to == null || TradeParties.Same(from, to))
             return DockRefusal.SameShip;
         if (SessionOf(from) != null || SessionOf(to) != null)
             return DockRefusal.AlreadyDocked;
@@ -157,7 +165,7 @@ public class DockingService
     /// Sends an offer to the other ship. Null if the ships aren't docked, an offer is already waiting,
     /// or the offer is empty (Sell and Buy need items; a Gift needs items or credits).
     /// </summary>
-    public TradeOffer Propose(DockingSession session, Ship from, OfferKind kind, IEnumerable<string> instanceIds, int credits)
+    public TradeOffer Propose(DockingSession session, ITradeParty from, OfferKind kind, IEnumerable<string> instanceIds, int credits)
     {
         if (session == null || session.status != DockStatus.Active || !session.Has(from) || session.pending != null || credits < 0)
             return null;
@@ -179,6 +187,13 @@ public class DockingService
         session.pending = offer;
         OfferMade?.Invoke(offer);
         return offer;
+    }
+
+    /// <summary>Sends a quick-chat line to the other docked ship.</summary>
+    public void Chat(DockingSession session, ITradeParty from, QuickChatDefinition line)
+    {
+        if (session != null && session.status == DockStatus.Active && session.Has(from) && line != null)
+            Chatted?.Invoke(from, session.Other(from), line);
     }
 
     /// <summary>The proposer takes the offer back.</summary>
@@ -223,7 +238,7 @@ public class DockingService
                 return TradeResult.ItemGone;
             units += item.CargoUnits;
         }
-        if (units > offer.ItemTaker.State.CargoUnitsFree)
+        if (units > offer.ItemTaker.CargoUnitsFree)
             return TradeResult.NoRoom;
         if (offer.Payer.Credits < offer.credits)
             return TradeResult.NotEnoughCredits;
@@ -232,7 +247,7 @@ public class DockingService
 
     private void Execute(TradeOffer offer)
     {
-        Ship giver = offer.ItemGiver, taker = offer.ItemTaker;
+        ITradeParty giver = offer.ItemGiver, taker = offer.ItemTaker;
         int count = offer.instanceIds.Count;
         bool gift = offer.kind == OfferKind.Gift;
         for (int i = 0; i < count; i++)

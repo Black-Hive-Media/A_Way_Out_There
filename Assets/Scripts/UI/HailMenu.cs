@@ -17,6 +17,8 @@ public class HailMenu : MonoBehaviour
     [SerializeField, Required] private Ship ship;
     [SerializeField, Required] private GameSession session;
     [SerializeField, Required] private NpcShipManager npcShips;
+    [Tooltip("Answers dock requests for NPC traders (step 12b).")]
+    [SerializeField, Required] private NpcDocking npcDocking;
     [Tooltip("The comms panel's voice (replies and your lines appear there).")]
     [SerializeField, Required] private AI_Manager comms;
     [SerializeField, Required] private EventSystem eventSystem;
@@ -170,7 +172,7 @@ public class HailMenu : MonoBehaviour
         crewTarget = other;
         title.text = $"Hail {other.DisplayName}";
         rows.Clear();
-        rows.Add("Ask to dock and trade", "", null, () => RequestDock(other));
+        rows.Add("Ask to dock and trade", "", null, () => RequestDock(other, other.Body.linearVelocity.magnitude, other.IsFlying));
         foreach (QuickChatDefinition line in Lines())
             rows.Add(line.text, "", commsIcon, () => SendToCrew(other, line));
         rows.Add("Back", "", null, ShowShips);
@@ -184,14 +186,18 @@ public class HailMenu : MonoBehaviour
         other.Post(ship.DisplayName, line.text);
     }
 
-    /// <summary>Asks another crew to dock, if both ships are close and slow and they're free to answer.</summary>
-    private void RequestDock(Ship other)
+    /// <summary>
+    /// Asks another ship to dock. A crew must be close, slow and free to answer; an NPC trader in
+    /// the Hail list can be asked from anywhere, and flies over to you (NpcDocking).
+    /// </summary>
+    private void RequestDock(ITradeParty other, float otherSpeed, bool otherFree)
     {
         Close();
         DockingRules rules = session.DockingRules;
-        float distance = Vector2.Distance(ship.transform.position, other.transform.position);
-        DockRefusal refusal = DockingService.Check(rules, distance, ship.Body.linearVelocity.magnitude, other.Body.linearVelocity.magnitude);
-        if (refusal == DockRefusal.None && !other.IsFlying)
+        float distance = Vector2.Distance(ship.Position, other.Position);
+        DockRefusal refusal = other.IsNpc ? DockRefusal.None
+            : DockingService.Check(rules, distance, ship.Body.linearVelocity.magnitude, otherSpeed);
+        if (refusal == DockRefusal.None && !otherFree)
             refusal = DockRefusal.Busy;
         if (refusal == DockRefusal.None)
             refusal = session.Docking.Request(ship, other, out _);
@@ -224,6 +230,7 @@ public class HailMenu : MonoBehaviour
         crewTarget = null;
         title.text = $"Hail {npc.name}";
         rows.Clear();
+        rows.Add("Ask to dock and trade", "", null, () => RequestDock(npcDocking.PartyFor(npc), 0f, true));
         foreach (QuickChatDefinition line in Lines(withTips: true))
             rows.Add(line.text, "", commsIcon, () => Send(line));
         rows.Add("Back", "", null, ShowShips);
@@ -253,7 +260,7 @@ public class HailMenu : MonoBehaviour
 
         NpcReplyDefinition.Kind replyKind = tips.Count == 0 ? NpcReplyDefinition.Kind.NoTip
             : kind == QuickChatDefinition.Kind.AnyMining ? NpcReplyDefinition.Kind.AnyMining : NpcReplyDefinition.Kind.AnySalvage;
-        NpcReplyDefinition reply = FindReply(personality, replyKind);
+        NpcReplyDefinition reply = NpcReplyDefinition.Find(session.Content, personality, replyKind);
         if (reply == null)
             yield break;
 
@@ -268,21 +275,5 @@ public class HailMenu : MonoBehaviour
         else
             text = reply.Pick(random, "", "", 0);
         comms.Post(npc.name, text);
-    }
-
-    /// <summary>The personality's reply for this kind, else the default personality's.</summary>
-    private NpcReplyDefinition FindReply(string personality, NpcReplyDefinition.Kind kind)
-    {
-        NpcReplyDefinition fallback = null;
-        foreach (NpcReplyDefinition r in session.Content.All<NpcReplyDefinition>())
-        {
-            if (r.kind != kind)
-                continue;
-            if (r.personalityKey == personality)
-                return r;
-            if (r.personalityKey == NpcReplyDefinition.DefaultPersonality)
-                fallback = r;
-        }
-        return fallback;
     }
 }
