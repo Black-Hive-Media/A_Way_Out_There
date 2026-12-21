@@ -95,7 +95,7 @@ public class PlayerMovement : MonoBehaviour
     IEnumerator ControlsHelp()
     {
         yield return new WaitForSeconds(3f);
-        if (ship != null) ship.Say("Basic Movement Controls");
+        if (ship != null) ship.Say(DialogTriggers.BasicMovementControls);
 
     }
 
@@ -110,7 +110,7 @@ public class PlayerMovement : MonoBehaviour
         // 2. Trigger: Only call the AI when the state CHANGES to 'True'
         if (currentlyAtEdge && !isAtEdge)
         {
-            if (ship != null) ship.Say("LeavingMissionArea");
+            if (ship != null) ship.Say(DialogTriggers.LeavingMissionArea);
             isAtEdge = true; // "Lock" the message
         }
         else if (!currentlyAtEdge)
@@ -138,7 +138,7 @@ public class PlayerMovement : MonoBehaviour
             // 3. Trigger once after 10 seconds
             if (idleTimer >= idleThreshold && !hasTriggeredIdle)
             {
-                ship.Say("Idle Conversation");
+                ship.Say(DialogTriggers.IdleConversation);
                 hasTriggeredIdle = true; // Prevent spamming every frame
             }
         }
@@ -180,7 +180,7 @@ public class PlayerMovement : MonoBehaviour
             // 3. Trigger once after 10 seconds
             if (idleTimer >= idleThreshold && !hasTriggeredIdle)
             {
-                if (ship != null) ship.Say("Idle Conversation");
+                if (ship != null) ship.Say(DialogTriggers.IdleConversation);
                 hasTriggeredIdle = true; // Prevent spamming every frame
             }
         }

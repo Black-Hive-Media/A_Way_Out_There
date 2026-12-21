@@ -201,9 +201,9 @@ public class LaserController : MonoBehaviour
 
             // 4. AI feedback through this laser's ship
             if (result == MineResult.Depleted)
-                ship.Say("AsteroidDestroyed");
+                ship.Say(DialogTriggers.AsteroidDestroyed);
             else if (result == MineResult.TooBig)
-                ship.Say("GetBetterLaser");
+                ship.Say(DialogTriggers.GetBetterLaser);
         }
     }
     public void Fire(bool doFire)//(InputAction.CallbackContext context)

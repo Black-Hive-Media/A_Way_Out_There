@@ -441,7 +441,7 @@ public class SpacePortUI : MonoBehaviour
     {
         if (Sell(instanceId))
         {
-            Say("ItemSold");
+            Say(DialogTriggers.ItemSold);
             AfterTrade();
         }
     }
@@ -460,7 +460,7 @@ public class SpacePortUI : MonoBehaviour
 
         if (soldCount > 0)
         {
-            Say("ItemSold");
+            Say(DialogTriggers.ItemSold);
             AfterTrade();
         }
     }
@@ -549,16 +549,16 @@ public class SpacePortUI : MonoBehaviour
         switch (result)
         {
             case BuyResult.Bought:
-                Say("PurchaseSuccess");
+                Say(DialogTriggers.PurchaseSuccess);
                 RefreshList(); // the new item can be sold back from the Sell page
                 AfterTrade();
                 Session.RequestAutosave("purchase");
                 break;
             case BuyResult.NotEnoughCredits:
-                Say("InsufficientFunds");
+                Say(DialogTriggers.InsufficientFunds);
                 break;
             case BuyResult.NoRoom:
-                Say("CargoBayUpgradeNeeded");
+                Say(DialogTriggers.CargoBayUpgradeNeeded);
                 break;
             case BuyResult.OutOfStock:
                 UpdateBuyPrices();
@@ -897,7 +897,7 @@ public class SpacePortUI : MonoBehaviour
             return;
         DeliveryAcceptResult result = deliveries.Accept(current, offer, Session.CurrentSystemId, Session.Clock.Now, out _);
         if (result == DeliveryAcceptResult.NoRoom)
-            Say("CargoBayFull");
+            Say(DialogTriggers.CargoBayFull);
         if (result == DeliveryAcceptResult.Accepted)
         {
             AfterTrade();

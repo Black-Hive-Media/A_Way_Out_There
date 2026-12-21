@@ -73,13 +73,13 @@ public class CargoManager : MonoBehaviour
 
     private void OnCargoAdded(ItemInstance item)
     {
-        ship.Say("GenericPickup");
+        ship.Say(DialogTriggers.GenericPickup);
         UpdateFill();
 
         if (ship.IsCargoFull && !cargoFullImg.activeInHierarchy)
         {
             cargoFullImg.SetActive(true);
-            ship.Say("CargoBayFull");
+            ship.Say(DialogTriggers.CargoBayFull);
         }
 
         PlayDropdown(cargoFullImg.activeInHierarchy ? "UI_dropdown_Stay" : "UI_dropdown");
@@ -101,7 +101,7 @@ public class CargoManager : MonoBehaviour
 
     private void OnCargoRejected(ItemInstance item)
     {
-        ship.Say("CargoBayUpgradeNeeded");
+        ship.Say(DialogTriggers.CargoBayUpgradeNeeded);
     }
 
     private void OnCargoCapacityChanged(int newMax)
@@ -109,7 +109,7 @@ public class CargoManager : MonoBehaviour
         UpdateCapacityText();
         UpdateFill();
         HideFullBannerIfRoom();
-        ship.Say("CargoUpgraded");
+        ship.Say(DialogTriggers.CargoUpgraded);
     }
 
     /// <summary>An item went off: swap its icon for the perished item's, in the same slot.</summary>
@@ -123,7 +123,7 @@ public class CargoManager : MonoBehaviour
         }
         SpawnHudIcon(item);
         UpdateFill();
-        ship.Say("ItemPerished");
+        ship.Say(DialogTriggers.ItemPerished);
     }
 
     /// <summary>Loaded save or new game: redraw everything without AI lines or animations.</summary>

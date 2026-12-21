@@ -60129,6 +60129,10 @@ MonoBehaviour:
   displayDuration: 3
   snarkProbability: 0.3
   database: {fileID: 11400000, guid: e4be9a97a0456b44b867f3f5b70c3ccb, type: 2}
+  shipAiColor: {r: 0.5, g: 0.85, b: 1, a: 1}
+  portColor: {r: 0.55, g: 0.95, b: 0.55, a: 1}
+  openColor: {r: 1, g: 0.85, b: 0.42, a: 1}
+  playerColor: {r: 1, g: 1, b: 1, a: 1}
   historyText: {fileID: 366157751}
   historyLines: 2
   hidePanelWhenDone: 0
@@ -81510,6 +81514,10 @@ MonoBehaviour:
   displayDuration: 3
   snarkProbability: 0.3
   database: {fileID: 11400000, guid: e4be9a97a0456b44b867f3f5b70c3ccb, type: 2}
+  shipAiColor: {r: 0.5, g: 0.85, b: 1, a: 1}
+  portColor: {r: 0.55, g: 0.95, b: 0.55, a: 1}
+  openColor: {r: 1, g: 0.85, b: 0.42, a: 1}
+  playerColor: {r: 1, g: 1, b: 1, a: 1}
   historyText: {fileID: 409989658}
   historyLines: 2
   hidePanelWhenDone: 0
@@ -122748,6 +122756,9 @@ MonoBehaviour:
   session: {fileID: 1068458267}
   npcShips: {fileID: 1008240912}
   replyDelay: 1.2
+  approachSpeed: 12
+  parkGap: 4
+  approachTimeout: 30
   askCheckSeconds: 5
   askChance: 0.15
   askCrewCooldown: 120
@@ -170020,6 +170031,10 @@ MonoBehaviour:
   displayDuration: 3
   snarkProbability: 0.3
   database: {fileID: 11400000, guid: e4be9a97a0456b44b867f3f5b70c3ccb, type: 2}
+  shipAiColor: {r: 0.5, g: 0.85, b: 1, a: 1}
+  portColor: {r: 0.55, g: 0.95, b: 0.55, a: 1}
+  openColor: {r: 1, g: 0.85, b: 0.42, a: 1}
+  playerColor: {r: 1, g: 1, b: 1, a: 1}
   historyText: {fileID: 2045486685}
   historyLines: 2
   hidePanelWhenDone: 0
@@ -181438,6 +181453,10 @@ MonoBehaviour:
   displayDuration: 3
   snarkProbability: 0.3
   database: {fileID: 11400000, guid: e4be9a97a0456b44b867f3f5b70c3ccb, type: 2}
+  shipAiColor: {r: 0.5, g: 0.85, b: 1, a: 1}
+  portColor: {r: 0.55, g: 0.95, b: 0.55, a: 1}
+  openColor: {r: 1, g: 0.85, b: 0.42, a: 1}
+  playerColor: {r: 1, g: 1, b: 1, a: 1}
   historyText: {fileID: 153785872}
   historyLines: 2
   hidePanelWhenDone: 0

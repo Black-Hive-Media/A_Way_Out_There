@@ -45,6 +45,8 @@ public class GameSession : MonoBehaviour
     public ItemCatalog Items { get; private set; }
     /// <summary>Delivery contracts for Living Cargo. State is in Universe.deliveries.</summary>
     public DeliveryService Deliveries { get; private set; }
+    /// <summary>What everyone says (step 13a): dialog_lines.csv picked by trigger, speaker, tone and conditions.</summary>
+    public DialogService Dialog { get; private set; }
     /// <summary>Ship-to-ship docking and trading (step 12).</summary>
     public DockingService Docking { get; private set; }
     public DockingRules DockingRules => dockingRules;
@@ -75,7 +77,8 @@ public class GameSession : MonoBehaviour
         };
         Economy = new EconomySimulation(() => universe, content, Markets);
         Economy.Ticked += OnEconomyTick;
-        Deliveries = new DeliveryService(() => universe, content);
+        Dialog = new DialogService(() => content.All<DialogLineDefinition>(), () => Time.unscaledTimeAsDouble);
+        Deliveries = new DeliveryService(() => universe, content, Dialog);
         Docking = new DockingService(() => universe.clock.Now,
             (e, item, from, to, price) => Record(e, item, fromShipId: from.IsNpc ? "" : from.Id, toShipId: to.IsNpc ? "" : to.Id,
                 price: price, npcId: from.IsNpc ? from.Id : to.IsNpc ? to.Id : ""));

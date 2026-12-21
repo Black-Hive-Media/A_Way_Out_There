@@ -18,5 +18,5 @@ MonoBehaviour:
   portType: 2
   position: {x: 0, y: -21}
   services: 23
-  personalityKey: 
+  personalityKey: refinery_busy
   dockingCapacity: 4

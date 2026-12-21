@@ -7,9 +7,10 @@ using UnityEngine.InputSystem;
 
 /// <summary>
 /// The Hail menu on the flight HUD: pick a ship in this system (other crews first, then NPC traders),
-/// then a quick-chat line (quick_chat.csv) or, for a crew, a dock request (step 12). NPCs answer on
-/// the comms panel in their own personality (npc_replies.csv) with a live market tip; NPC docking
-/// arrives in step 12b. While open, the crew's input switches to the UI controls; the ship keeps drifting.
+/// then a quick-chat line (quick_chat.csv) or a dock request (step 12). NPCs answer on the comms panel
+/// in their own personality (dialog_lines.csv) with a live market tip. The ship list also holds the
+/// crew's Ship AI tone setting (step 13a). While open, the crew's input switches to the UI controls;
+/// the ship keeps drifting.
 /// </summary>
 public class HailMenu : MonoBehaviour
 {
@@ -19,7 +20,7 @@ public class HailMenu : MonoBehaviour
     [SerializeField, Required] private NpcShipManager npcShips;
     [Tooltip("Answers dock requests for NPC traders (step 12b).")]
     [SerializeField, Required] private NpcDocking npcDocking;
-    [Tooltip("The comms panel's voice (replies and your lines appear there).")]
+    [Tooltip("The comms panel (your own lines appear there).")]
     [SerializeField, Required] private AI_Manager comms;
     [SerializeField, Required] private EventSystem eventSystem;
     [Tooltip("Player action that opens the menu (Y / H).")]
@@ -42,6 +43,7 @@ public class HailMenu : MonoBehaviour
     [SerializeField, Min(0.01f)] private float metresPerUnit = 10f;
 
     private readonly System.Random random = new System.Random();
+    private static readonly ShipAiTone[] Tones = { ShipAiTone.Helpful, ShipAiTone.Mixed, ShipAiTone.Cheeky };
     private bool isOpen;
     private NpcTraderState target;
     private Ship crewTarget;
@@ -61,6 +63,7 @@ public class HailMenu : MonoBehaviour
 
     private void Start()
     {
+        ship.Tone = PlayerSettingsStore.Load(session.Saves, PlayerIndex).ShipAiTone;
         started = true;
         Subscribe(); // after every OnEnable, so a joining player's PlayerInput has its own actions
     }
@@ -162,8 +165,22 @@ public class HailMenu : MonoBehaviour
         }
         if (rows.Count == 0)
             rows.Add("No ships in range right now", "", null, Close);
+        rows.Add($"Ship AI tone: {ship.Tone}", "", null, NextTone);
         rows.Add("Close", "", null, Close);
         rows.Select(0);
+    }
+
+    private int PlayerIndex => ship.Input != null ? ship.Input.playerIndex : 0;
+
+    /// <summary>Helpful, Mixed, Cheeky, round again; saved in the player's settings.</summary>
+    private void NextTone()
+    {
+        ship.Tone = Tones[(System.Array.IndexOf(Tones, ship.Tone) + 1) % Tones.Length];
+        PlayerSettingsStore.Update(session.Saves, PlayerIndex, s => s.shipAiTone = ship.Tone.ToString());
+        ShowShips();
+        rows.Select(rows.Count - 2); // stay on the tone row
+        ship.Say(ship.Tone == ShipAiTone.Helpful ? DialogTriggers.ToneHelpful
+            : ship.Tone == ShipAiTone.Cheeky ? DialogTriggers.ToneCheeky : DialogTriggers.ToneMixed);
     }
 
     private void ShowCrew(Ship other)
@@ -182,8 +199,8 @@ public class HailMenu : MonoBehaviour
     private void SendToCrew(Ship other, QuickChatDefinition line)
     {
         Close();
-        comms.Post($"You → {other.DisplayName}", line.text);
-        other.Post(ship.DisplayName, line.text);
+        comms.Post($"You → {other.DisplayName}", line.text, DialogChannel.PlayerComms);
+        other.Post(ship.DisplayName, line.text, DialogChannel.PlayerComms);
     }
 
     /// <summary>
@@ -202,15 +219,14 @@ public class HailMenu : MonoBehaviour
         if (refusal == DockRefusal.None)
             refusal = session.Docking.Request(ship, other, out _);
 
-        string name = other.DisplayName;
-        comms.Post("Ship AI", refusal switch
+        ship.Say(refusal switch
         {
-            DockRefusal.None => $"Asking {name} to dock...",
-            DockRefusal.TooFar => $"Get within {rules.range * metresPerUnit:N0} m of {name} to dock.",
-            DockRefusal.TooFast => "Slow down first! Both ships need to be nearly still to dock.",
-            DockRefusal.Busy => $"{name} is busy right now. Try again in a moment.",
-            _ => $"{name} is already talking to another ship.",
-        });
+            DockRefusal.None => DialogTriggers.DockAsking,
+            DockRefusal.TooFar => DialogTriggers.DockTooFar,
+            DockRefusal.TooFast => DialogTriggers.DockTooFast,
+            DockRefusal.Busy => DialogTriggers.DockBusy,
+            _ => DialogTriggers.DockAlreadyTalking,
+        }, ("other", other.DisplayName), ("distance", (rules.range * metresPerUnit).ToString("N0")));
     }
 
     /// <summary>Quick-chat lines in menu order. withTips: only the lines NPCs answer with a tip.</summary>
@@ -243,7 +259,7 @@ public class HailMenu : MonoBehaviour
         if (npc == null)
             return;
         Close();
-        comms.Post($"You → {npc.name}", line.text);
+        comms.Post($"You → {npc.name}", line.text, DialogChannel.PlayerComms);
         StartCoroutine(Reply(npc, line.kind));
     }
 
@@ -251,29 +267,23 @@ public class HailMenu : MonoBehaviour
     {
         yield return new WaitForSeconds(replyDelay);
         NpcTraderArchetype archetype = session.Economy.FindArchetype(npc.archetypeId);
-        string personality = archetype != null ? archetype.personalityKey : NpcReplyDefinition.DefaultPersonality;
+        string personality = archetype != null ? archetype.personalityKey : "";
 
         ItemSpawnDefinition.Source[] sources = kind == QuickChatDefinition.Kind.AnyMining
             ? new[] { ItemSpawnDefinition.Source.AsteroidTiny, ItemSpawnDefinition.Source.AsteroidSmall, ItemSpawnDefinition.Source.AsteroidMedium, ItemSpawnDefinition.Source.AsteroidLarge }
             : new[] { ItemSpawnDefinition.Source.DebrisField };
         List<CommsTips.Tip> tips = CommsTips.Best(CommsTips.Candidates(session, sources), 3);
 
-        NpcReplyDefinition.Kind replyKind = tips.Count == 0 ? NpcReplyDefinition.Kind.NoTip
-            : kind == QuickChatDefinition.Kind.AnyMining ? NpcReplyDefinition.Kind.AnyMining : NpcReplyDefinition.Kind.AnySalvage;
-        NpcReplyDefinition reply = NpcReplyDefinition.Find(session.Content, personality, replyKind);
-        if (reply == null)
-            yield break;
-
-        string text = "";
-        if (tips.Count > 0)
+        DialogAsk ask = ship.Ask(SpeakerKind.Trader, personality);
+        if (tips.Count == 0)
         {
-            CommsTips.Tip tip = tips[random.Next(tips.Count)];
-            string itemName = string.IsNullOrWhiteSpace(tip.item.itemName) ? tip.item.name : tip.item.itemName;
-            string portName = string.IsNullOrWhiteSpace(tip.port.displayName) ? tip.port.name : tip.port.displayName;
-            text = reply.Pick(random, itemName, portName, tip.price);
+            ship.Hear(ask, npc.name, DialogTriggers.NoTip);
+            yield break;
         }
-        else
-            text = reply.Pick(random, "", "", 0);
-        comms.Post(npc.name, text);
+        CommsTips.Tip tip = tips[random.Next(tips.Count)];
+        string itemName = string.IsNullOrWhiteSpace(tip.item.itemName) ? tip.item.name : tip.item.itemName;
+        string portName = string.IsNullOrWhiteSpace(tip.port.displayName) ? tip.port.name : tip.port.displayName;
+        ship.Hear(ask, npc.name, kind == QuickChatDefinition.Kind.AnyMining ? DialogTriggers.AnyMining : DialogTriggers.AnySalvage,
+            ("item", itemName), ("port", portName), ("price", tip.price.ToString("N0")));
     }
 }

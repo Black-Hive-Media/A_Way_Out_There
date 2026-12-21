@@ -69,15 +69,17 @@ public class DeliveryService
 {
     private readonly Func<UniverseState> universe;
     private readonly ContentDatabase content;
-    private readonly System.Random random = new System.Random();
+    private readonly DialogService dialog;
 
     /// <summary>A passenger came aboard (picked up, or accepted on a board).</summary>
     public event Action<Ship, DeliveryState> Started;
 
-    public DeliveryService(Func<UniverseState> universe, ContentDatabase content)
+    /// <param name="dialog">Passenger lines; without it passengers stay quiet (tests).</param>
+    public DeliveryService(Func<UniverseState> universe, ContentDatabase content, DialogService dialog = null)
     {
         this.universe = universe;
         this.content = content;
+        this.dialog = dialog;
     }
 
     private List<DeliveryState> States => universe().deliveries;
@@ -146,16 +148,13 @@ public class DeliveryService
         return s.itemId;
     }
 
-    /// <summary>A random line for this passenger and moment, or empty if there is none.</summary>
-    public string Line(DeliveryState s, PassengerLineDefinition.Moment moment)
+    /// <summary>What this passenger says (DialogTriggers.PassengerBoarding, Chatter, Thanks), or empty.</summary>
+    public string Line(DeliveryState s, string trigger)
     {
-        var matches = new List<PassengerLineDefinition>();
-        foreach (PassengerLineDefinition l in All<PassengerLineDefinition>())
-            if (l.moment == moment && l.dialogKey == s.dialogKey)
-                matches.Add(l);
-        if (matches.Count == 0)
+        if (dialog == null)
             return "";
-        return matches[random.Next(matches.Count)].Pick(random, NameOf(s), PortName(s.destinationPortId));
+        var ask = new DialogAsk { speaker = SpeakerKind.Passenger, speakerKey = s.dialogKey, listenerId = s.shipId };
+        return dialog.Line(trigger, ask, ("name", NameOf(s)), ("port", PortName(s.destinationPortId))).text ?? "";
     }
 
     // ---------------------------------------------------------------- Destinations and offers
@@ -327,7 +326,7 @@ public class DeliveryService
                 name = NameOf(s),
                 reward = total - bonus,
                 bonus = bonus,
-                thanks = Line(s, PassengerLineDefinition.Moment.Thanks),
+                thanks = Line(s, DialogTriggers.PassengerThanks),
             });
         }
         return results;

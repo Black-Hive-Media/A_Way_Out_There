@@ -141,18 +141,18 @@ public class TradeMenu : MonoBehaviour
             case DockStatus.Active:
                 dock = s;
                 HoldStill();
-                Say($"Docked with {other.DisplayName}. Happy trading!");
+                Say(DialogTriggers.DockedWith, ("other", other.DisplayName));
                 ShowDocked();
                 break;
             case DockStatus.Declined:
                 if (TradeParties.Same(s.requester, ship))
-                    Say($"{other.DisplayName} said no thanks. Maybe later!");
+                    Say(DialogTriggers.DockDeclined, ("other", other.DisplayName));
                 dock = null;
                 Hide();
                 break;
             case DockStatus.Ended:
                 if (page != Page.Closed && page != Page.Request)
-                    Say($"Undocked from {other.DisplayName}. Safe flying!");
+                    Say(DialogTriggers.Undocked, ("other", other.DisplayName));
                 dock = null;
                 Hide();
                 break;
@@ -175,7 +175,7 @@ public class TradeMenu : MonoBehaviour
         if (TradeParties.Same(offer.from, ship))
         {
             if (offer.status != OfferStatus.Cancelled)
-                Say(ResultLine(offer, result, proposer: true));
+                SayResult(offer, result, proposer: true);
             if (page == Page.Waiting && dock != null)
                 ShowPick(0); // straight back to the list for the next trade
         }
@@ -183,9 +183,9 @@ public class TradeMenu : MonoBehaviour
         {
             incoming = null;
             if (offer.status == OfferStatus.Cancelled && dock != null)
-                Say($"{offer.from.DisplayName} took their offer back.");
+                Say(DialogTriggers.OfferWithdrawn, ("other", offer.from.DisplayName));
             else if (offer.status != OfferStatus.Cancelled)
-                Say(ResultLine(offer, result, proposer: false));
+                SayResult(offer, result, proposer: false);
             if (page == Page.Incoming)
                 ShowDocked();
         }
@@ -204,7 +204,7 @@ public class TradeMenu : MonoBehaviour
             {
                 ITradeParty other = Other;
                 Docking.End(dock);
-                Say($"{other.DisplayName} didn't answer. Try again later!");
+                Say(DialogTriggers.DockNoAnswer, ("other", other.DisplayName));
             }
             return;
         }
@@ -270,7 +270,7 @@ public class TradeMenu : MonoBehaviour
             return;
         if (approve && Vector2.Distance(ship.Position, Other.Position) > session.DockingRules.breakRange)
         {
-            Say($"{Other.DisplayName} drifted too far away to dock.");
+            Say(DialogTriggers.DockDriftedAway, ("other", Other.DisplayName));
             Docking.End(dock);
             return;
         }
@@ -382,7 +382,7 @@ public class TradeMenu : MonoBehaviour
         var items = offerItem != null ? new[] { offerItem } : new string[0];
         int credits = picking == OfferKind.Gift && offerItem != null ? 0 : price;
         if (Docking.Propose(dock, ship, picking, items, credits) == null)
-            Say("Pick some credits to give first.");
+            Say(DialogTriggers.TradePickCredits);
     }
 
     private void ShowWaiting(TradeOffer offer)
@@ -444,7 +444,7 @@ public class TradeMenu : MonoBehaviour
 
     private void SendChat(QuickChatDefinition line)
     {
-        ship.Post($"You → {Other.DisplayName}", line.text);
+        ship.Post($"You → {Other.DisplayName}", line.text, DialogChannel.PlayerComms);
         Docking.Chat(dock, ship, line);
     }
 
@@ -452,44 +452,48 @@ public class TradeMenu : MonoBehaviour
     private void OnChatted(ITradeParty from, ITradeParty to, QuickChatDefinition line)
     {
         if (TradeParties.Same(to, ship) && !from.IsNpc)
-            ship.Post(from.DisplayName, line.text);
+            ship.Post(from.DisplayName, line.text, DialogChannel.PlayerComms);
     }
 
     // ---------------------------------------------------------------- Lines
 
-    private static string ResultLine(TradeOffer offer, TradeResult result, bool proposer)
+    /// <summary>The Ship AI's line for how an offer turned out, from this crew's side.</summary>
+    private void SayResult(TradeOffer offer, TradeResult result, bool proposer)
+    {
+        string trigger = ResultTrigger(offer, result, proposer);
+        if (trigger == null)
+            return;
+        ITradeParty otherParty = proposer ? offer.to : offer.from;
+        int n = offer.instanceIds.Count;
+        Say(trigger, ("other", otherParty.DisplayName), ("price", offer.credits.ToString("N0")),
+            ("things", n == 0 ? "credits" : n == 1 ? "1 item" : $"{n} items"));
+    }
+
+    /// <summary>Which line fits the result, or null for none (NPCs say why they refused themselves).</summary>
+    private static string ResultTrigger(TradeOffer offer, TradeResult result, bool proposer)
     {
         ITradeParty me = proposer ? offer.from : offer.to;
         ITradeParty otherParty = proposer ? offer.to : offer.from;
-        string other = otherParty.DisplayName;
-        int n = offer.instanceIds.Count;
-        string things = n == 0 ? "credits" : n == 1 ? "1 item" : $"{n} items";
         switch (result)
         {
             case TradeResult.Done:
                 if (offer.kind == OfferKind.Gift)
-                    return otherParty.IsNpc ? "" : proposer ? $"{other} loved your gift!" : $"You got a gift from {other}!";
-                bool iGotItems = TradeParties.Same(offer.ItemTaker, me);
-                return iGotItems ? $"Trade done! {things} aboard for {offer.credits:N0} CR."
-                                 : $"Trade done! {things} sold for {offer.credits:N0} CR.";
+                    return otherParty.IsNpc ? null : proposer ? DialogTriggers.GiftLoved : DialogTriggers.GiftReceived;
+                return TradeParties.Same(offer.ItemTaker, me) ? DialogTriggers.TradeBought : DialogTriggers.TradeSold;
             case TradeResult.NoRoom:
-                return TradeParties.Same(offer.ItemTaker, me) ? "Your hold is too full for that." : $"{other}'s hold is too full for that.";
+                return TradeParties.Same(offer.ItemTaker, me) ? DialogTriggers.TradeHoldFullOurs : DialogTriggers.TradeHoldFullTheirs;
             case TradeResult.NotEnoughCredits:
-                return TradeParties.Same(offer.Payer, me) ? "You don't have enough credits for that." : $"{other} doesn't have enough credits for that.";
+                return TradeParties.Same(offer.Payer, me) ? DialogTriggers.TradeNoCreditsOurs : DialogTriggers.TradeNoCreditsTheirs;
             case TradeResult.ItemGone:
-                return "Some of those items aren't aboard any more.";
+                return DialogTriggers.TradeItemsGone;
             case TradeResult.NotDocked:
-                return "You're not docked any more.";
+                return DialogTriggers.TradeNotDocked;
             default:
-                return proposer && !otherParty.IsNpc ? $"{other} said no thanks." : ""; // NPCs say why themselves
+                return proposer && !otherParty.IsNpc ? DialogTriggers.TradeDeclined : null;
         }
     }
 
-    private void Say(string text)
-    {
-        if (!string.IsNullOrEmpty(text))
-            ship.Post("Ship AI", text);
-    }
+    private void Say(string trigger, params (string key, string value)[] tokens) => ship.Say(trigger, tokens);
 
     // ---------------------------------------------------------------- Open and close
 

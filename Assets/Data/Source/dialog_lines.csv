@@ -1,0 +1,143 @@
+id,trigger_key,speaker_kind,speaker_key,channel,tone,lines,weight,cooldown_seconds,system_id,port_id,notes
+dlg_ai_basic_movement_controls_helpful,BasicMovementControls,ShipAI,,ShipAI,Helpful,The basic movement controls are WASD or Arrow Keys. | You can use WASD or Arrow Keys to move.,1,0,,,
+dlg_ai_basic_movement_controls_cheeky,BasicMovementControls,ShipAI,,ShipAI,Cheeky,"I'm sure you can figure out WASD. | Hmm, I thought you would have figured out WASD by now.",1,0,,,
+dlg_ai_idle_conversation_helpful,IdleConversation,ShipAI,,ShipAI,Helpful,"If I had a body, I would stretch right now. | We have been drifting for 37 seconds. This is either relaxation or indecision. Use WASD to MOVE.",1,0,,,
+dlg_ai_idle_conversation_cheeky,IdleConversation,ShipAI,,ShipAI,Cheeky,"I was designed for navigation, not companionship… yet here we are. | Fun fact: Space is mostly nothing. Much like this moment.",1,0,,,
+dlg_ai_picked_up_dirt_helpful,PickedUpDirt,ShipAI,,ShipAI,Helpful,More rocks? I'll set the coordinates for the Refinery Port.,1,0,,,
+dlg_ai_picked_up_dirt_cheeky,PickedUpDirt,ShipAI,,ShipAI,Cheeky,More rocks? My cargo bay is a glorified gravel pit.,1,0,,,
+dlg_ai_picked_up_outlaw_helpful,PickedUpOutlaw,ShipAI,,ShipAI,Helpful,"Great, another outlaw on board. Guess we're going to the Bounty Port.",1,0,,,
+dlg_ai_picked_up_outlaw_cheeky,PickedUpOutlaw,ShipAI,,ShipAI,Cheeky,An outlaw aboard? I'll lock the snack cupboard.,1,0,,,
+dlg_ai_leaving_mission_area,LeavingMissionArea,ShipAI,,ShipAI,Any,"Unless you plan on flying into a star, I suggest turning around.",1,0,,,
+dlg_ai_asteroid_destroyed_helpful,AsteroidDestroyed,ShipAI,,ShipAI,Helpful,Success!,1,0,,,
+dlg_ai_asteroid_destroyed_cheeky,AsteroidDestroyed,ShipAI,,ShipAI,Cheeky,"Welp, that was explosive!",1,0,,,
+dlg_ai_get_better_laser,GetBetterLaser,ShipAI,,ShipAI,Any,Get a better laser!,1,0,,,
+dlg_ai_generic_pickup_helpful,GenericPickup,ShipAI,,ShipAI,Helpful,You picked up an item.,1,0,,,
+dlg_ai_generic_pickup_cheeky,GenericPickup,ShipAI,,ShipAI,Cheeky,"Oh great, more weight.",1,0,,,
+dlg_ai_cargo_bay_full_helpful,CargoBayFull,ShipAI,,ShipAI,Helpful,Cargo bay is full!,1,0,,,
+dlg_ai_cargo_bay_full_cheeky,CargoBayFull,ShipAI,,ShipAI,Cheeky,How big do you think I am? We are full!,1,0,,,
+dlg_ai_cargo_bay_upgrade_needed_helpful,CargoBayUpgradeNeeded,ShipAI,,ShipAI,Helpful,Get a bigger cargo bay!,1,0,,,
+dlg_ai_cargo_bay_upgrade_needed_cheeky,CargoBayUpgradeNeeded,ShipAI,,ShipAI,Cheeky,"If you want that, you'd need a bigger cargo bay.",1,0,,,
+dlg_ai_passenger_resisting,PassengerResisting,ShipAI,,ShipAI,Any,Passenger Resisting!,1,0,,,
+dlg_ai_item_sold_helpful,ItemSold,ShipAI,,ShipAI,Helpful,Cargo sold. The credits are in our wallet. | Sale complete. Nice haul!,1,0,,,
+dlg_ai_item_sold_cheeky,ItemSold,ShipAI,,ShipAI,Cheeky,Sold! I'll miss those rocks. Not really. | Ka-ching! Shall we go find more space junk?,1,0,,,
+dlg_ai_purchase_success_helpful,PurchaseSuccess,ShipAI,,ShipAI,Helpful,Purchase complete. Installing it now. | All paid for. Systems are green.,1,0,,,
+dlg_ai_purchase_success_cheeky,PurchaseSuccess,ShipAI,,ShipAI,Cheeky,"Ooh, shiny! I feel faster already. | New parts! Try not to bump them into asteroids.",1,0,,,
+dlg_ai_insufficient_funds_helpful,InsufficientFunds,ShipAI,,ShipAI,Helpful,We don't have enough credits for that yet. Let's sell some cargo first. | We're a little short. Time to haul more salvage.,1,0,,,
+dlg_ai_insufficient_funds_cheeky,InsufficientFunds,ShipAI,,ShipAI,Cheeky,Our wallet says no. Our wallet is very wise. | We can't afford that. Unless rocks count as money. They don't.,1,0,,,
+dlg_ai_cargo_upgraded_helpful,CargoUpgraded,ShipAI,,ShipAI,Helpful,Cargo bay expanded. We can carry more now. | Bigger hold installed. More room for treasure!,1,0,,,
+dlg_ai_cargo_upgraded_cheeky,CargoUpgraded,ShipAI,,ShipAI,Cheeky,More room! I promise not to fill it with snacks. | The cargo bay is roomier. I can finally stretch my circuits.,1,0,,,
+dlg_ai_laser_upgraded_helpful,LaserUpgraded,ShipAI,,ShipAI,Helpful,Laser upgraded. We can mine faster now. | New laser online. Bigger asteroids are in reach.,1,0,,,
+dlg_ai_laser_upgraded_cheeky,LaserUpgraded,ShipAI,,ShipAI,Cheeky,"Pew pew, but better. Asteroids, beware! | Laser upgraded. The rocks have been warned.",1,0,,,
+dlg_ai_already_own_all_upgrades_helpful,AlreadyOwnAllUpgrades,ShipAI,,ShipAI,Helpful,We already have the best one. Nothing left to buy here. | This part is fully upgraded!,1,0,,,
+dlg_ai_already_own_all_upgrades_cheeky,AlreadyOwnAllUpgrades,ShipAI,,ShipAI,Cheeky,We own them all. We're basically the fanciest ship in space. | Fully upgraded! Even the port is impressed.,1,0,,,
+dlg_ai_big_profit_helpful,BigProfit,ShipAI,,ShipAI,Helpful,Big sale! The crew wallet is looking great. | What a haul! That's a lot of credits.,1,0,,,
+dlg_ai_big_profit_cheeky,BigProfit,ShipAI,,ShipAI,Cheeky,"Look at all those credits! Can I get a new paint job? | We're rich! Well, space-rich. Which still counts.",1,0,,,
+dlg_ai_item_perished_helpful,ItemPerished,ShipAI,,ShipAI,Helpful,Some of our supplies have gone past their date. They are worth a lot less now. | A cargo item has expired. We can still sell it cheaply.,1,0,,,
+dlg_ai_item_perished_cheeky,ItemPerished,ShipAI,,ShipAI,Cheeky,"Uh oh, something in the hold has gone off. Smells like a bargain bin! | Those supplies just became vintage. Very, very vintage.",1,0,,,
+dlg_ai_hull_worn50_helpful,HullWorn50,ShipAI,,ShipAI,Helpful,"Hull's at half strength, Captain. A port can patch us up. | We're getting a bit dinged up. Repairs would help.",1,0,,,
+dlg_ai_hull_worn50_cheeky,HullWorn50,ShipAI,,ShipAI,Cheeky,Our hull is showing some character. Lots of character. | Half a hull is still a hull! But let's get it fixed.,1,0,,,
+dlg_ai_hull_worn25_helpful,HullWorn25,ShipAI,,ShipAI,Helpful,"Hull's quite worn now. We'll fly a little slower until we get repairs. | Time for a repair stop, Captain. Any port with repairs will do.",1,0,,,
+dlg_ai_hull_worn25_cheeky,HullWorn25,ShipAI,,ShipAI,Cheeky,We're more patch than ship right now. Repair stop? | I'd love a spa day at a repair dock. Just saying.,1,0,,,
+dlg_ai_part_worn50_helpful,PartWorn50,ShipAI,,ShipAI,Helpful,"One of our parts is at half strength. It still works, just not its best. | A part is getting tired. A port can fix it up.",1,0,,,
+dlg_ai_part_worn50_cheeky,PartWorn50,ShipAI,,ShipAI,Cheeky,One of our gadgets is feeling a bit grumpy. | That part has seen things. Half its shine is gone.,1,0,,,
+dlg_ai_part_worn25_helpful,PartWorn25,ShipAI,,ShipAI,Helpful,A part is quite worn now. Repairs would perk it right up. | One of our parts really needs a repair stop.,1,0,,,
+dlg_ai_part_worn25_cheeky,PartWorn25,ShipAI,,ShipAI,Cheeky,That part is running on hope and sticky tape. | I think that part is asking for a hug. And a repair.,1,0,,,
+dlg_ai_repair_done_helpful,RepairDone,ShipAI,,ShipAI,Helpful,Repairs done. Everything's running smoothly. | All patched up and ready to fly.,1,0,,,
+dlg_ai_repair_done_cheeky,RepairDone,ShipAI,,ShipAI,Cheeky,"Good as new! Well, nearly. Shiny, anyway. | Fixed! Let's try to keep it that way this time.",1,0,,,
+dlg_ai_salvage_installed_helpful,SalvageInstalled,ShipAI,,ShipAI,Helpful,Salvaged part installed. Free parts are the best parts! | Part fitted from our hold. It's working nicely.,1,0,,,
+dlg_ai_salvage_installed_cheeky,SalvageInstalled,ShipAI,,ShipAI,Cheeky,"Someone's old part, our new treasure. | Found it floating, now it's flying with us!",1,0,,,
+dlg_ai_co_pilot_welcome,CoPilotWelcome,ShipAI,,ShipAI,Any,"Welcome aboard, Co-pilot! You run the laser and the tractor beam.",1,0,,,
+dlg_ai_dock_asking,DockAsking,ShipAI,,ShipAI,Any,Asking {other} to dock...,1,0,,,Tokens: {other}
+dlg_ai_docked_with,DockedWith,ShipAI,,ShipAI,Any,Docked with {other}. Happy trading!,1,0,,,Tokens: {other}
+dlg_ai_dock_declined,DockDeclined,ShipAI,,ShipAI,Any,{other} said no thanks. Maybe later!,1,0,,,Tokens: {other}
+dlg_ai_dock_no_answer,DockNoAnswer,ShipAI,,ShipAI,Any,{other} didn't answer. Try again later!,1,0,,,Tokens: {other}
+dlg_ai_dock_drifted_away,DockDriftedAway,ShipAI,,ShipAI,Any,{other} drifted too far away to dock.,1,0,,,Tokens: {other}
+dlg_ai_undocked,Undocked,ShipAI,,ShipAI,Any,Undocked from {other}. Safe flying!,1,0,,,Tokens: {other}
+dlg_ai_offer_withdrawn,OfferWithdrawn,ShipAI,,ShipAI,Any,{other} took their offer back.,1,0,,,Tokens: {other}
+dlg_ai_dock_too_far,DockTooFar,ShipAI,,ShipAI,Any,Get within {distance} m of {other} to dock.,1,0,,,Tokens: {other} {distance}
+dlg_ai_dock_too_fast,DockTooFast,ShipAI,,ShipAI,Any,Slow down first! Both ships need to be nearly still to dock.,1,0,,,
+dlg_ai_dock_busy,DockBusy,ShipAI,,ShipAI,Any,{other} is busy right now. Try again in a moment.,1,0,,,Tokens: {other}
+dlg_ai_dock_already_talking,DockAlreadyTalking,ShipAI,,ShipAI,Any,{other} is already talking to another ship.,1,0,,,Tokens: {other}
+dlg_ai_dock_couldnt_catch_up,DockCouldntCatchUp,ShipAI,,ShipAI,Any,{other} couldn't catch up. Slow down and ask again!,1,0,,,Tokens: {other}
+dlg_ai_trade_pick_credits,TradePickCredits,ShipAI,,ShipAI,Any,Pick some credits to give first.,1,0,,,
+dlg_ai_trade_bought,TradeBought,ShipAI,,ShipAI,Any,Trade done! {things} aboard for {price} CR.,1,0,,,Tokens: {things} {price}
+dlg_ai_trade_sold,TradeSold,ShipAI,,ShipAI,Any,Trade done! {things} sold for {price} CR.,1,0,,,Tokens: {things} {price}
+dlg_ai_gift_loved,GiftLoved,ShipAI,,ShipAI,Any,{other} loved your gift!,1,0,,,Tokens: {other}
+dlg_ai_gift_received,GiftReceived,ShipAI,,ShipAI,Any,You got a gift from {other}!,1,0,,,Tokens: {other}
+dlg_ai_trade_hold_full_ours,TradeHoldFullOurs,ShipAI,,ShipAI,Any,Your hold is too full for that.,1,0,,,
+dlg_ai_trade_hold_full_theirs,TradeHoldFullTheirs,ShipAI,,ShipAI,Any,{other}'s hold is too full for that.,1,0,,,Tokens: {other}
+dlg_ai_trade_no_credits_ours,TradeNoCreditsOurs,ShipAI,,ShipAI,Any,You don't have enough credits for that.,1,0,,,
+dlg_ai_trade_no_credits_theirs,TradeNoCreditsTheirs,ShipAI,,ShipAI,Any,{other} doesn't have enough credits for that.,1,0,,,Tokens: {other}
+dlg_ai_trade_items_gone,TradeItemsGone,ShipAI,,ShipAI,Any,Some of those items aren't aboard any more.,1,0,,,
+dlg_ai_trade_not_docked,TradeNotDocked,ShipAI,,ShipAI,Any,You're not docked any more.,1,0,,,
+dlg_ai_trade_declined,TradeDeclined,ShipAI,,ShipAI,Any,{other} said no thanks.,1,0,,,Tokens: {other}
+dlg_ai_tone_helpful,ToneHelpful,ShipAI,,ShipAI,Any,"Helpful it is. I'll keep things clear and simple. | Understood. Clear, calm and helpful.",1,0,,,
+dlg_ai_tone_mixed,ToneMixed,ShipAI,,ShipAI,Any,"Mixed it is. Mostly helpful, with a little cheek now and then. | A bit of both? My favourite.",1,0,,,
+dlg_ai_tone_cheeky,ToneCheeky,ShipAI,,ShipAI,Any,"Cheeky mode on. Buckle up! | Oh, you want the fun me? Let's go!",1,0,,,
+dlg_psg_person_boarding,PassengerBoarding,Passenger,psg_person,ShipAI,Any,"Thanks for the lift! I'm off to {port}. | Oh, a real spaceship! {port}, please. | Mind if I sit by the window? {port}, if you can.",1,0,,,Tokens: {name} {port}
+dlg_psg_person_chatter,PassengerChatter,Passenger,psg_person,ShipAI,Any,"Is that a comet? It's so pretty! | I've never seen space this close. | How long until {port}? No rush. Well, a little rush. | I packed sandwiches. Want half?",1,0,,,
+dlg_psg_person_thanks,PassengerThanks,Passenger,psg_person,ShipAI,Any,"Home at last! Thanks so much, crew! | {port}! You're the best. | I'll tell everyone about you. Thanks for the ride!",1,0,,,
+dlg_psg_cat_boarding,PassengerBoarding,Passenger,psg_cat,ShipAI,Any,Mrrp? | Mew. (The carrier rocks a little.) | Purrrrr.,1,0,,,
+dlg_psg_cat_chatter,PassengerChatter,Passenger,psg_cat,ShipAI,Any,Mrrrow! | (Sounds of a cat batting at the cargo net.) | Purr... purr... (Asleep.) | Mew? (Is it snack time?),1,0,,,
+dlg_psg_cat_thanks,PassengerThanks,Passenger,psg_cat,ShipAI,Any,"Purrrrr! (Very happy to be home.) | Mrrp! (A slow, grateful blink.) | Mew! (Runs straight to the food bowl.)",1,0,,,
+dlg_psg_outlaw_boarding,PassengerBoarding,Passenger,psg_outlaw,ShipAI,Any,"Fine, fine. {port} it is. Nice ship, by the way. | You caught me fair and square. | I was only borrowing those space cookies!",1,0,,,
+dlg_psg_outlaw_chatter,PassengerChatter,Passenger,psg_outlaw,ShipAI,Any,"Any chance we take the long way round? | I promise I'm reformed. Mostly. | Your steering is better than mine, I'll give you that. | Do they have pudding at {port}?",1,0,,,
+dlg_psg_outlaw_thanks,PassengerThanks,Passenger,psg_outlaw,ShipAI,Any,"Alright, I'll say sorry for the cookies. Thanks for the smooth ride. | Smoothest arrest I've ever had. Cheers, crew! | Fair's fair. See you around, space friends.",1,0,,,
+dlg_trader_default_salvage,AnySalvage,Trader,,OpenComms,Any,{port} is paying {price} CR for {item} right now. | Try {item}. {port} pays {price} CR.,1,0,,,Tokens: {item} {port} {price}
+dlg_trader_default_mining,AnyMining,Trader,,OpenComms,Any,{port} buys {item} for {price} CR. | Mine some {item}! {port} pays {price} CR.,1,0,,,
+dlg_trader_default_notip,NoTip,Trader,,OpenComms,Any,Nothing worth the trip right now. | All quiet out here today.,1,0,,,
+dlg_trader_hauler_salvage,AnySalvage,Trader,hauler_gruff,OpenComms,Any,Hmph. {port} pays {price} CR for {item}. Don't tell everyone. | {item}'s fetching {price} CR at {port}. You didn't hear it from me.,1,0,,,Gruff but kind
+dlg_trader_hauler_mining,AnyMining,Trader,hauler_gruff,OpenComms,Any,"Rocks, eh? {port} takes {item} at {price} CR. Good honest work. | {port}. {item}. {price} CR. Now let a hauler haul.",1,0,,,
+dlg_trader_hauler_notip,NoTip,Trader,hauler_gruff,OpenComms,Any,"Nothing worth the fuel today, friend. | Quiet out here. Try me later.",1,0,,,
+dlg_trader_medic_salvage,AnySalvage,Trader,medic_cheerful,OpenComms,Any,"Ooh, yes! {port} is paying {price} CR for {item}! | Good news, friend: {item} sells for {price} CR at {port}!",1,0,,,Cheerful
+dlg_trader_medic_mining,AnyMining,Trader,medic_cheerful,OpenComms,Any,{port} wants {item} at {price} CR. Happy mining! | Try {item}! {port} pays {price} CR. Stay safe out there!,1,0,,,
+dlg_trader_medic_notip,NoTip,Trader,medic_cheerful,OpenComms,Any,"Nothing exciting right now, but keep smiling! | All quiet. Have a lovely flight!",1,0,,,
+dlg_trader_scrapper_salvage,AnySalvage,Trader,scrapper_cheeky,OpenComms,Any,Psst. {item}. {port}. {price} CR. You owe me one! | Salvage? {port} goes all gooey for {item}: {price} CR!,1,0,,,"Cheeky, never mean"
+dlg_trader_scrapper_mining,AnyMining,Trader,scrapper_cheeky,OpenComms,Any,"Dig up some {item}. {port} pays {price} CR. Shiny! | Rocks are boring, but {item} at {price} CR from {port} isn't!",1,0,,,
+dlg_trader_scrapper_notip,NoTip,Trader,scrapper_cheeky,OpenComms,Any,"Slim pickings, pal. Even I'm bored. | Nothing good. I checked. Twice.",1,0,,,
+dlg_trader_default_dockyes,DockYes,Trader,,OpenComms,Any,Sure! On my way over. | Coming alongside now!,1,0,,,
+dlg_trader_default_dockask,DockAsk,Trader,,OpenComms,Any,Fancy a trade? Come say hello! | Got a minute? Let's dock and trade.,1,0,,,
+dlg_trader_default_deal,Deal,Trader,,OpenComms,Any,"Deal! Pleasure doing business. | Done! Thanks, friend.",1,0,,,
+dlg_trader_default_payless,PayLess,Trader,,OpenComms,Any,"Bit too pricey for me. I'd pay {price} CR. | I can do {price} CR, no more.",1,0,,,Tokens: {price} {item}
+dlg_trader_default_wantmore,WantMore,Trader,,OpenComms,Any,I'd need {price} CR for that. | Make it {price} CR and it's yours.,1,0,,,Tokens: {price} {item}
+dlg_trader_default_cantcarry,CantCarry,Trader,,OpenComms,Any,"Sorry, I don't carry {item}. | {item}? Not my kind of cargo, sorry.",1,0,,,Tokens: {price} {item}
+dlg_trader_default_giftthanks,GiftThanks,Trader,,OpenComms,Any,"Oh, thank you! That's kind of you. | A gift? You're a star!",1,0,,,
+dlg_trader_default_chat,Chat,Trader,,OpenComms,Any,Hello to you too! | Good to see a friendly face out here.,1,0,,,
+dlg_trader_default_bye,Bye,Trader,,OpenComms,Any,Safe flying! | See you out there!,1,0,,,
+dlg_trader_hauler_dockyes,DockYes,Trader,hauler_gruff,OpenComms,Any,"Hmph. Fine, I'm coming over. | Alright, alright. Hold still, I'm on my way.",1,0,,,
+dlg_trader_hauler_dockask,DockAsk,Trader,hauler_gruff,OpenComms,Any,You there. Got anything worth hauling? | Hmph. Come trade if you're trading.,1,0,,,
+dlg_trader_hauler_deal,Deal,Trader,hauler_gruff,OpenComms,Any,Fair enough. Done. | Hmph. Good deal. Don't tell anyone.,1,0,,,
+dlg_trader_hauler_payless,PayLess,Trader,hauler_gruff,OpenComms,Any,"Too steep. {price} CR, take it or leave it. | {price} CR. That's my offer.",1,0,,,Tokens: {price} {item}
+dlg_trader_hauler_wantmore,WantMore,Trader,hauler_gruff,OpenComms,Any,"{price} CR or it stays in my hold. | Not for less than {price} CR, friend.",1,0,,,Tokens: {price} {item}
+dlg_trader_hauler_cantcarry,CantCarry,Trader,hauler_gruff,OpenComms,Any,"I don't haul {item}. | {item}? Wrong hauler, friend.",1,0,,,Tokens: {price} {item}
+dlg_trader_hauler_giftthanks,GiftThanks,Trader,hauler_gruff,OpenComms,Any,Hmph. ...Thanks. That's decent of you. | Well now. Much obliged.,1,0,,,
+dlg_trader_hauler_chat,Chat,Trader,hauler_gruff,OpenComms,Any,"Hmph. Hello. | Aye. Busy hauling, but hello.",1,0,,,
+dlg_trader_hauler_bye,Bye,Trader,hauler_gruff,OpenComms,Any,Off you go then. Fly steady. | Hmph. Safe hauls.,1,0,,,
+dlg_trader_medic_dockyes,DockYes,Trader,medic_cheerful,OpenComms,Any,"Of course! Zooming over now! | Yay, visitors! On my way!",1,0,,,
+dlg_trader_medic_dockask,DockAsk,Trader,medic_cheerful,OpenComms,Any,Hiya! Want to dock and trade? | Hello! Got anything to swap?,1,0,,,
+dlg_trader_medic_deal,Deal,Trader,medic_cheerful,OpenComms,Any,Wonderful! Thank you so much! | Deal! You're lovely!,1,0,,,
+dlg_trader_medic_payless,PayLess,Trader,medic_cheerful,OpenComms,Any,"Ooh, a bit much for me. How about {price} CR? | I could do {price} CR!",1,0,,,Tokens: {price} {item}
+dlg_trader_medic_wantmore,WantMore,Trader,medic_cheerful,OpenComms,Any,Could you do {price} CR? | It's yours for {price} CR!,1,0,,,Tokens: {price} {item}
+dlg_trader_medic_cantcarry,CantCarry,Trader,medic_cheerful,OpenComms,Any,"Oh, I only carry medical supplies! No {item}, sorry! | Sorry, no room for {item} in a medic ship!",1,0,,,Tokens: {price} {item}
+dlg_trader_medic_giftthanks,GiftThanks,Trader,medic_cheerful,OpenComms,Any,"For me? Oh, thank you! | You're so kind! Thank you!",1,0,,,
+dlg_trader_medic_chat,Chat,Trader,medic_cheerful,OpenComms,Any,Hello hello! Stay healthy! | Hi! Lovely day for flying!,1,0,,,
+dlg_trader_medic_bye,Bye,Trader,medic_cheerful,OpenComms,Any,Bye! Stay safe out there! | Take care! Wear your seatbelt!,1,0,,,
+dlg_trader_scrapper_dockyes,DockYes,Trader,scrapper_cheeky,OpenComms,Any,"Ooh, company! Coming over, pal! | Hold your rockets, I'm on my way!",1,0,,,
+dlg_trader_scrapper_dockask,DockAsk,Trader,scrapper_cheeky,OpenComms,Any,Psst! Wanna trade? | Hey pal! Got anything shiny?,1,0,,,
+dlg_trader_scrapper_deal,Deal,Trader,scrapper_cheeky,OpenComms,Any,"Ha! Deal! You drive a fun bargain. | Sold! Pleasure, pal.",1,0,,,
+dlg_trader_scrapper_payless,PayLess,Trader,scrapper_cheeky,OpenComms,Any,Ha! Nice try. {price} CR. | {price} CR and not a credit more!,1,0,,,Tokens: {price} {item}
+dlg_trader_scrapper_wantmore,WantMore,Trader,scrapper_cheeky,OpenComms,Any,"Cheeky! {price} CR, pal. | That's worth {price} CR at least!",1,0,,,Tokens: {price} {item}
+dlg_trader_scrapper_cantcarry,CantCarry,Trader,scrapper_cheeky,OpenComms,Any,"{item}? Nah, not my thing. | Keep your {item}, pal.",1,0,,,Tokens: {price} {item}
+dlg_trader_scrapper_giftthanks,GiftThanks,Trader,scrapper_cheeky,OpenComms,Any,A present? For me? You shouldn't have! | Ooh! I'm keeping this one.,1,0,,,
+dlg_trader_scrapper_chat,Chat,Trader,scrapper_cheeky,OpenComms,Any,"Heh. Hiya, pal! | Oh, it's you again! Hi!",1,0,,,
+dlg_trader_scrapper_bye,Bye,Trader,scrapper_cheeky,OpenComms,Any,"Laters, pal! | Off you pop! Bye!",1,0,,,
+dlg_port_default_welcome,PortWelcome,PortControl,,PortComms,Any,"Welcome to {port}, {ship}! Bay doors opening. | {port} Control here. Come on in, {ship}!",1,0,,,Tokens: {port} {ship}
+dlg_port_default_farewell,PortFarewell,PortControl,,PortComms,Any,"Fly safe, {ship}! | Clear skies out there, {ship}. Come back soon!",1,0,,,
+dlg_port_city_welcome,PortWelcome,PortControl,city_friendly,PortComms,Any,"Welcome to {port}! Lovely to see you, {ship}! | Hello, {ship}! The whole city waves hello.",1,0,,,
+dlg_port_city_farewell,PortFarewell,PortControl,city_friendly,PortComms,Any,"Bye for now, {ship}! Wave at the comets for us! | Come back soon, {ship}. We'll miss you!",1,0,,,
+dlg_port_refinery_welcome,PortWelcome,PortControl,refinery_busy,PortComms,Any,"{port} here. Bay's open, mind the ore carts. | Come in, {ship}. Rocks to the left, snacks to the right.",1,0,,,
+dlg_port_refinery_farewell,PortFarewell,PortControl,refinery_busy,PortComms,Any,"Off you go, {ship}. Bring us more rocks! | Clear to launch, {ship}. Happy mining!",1,0,,,
+dlg_port_settlement_welcome,PortWelcome,PortControl,settlement_cozy,PortComms,Any,"Welcome home, {ship}! The kettle's on. | Oh, {ship}! Come in, come in, it's chilly out there.",1,0,,,
+dlg_port_settlement_farewell,PortFarewell,PortControl,settlement_cozy,PortComms,Any,"Safe travels, {ship}! Don't forget your scarf. | Bye, {ship}! Pop back for tea sometime.",1,0,,,
+dlg_port_bounty_welcome,PortWelcome,PortControl,bounty_brisk,PortComms,Any,"{port} Control. Bay's open, {ship}. Keep it tidy. | Docking approved, {ship}. Wipe your boosters.",1,0,,,
+dlg_port_bounty_farewell,PortFarewell,PortControl,bounty_brisk,PortComms,Any,"You're clear, {ship}. Stay out of trouble! | Launch approved. Fly straight, {ship}.",1,0,,,

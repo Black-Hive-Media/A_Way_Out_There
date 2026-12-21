@@ -56,6 +56,6 @@ public class WalletManager : MonoBehaviour
             creditsText.text = "Credits: " + balance;
 
         if (change > bigProfitThreshold)
-            ship.Say("BigProfit");
+            ship.Say(DialogTriggers.BigProfit);
     }
 }

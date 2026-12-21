@@ -182,7 +182,7 @@ public class TractorBeam : MonoBehaviour
     {
         if (attachedDisplay != null && attachedDisplay.itemData.movementStyle == CollectibleItem.MovementStyle.ErraticThruster)
         {
-            ship.Say("PassengerResisting");
+            ship.Say(DialogTriggers.PassengerResisting);
         }
         // Apply a random jitter offset to the local position
         Vector3 shakeOffset = (Vector3)Random.insideUnitCircle * shakeIntensity * intensity;
