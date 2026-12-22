@@ -24,6 +24,8 @@ public struct HudSignals
     public bool hailOpen;
     /// <summary>A passenger is aboard under a delivery contract.</summary>
     public bool deliveryAboard;
+    /// <summary>The player is holding the map button for the big system map.</summary>
+    public bool mapOpen;
 }
 
 /// <summary>Which HUD pieces are on screen.</summary>
@@ -41,6 +43,8 @@ public struct HudView
     public bool commsFull;
     /// <summary>Who is aboard, where to, and the bonus countdown.</summary>
     public bool delivery;
+    /// <summary>The minimap (step 16a).</summary>
+    public bool minimap;
 }
 
 /// <summary>The HUD's rules (Docs/DataDesign.md, Collapsible HUD), kept free of Unity so tests can read them.</summary>
@@ -63,6 +67,7 @@ public static class HudRules
                     comms = true,
                     commsFull = true,
                     delivery = s.deliveryAboard,
+                    minimap = true,
                 };
             case HudMode.Compact:
                 return new HudView
@@ -75,6 +80,7 @@ public static class HudRules
                     heat = s.beamInUse,
                     comms = s.commsTalking || s.hailOpen,
                     delivery = s.deliveryAboard,
+                    minimap = true,
                 };
             default:
                 return new HudView
@@ -83,6 +89,7 @@ public static class HudRules
                     holdFullBanner = s.recentHoldFull,
                     heat = s.beamInUse,
                     comms = s.commsTalking || s.hailOpen,
+                    minimap = s.mapOpen,
                 };
         }
     }

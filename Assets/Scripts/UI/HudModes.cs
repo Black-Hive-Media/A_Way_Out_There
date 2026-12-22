@@ -19,6 +19,8 @@ public class HudModes : MonoBehaviour
     [SerializeField, Required] private TradeMenu trade;
     [Tooltip("The reply list on the comms panel (step 13b); comms shows while it's open.")]
     [SerializeField, Required] private CommsReplies replies;
+    [Tooltip("The minimap (step 16a); holding its button shows it even in Hidden mode.")]
+    [SerializeField, Required] private Minimap minimap;
     [Tooltip("Player action that cycles the HUD mode (D-pad down / Tab).")]
     [SerializeField, Required] private InputActionReference cycleAction;
 
@@ -32,6 +34,7 @@ public class HudModes : MonoBehaviour
     [SerializeField, Required] private HudSlide heat;
     [SerializeField, Required] private HudSlide commsPiece;
     [SerializeField, Required] private HudSlide deliveryPiece;
+    [SerializeField, Required] private HudSlide minimapPiece;
     [SerializeField, Required] private HudSlide modeLabelPiece;
     [SerializeField, Required] private TextMeshProUGUI modeLabel;
 
@@ -181,6 +184,7 @@ public class HudModes : MonoBehaviour
             commsTalking = commsTyping || now < commsUntil,
             hailOpen = hail.IsOpen || trade.IsOpen || replies.IsOpen,
             deliveryAboard = session.Deliveries != null && session.Deliveries.IsCarrying(ship.Id),
+            mapOpen = minimap.IsExpanded,
         });
     }
 
@@ -203,6 +207,7 @@ public class HudModes : MonoBehaviour
         heat.Snap(view.heat, fade);
         commsPiece.Snap(view.comms, fade);
         deliveryPiece.Snap(view.delivery, fade);
+        minimapPiece.Snap(view.minimap, fade);
         LayOutComms(view.commsFull);
     }
 
@@ -217,6 +222,7 @@ public class HudModes : MonoBehaviour
         Move(heat, view.heat, dt);
         Move(commsPiece, view.comms, dt);
         Move(deliveryPiece, view.delivery, dt);
+        Move(minimapPiece, view.minimap, dt);
         LayOutComms(view.commsFull);
     }
 
