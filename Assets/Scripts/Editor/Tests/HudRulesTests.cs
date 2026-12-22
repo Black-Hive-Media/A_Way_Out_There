@@ -50,6 +50,15 @@ public class HudRulesTests
     }
 
     [Test]
+    public void Minimap_ShowsInFullAndCompact_AndInHiddenOnlyWhileTheMapIsHeld()
+    {
+        Assert.IsTrue(HudRules.For(HudMode.Full, new HudSignals()).minimap);
+        Assert.IsTrue(HudRules.For(HudMode.Compact, new HudSignals()).minimap);
+        Assert.IsFalse(HudRules.For(HudMode.Hidden, new HudSignals()).minimap);
+        Assert.IsTrue(HudRules.For(HudMode.Hidden, new HudSignals { mapOpen = true }).minimap);
+    }
+
+    [Test]
     public void Settings_RememberMode_AndFallBackToCompact()
     {
         Assert.AreEqual(HudMode.Compact, new PlayerSettings().HudMode);
