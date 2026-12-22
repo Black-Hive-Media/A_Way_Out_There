@@ -19,11 +19,14 @@ public class ShipRig : MonoBehaviour
     [SerializeField, Required] private Camera dockCamera;
     [Tooltip("This ship's Co-pilot seat (hidden until someone takes it).")]
     [SerializeField, Required] private CoPilotSeat coPilot;
+    [Tooltip("The reply list on this crew's comms panel (step 13b).")]
+    [SerializeField, Required] private CommsReplies replies;
 
     public Ship Ship => ship;
     public CinemachineCamera FollowCamera => followCamera;
     public SpacePortUI DockMenu => dockMenu;
     public CoPilotSeat CoPilot => coPilot;
+    public CommsReplies Replies => replies;
 
     /// <summary>True once a player has this ship (its slot is showing).</summary>
     public bool Joined => gameObject.activeSelf;

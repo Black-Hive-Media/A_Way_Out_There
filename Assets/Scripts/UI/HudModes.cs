@@ -17,6 +17,8 @@ public class HudModes : MonoBehaviour
     [SerializeField, Required] private HailMenu hail;
     [Tooltip("The ship-to-ship trade menu (step 12); comms shows while it's open, like the Hail menu.")]
     [SerializeField, Required] private TradeMenu trade;
+    [Tooltip("The reply list on the comms panel (step 13b); comms shows while it's open.")]
+    [SerializeField, Required] private CommsReplies replies;
     [Tooltip("Player action that cycles the HUD mode (D-pad down / Tab).")]
     [SerializeField, Required] private InputActionReference cycleAction;
 
@@ -177,7 +179,7 @@ public class HudModes : MonoBehaviour
             recentHoldFull = now < holdFullUntil,
             beamInUse = beam != null && (beam.IsDeployed || beam.Heat01 > 0.001f),
             commsTalking = commsTyping || now < commsUntil,
-            hailOpen = hail.IsOpen || trade.IsOpen,
+            hailOpen = hail.IsOpen || trade.IsOpen || replies.IsOpen,
             deliveryAboard = session.Deliveries != null && session.Deliveries.IsCarrying(ship.Id),
         });
     }
