@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 494e6e52e95641b4085efbaf4f684d32, type: 3}
+  m_Name: port_blue_harbor
+  m_EditorClassIdentifier: Assembly-CSharp::SpacePortDefinition
+  id: port_blue_harbor
+  system: {fileID: 11400000, guid: 7efa200f816dd334d8c3fd6d76b80af2, type: 2}
+  displayName: Blue Harbor
+  portType: 3
+  position: {x: 0, y: -21}
+  services: 95
+  personalityKey: city_friendly
+  dockingCapacity: 4

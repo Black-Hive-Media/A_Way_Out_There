@@ -372,7 +372,7 @@ public class TradeMenu : MonoBehaviour
     private int ItemPrice(ItemInstance item)
     {
         if (dock == null || dock.Npc == null)
-            return session.LocalPrice(item);
+            return session.LocalPrice(item, ship.Position);
         ITradeParty holder = picking == OfferKind.Buy ? Other : ship;
         return npcDocking.Quote(dock.Npc, item, picking, holder.Cargo);
     }
@@ -416,7 +416,7 @@ public class TradeMenu : MonoBehaviour
             ItemInstance item = offer.ItemGiver.FindCargo(id);
             if (item == null)
                 continue;
-            ListRow row = rows.Add(session.Items.NameOf(item), $"worth {session.LocalPrice(item):N0} CR", null, null);
+            ListRow row = rows.Add(session.Items.NameOf(item), $"worth {session.LocalPrice(item, ship.Position):N0} CR", null, null);
             if (row != null && item.Definition != null)
                 row.SetIcon(item.Definition.icon);
         }

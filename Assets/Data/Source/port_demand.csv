@@ -6,3 +6,9 @@ dem_city_medical,port_city,,cat_medical,0.9,25,,20,0,Cities make medical supplie
 dem_city_gold,port_city,itm_gold,,1,15,,4,0,A little gold from the city's own mines
 dem_settlement_medical,port_settlement,,cat_medical,1.3,8,,0,10,Settlements are short of medicine
 dem_bounty_ship_parts,port_bounty,,cat_ship_part,1.2,10,,2,2,Bounty ports trade in ship parts
+dem_blue_harbor_medical,port_blue_harbor,,cat_medical,0.9,25,,20,0,A city port: makes medical supplies cheaply
+dem_blue_harbor_gold,port_blue_harbor,itm_gold,,1.1,15,,0,8,Buys a little gold
+dem_green_meadow_medical,port_green_meadow,,cat_medical,1.3,8,,0,10,A settlement: short of medicine
+dem_red_forge_gold,port_red_forge,itm_gold,,1.3,30,,0,20,A refinery: pays well for ore
+dem_red_forge_tritanium,port_red_forge,itm_tritanium,,1.3,30,,0,20,A refinery: pays well for ore
+dem_star_beacon_ship_parts,port_star_beacon,,cat_ship_part,1.2,10,,2,2,A bounty port: trades in ship parts

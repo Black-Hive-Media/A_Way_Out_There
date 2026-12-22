@@ -194,7 +194,7 @@ public class NpcDocking : MonoBehaviour
         if (item == null || (kind != OfferKind.Buy && npc.Archetype != null && !npc.Archetype.Allows(item.Definition)))
             return -1;
         if (kind == OfferKind.Gift)
-            return session.LocalPrice(item);
+            return session.LocalPrice(item, npc.Position);
         float margin = session.Economy.Margin(npc.Archetype);
         return NpcTradeJudge.SamePriceForAll(item, hold, unit => kind == OfferKind.Sell
             ? NpcTradeJudge.Pays(BestResale(unit), margin)

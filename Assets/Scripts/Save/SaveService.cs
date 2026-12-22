@@ -47,7 +47,7 @@ public sealed class SaveService
                 schemaVersion = SaveMigrator.CurrentVersion,
                 savedAtUtc = DateTime.UtcNow.ToString("o"),
                 universe = session.Universe,
-                ships = ships.Select(s => s.CaptureSave(session.CurrentSystemId)).ToList(),
+                ships = ships.Select(s => s.CaptureSave(s.SystemId)).ToList(),
             };
 
             string json = SaveJson.Serialize(data);

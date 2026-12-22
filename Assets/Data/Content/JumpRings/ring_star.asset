@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 53d228f4177424547b01fddd8546d19e, type: 3}
+  m_Name: ring_star
+  m_EditorClassIdentifier: Assembly-CSharp::JumpRingDefinition
+  id: ring_star
+  system: {fileID: 11400000, guid: 0b41cdc4fcfc73c4983bd134ff668c21, type: 2}
+  displayName: Star Jump Ring
+  position: {x: -40, y: 10}
+  links:
+  - {fileID: 11400000, guid: 6a4b014c96aff5a40ba5e8e9a26cd6a3, type: 2}
+  - {fileID: 11400000, guid: e5c424d799bc78e4bb33b7a8f531f2eb, type: 2}

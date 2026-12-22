@@ -272,7 +272,7 @@ public class HailMenu : MonoBehaviour
         ItemSpawnDefinition.Source[] sources = kind == QuickChatDefinition.Kind.AnyMining
             ? new[] { ItemSpawnDefinition.Source.AsteroidTiny, ItemSpawnDefinition.Source.AsteroidSmall, ItemSpawnDefinition.Source.AsteroidMedium, ItemSpawnDefinition.Source.AsteroidLarge }
             : new[] { ItemSpawnDefinition.Source.DebrisField };
-        List<CommsTips.Tip> tips = CommsTips.Best(CommsTips.Candidates(session, sources), 3);
+        List<CommsTips.Tip> tips = CommsTips.Best(CommsTips.Candidates(session, ship.SystemId, sources), 3);
 
         DialogAsk ask = ship.Ask(SpeakerKind.Trader, personality);
         if (tips.Count == 0)

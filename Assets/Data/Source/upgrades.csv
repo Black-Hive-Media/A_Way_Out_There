@@ -14,4 +14,7 @@ upg_thrusters_t1,Thrusters 1,Standard-issue thrusters.,Thrusters,1,40,,,0.6,0,0.
 upg_thrusters_t2,Thrusters 2,A bit more push and a quicker turn.,Thrusters,2,100,upg_thrusters_t1,,0.6,0,0.85,,,,,,,,,,,12,5.75,,
 upg_thrusters_t3,Thrusters 3,Zippy and nimble.,Thrusters,3,275,upg_thrusters_t2,,0.6,0,0.85,,,,,,,,,,,14,6.5,,
 upg_landing_gear_salvaged,Salvaged Landing Gear,Sturdy salvaged landing struts that steady the ship and sharpen its turns.,Thrusters,2,150,,,0.6,0,0.85,false,,,,,,,,,,11,6.5,,Installed from the hold (Landing Gear item); never sold at ports
-upg_warp_drive_salvaged,Salvaged Warp Drive,A salvaged warp drive. It will power jumps between systems once Jump Rings open.,Hyperdrive,1,400,,,0.6,0,0.85,false,,,,,,,,,,,,1,Installed from the hold (Warp Drive item); jump_range is used from step 16
+upg_warp_drive_salvaged,Salvaged Warp Drive,A salvaged warp drive. It jumps as far as a Hyperdrive 1.,Hyperdrive,1,400,,,0.6,0,0.85,false,,,,,,,,,,,,16,Installed from the hold (Warp Drive item); same range as Hyperdrive 1
+upg_hyperdrive_t1,Hyperdrive 1,Standard-issue hyperdrive. Reaches the next system along.,Hyperdrive,1,60,,,0.6,0,0.85,,,,,,,,,,,,,16,Starting part (step 16b); jump_range is in galaxy map units
+upg_hyperdrive_t2,Hyperdrive 2,Longer jumps and fewer stops.,Hyperdrive,2,300,upg_hyperdrive_t1,,0.6,0,0.85,,,,,,,,,,,,,23,
+upg_hyperdrive_t3,Hyperdrive 3,Big hops across the whole galaxy.,Hyperdrive,3,800,upg_hyperdrive_t2,,0.6,0,0.85,,,,,,,,,,,,,30,

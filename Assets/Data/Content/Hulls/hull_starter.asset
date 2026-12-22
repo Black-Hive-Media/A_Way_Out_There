@@ -17,8 +17,10 @@ MonoBehaviour:
   crewSeats: 2
   baseCargoUnits: 3
   baseFuel: 100
-  baseHullHp: 100
+  performanceFloor: 0.85
+  listValue: 500
   startingParts:
   - {fileID: 11400000, guid: 6212c40f9dea2784d9efd4424e0e296e, type: 2}
   - {fileID: 11400000, guid: 776ab5b5c9be027439ceb8fb42e10bf6, type: 2}
   - {fileID: 11400000, guid: d13dc09564991614ea0b08fa38a3b8a2, type: 2}
+  - {fileID: 11400000, guid: 070fd6086ccd58542b85e0ee80fa703a, type: 2}

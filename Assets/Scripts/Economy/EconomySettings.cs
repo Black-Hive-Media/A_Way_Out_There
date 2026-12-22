@@ -52,6 +52,13 @@ public class EconomySettings : ContentDefinition
     [Tooltip("Trade-in basis of an installed salvaged part, as a share of its list cost (nothing was paid for it).")]
     [Range(0, 1)] public float salvageBasisRate = 0.3f;
 
+    [Header("Fuel and jumps (step 16b)")]
+    [Tooltip("Fuel a Jump Ring jump uses per unit of map distance (fuel_per_jump).")]
+    [Min(0)] public float fuelPerJumpUnit = 2f;
+
+    [Tooltip("Credits a port charges for one unit of fuel.")]
+    [Min(0)] public float fuelPrice = 1f;
+
     [Header("NPC traders")]
     [Tooltip("Most NPC traders in the whole universe.")]
     [Min(0)] public int maxNpcsTotal = 24;

@@ -102,6 +102,8 @@ public class SpacePortUI : MonoBehaviour
     [SerializeField] private Sprite tractorIcon;
     [SerializeField] private Sprite thrustersIcon;
     [SerializeField] private Sprite hyperdriveIcon;
+    [Tooltip("Icon on the fuel row of the Repairs page (step 16b).")]
+    [SerializeField] private Sprite fuelIcon;
 
     [Header("Market events")]
     [Tooltip("Optional: shows the market events running at this port (hidden when there are none).")]
@@ -176,7 +178,7 @@ public class SpacePortUI : MonoBehaviour
         var pages = new List<Page> { Page.Sell };
         if (PortOffers(SpacePortDefinition.PortServices.Buy)) pages.Add(Page.Buy);
         if (PortOffers(SpacePortDefinition.PortServices.Upgrade)) pages.Add(Page.Upgrades);
-        if (PortOffers(SpacePortDefinition.PortServices.Repair)) pages.Add(Page.Repairs);
+        if (HasServicePage) pages.Add(Page.Repairs);
         if (HasDeliveriesTab) pages.Add(Page.Deliveries);
         int index = Mathf.Max(0, pages.IndexOf(page));
         ShowPage(pages[(index + step + pages.Count) % pages.Count]);
@@ -259,7 +261,7 @@ public class SpacePortUI : MonoBehaviour
         if (upgradesTab != null)
             upgradesTab.gameObject.SetActive(PortOffers(SpacePortDefinition.PortServices.Upgrade));
         if (repairsTab != null)
-            repairsTab.gameObject.SetActive(PortOffers(SpacePortDefinition.PortServices.Repair));
+            repairsTab.gameObject.SetActive(HasServicePage);
         if (deliveriesTab != null)
             deliveriesTab.gameObject.SetActive(HasDeliveriesTab);
 
@@ -308,7 +310,7 @@ public class SpacePortUI : MonoBehaviour
             newPage = Page.Sell;
         if (newPage == Page.Upgrades && !PortOffers(SpacePortDefinition.PortServices.Upgrade))
             newPage = Page.Sell;
-        if (newPage == Page.Repairs && !PortOffers(SpacePortDefinition.PortServices.Repair))
+        if (newPage == Page.Repairs && !HasServicePage)
             newPage = Page.Sell;
         if (newPage == Page.Deliveries && !HasDeliveriesTab)
             newPage = Page.Sell;
@@ -583,7 +585,7 @@ public class SpacePortUI : MonoBehaviour
         if (current == null || markets == null || item == null)
             return;
 
-        BuyResult result = markets.Buy(current, CurrentPortId, item, Session.CurrentSystemId, out _);
+        BuyResult result = markets.Buy(current, CurrentPortId, item, current.SystemId, out _);
         switch (result)
         {
             case BuyResult.Bought:
@@ -723,6 +725,21 @@ public class SpacePortUI : MonoBehaviour
         GameObject template = buyItemPrefab != null ? buyItemPrefab : soldItemPrefab;
         Ship current = CurrentShip;
         bool anythingToRepair = false;
+        if (current != null && template != null && PortOffers(SpacePortDefinition.PortServices.Refuel))
+        {
+            (int units, int cost) = port.RefuelQuote(current);
+            GameObject row = Instantiate(template, repairsContentParent);
+            row.name = "Refuel";
+            Button button = RowButton(row);
+            button.onClick.AddListener(Refuel);
+            button.interactable = units > 0;
+            int fuel = Mathf.FloorToInt(current.Fuel), max = Mathf.FloorToInt(current.FuelMax);
+            string value = fuel >= max ? "Tank full"
+                : units > 0 ? (fuel + units >= max ? $"Fill up: {units} for {cost} CR" : $"{units} fuel for {cost} CR (all you can afford)")
+                : "No credits for fuel";
+            SetRowText(row, $"Fuel ({fuel}/{max})", value);
+            SetRowIcon(row, fuelIcon);
+        }
         if (current != null && template != null && PortOffers(SpacePortDefinition.PortServices.Repair))
         {
             foreach (RepairQuote quote in port.RepairQuotes(current))
@@ -756,6 +773,18 @@ public class SpacePortUI : MonoBehaviour
             ? $"Repair {affordable}% for {quote.CostFor(affordable)} CR (all you can afford)"
             : $"{quote.FullCost} CR to repair";
     }
+
+    /// <summary>Fills the tank as far as the crew can afford (step 16b).</summary>
+    public void Refuel()
+    {
+        if (port.Refuel(CurrentShip))
+            AfterTrade();
+        RefreshRepairs();
+    }
+
+    /// <summary>The Repairs tab also holds the fuel row, so it shows at ports with either service.</summary>
+    private bool HasServicePage =>
+        PortOffers(SpacePortDefinition.PortServices.Repair) || PortOffers(SpacePortDefinition.PortServices.Refuel);
 
     /// <summary>Repairs one line as far as the crew can afford.</summary>
     public void RepairOne(RepairTarget target)
@@ -933,7 +962,7 @@ public class SpacePortUI : MonoBehaviour
         DeliveryService deliveries = Deliveries;
         if (current == null || deliveries == null)
             return;
-        DeliveryAcceptResult result = deliveries.Accept(current, offer, Session.CurrentSystemId, Session.Clock.Now, out _);
+        DeliveryAcceptResult result = deliveries.Accept(current, offer, current.SystemId, Session.Clock.Now, out _);
         if (result == DeliveryAcceptResult.NoRoom)
             Say(DialogTriggers.CargoBayFull);
         if (result == DeliveryAcceptResult.Accepted)

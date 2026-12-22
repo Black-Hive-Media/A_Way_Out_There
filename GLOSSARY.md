@@ -119,3 +119,17 @@ _Avoid_: Frequency, radio
 **Tone**:
 How a player's Ship AI talks: Helpful, Mixed (mostly helpful, sometimes cheeky) or Cheeky. Each player picks their own in the Hail menu. Cheeky is playful, never mean.
 _Avoid_: Snark, attitude, sass
+
+## Travel
+
+**System**:
+A solar system (Sol, Blue, Green, Red, Star). Each is its own area of the one game scene with its own ports, edge and Jump Ring. A ship is always in exactly one.
+_Avoid_: Level, zone, sector, map
+
+**Jump Ring**:
+A fixed gate in a **System** that jumps a ship to another system it links to. The **Hyperdrive**'s jump range decides which links a ship can take; each jump costs **Fuel**.
+_Avoid_: Warp gate, portal, stargate
+
+**Fuel**:
+What a jump uses up. Flying inside a system is free. Ports with Refuel fill the tank for credits.
+_Avoid_: Energy, gas, power

@@ -35,16 +35,16 @@ public static class CommsTips
         return list;
     }
 
-    /// <summary>Every (item, port, price) pair for items from these sources in this system, at its ports.</summary>
-    public static IEnumerable<Tip> Candidates(GameSession session, IEnumerable<ItemSpawnDefinition.Source> sources)
+    /// <summary>Every (item, port, price) pair for items from these sources in a system, at its ports.</summary>
+    public static IEnumerable<Tip> Candidates(GameSession session, string systemId, IEnumerable<ItemSpawnDefinition.Source> sources)
     {
         var items = new HashSet<CollectibleItem>();
         foreach (ItemSpawnDefinition.Source source in sources)
-            foreach (CollectibleItem item in session.Items.ItemsFrom(session.CurrentSystemId, source))
+            foreach (CollectibleItem item in session.Items.ItemsFrom(systemId, source))
                 items.Add(item);
         foreach (SpacePortDefinition port in session.Economy.Ports)
         {
-            if (port.system == null || port.system.Id != session.CurrentSystemId)
+            if (port.system == null || port.system.Id != systemId)
                 continue;
             foreach (CollectibleItem item in items)
                 if (session.Markets.SellsItem(port.Id, item))

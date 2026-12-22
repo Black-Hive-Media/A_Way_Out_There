@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UpgradeDefinition
   id: upg_warp_drive_salvaged
   upgradeName: Salvaged Warp Drive
-  description: A salvaged warp drive. It will power jumps between systems once Jump Rings open.
+  description: A salvaged warp drive. It jumps as far as a Hyperdrive 1.
   slot: 4
   tier: 1
   cost: 400
@@ -26,4 +26,4 @@ MonoBehaviour:
   performanceFloor: 0.85
   stats:
   - key: jump_range
-    value: 1
+    value: 16

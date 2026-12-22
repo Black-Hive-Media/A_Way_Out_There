@@ -281,7 +281,7 @@ public class TractorBeam : MonoBehaviour
 
         // 2. Make the item instance (how it was found, where, when) and add it to the ship
         GameSession session = ship.Session;
-        ItemInstance instance = ItemInstance.Create(data.itemData, data.Source, session.CurrentSystemId, session.Clock.Now,
+        ItemInstance instance = ItemInstance.Create(data.itemData, data.Source, ship.SystemId, session.Clock.Now,
             data.Variant, session.Items.PickCondition(data.Variant));
         if (ship.AddCargo(instance))
         {

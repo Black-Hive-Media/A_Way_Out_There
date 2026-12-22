@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3e40f0f6e5885b24fae801d23fc61eb8, type: 3}
+  m_Name: upg_hyperdrive_t3
+  m_EditorClassIdentifier: Assembly-CSharp::UpgradeDefinition
+  id: upg_hyperdrive_t3
+  upgradeName: Hyperdrive 3
+  description: Big hops across the whole galaxy.
+  slot: 4
+  tier: 3
+  cost: 800
+  forSale: 1
+  prerequisite: {fileID: 11400000, guid: c7954ed0e83f4594494cbebf6d98256c, type: 2}
+  soldInIndustries: []
+  tradeInRate: 0.6
+  damageResistance: 0
+  performanceFloor: 0.85
+  stats:
+  - key: jump_range
+    value: 30

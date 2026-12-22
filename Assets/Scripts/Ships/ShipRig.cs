@@ -21,6 +21,8 @@ public class ShipRig : MonoBehaviour
     [SerializeField, Required] private CoPilotSeat coPilot;
     [Tooltip("The reply list on this crew's comms panel (step 13b).")]
     [SerializeField, Required] private CommsReplies replies;
+    [Tooltip("Keeps the follow camera inside the edge of the system the ship is in (step 16b).")]
+    [SerializeField, Required] private CinemachineConfiner2D confiner;
 
     public Ship Ship => ship;
     public CinemachineCamera FollowCamera => followCamera;
@@ -32,6 +34,17 @@ public class ShipRig : MonoBehaviour
     public bool Joined => gameObject.activeSelf;
 
     private void Awake() => Wiring.Check(this);
+
+    /// <summary>After a jump or a load the ship can be in another system: move the camera's edge with it.</summary>
+    private void LateUpdate()
+    {
+        GameSession session = ship.Session;
+        StarSystemRegion region = session != null && session.Galaxy != null ? session.Galaxy.RegionAt(ship.Position) : null;
+        if (region == null || confiner.BoundingShape2D == region.Boundary)
+            return;
+        confiner.BoundingShape2D = region.Boundary;
+        confiner.InvalidateBoundingShapeCache();
+    }
 
     /// <summary>Puts this crew's view (flying and docked) in its part of the screen.</summary>
     public void SetView(Rect rect, bool quarter)
