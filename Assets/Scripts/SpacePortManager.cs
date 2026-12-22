@@ -26,6 +26,10 @@ public class SpacePortManager : MonoBehaviour
 
     [SerializeField] private float landingSpeed = 2f;
     [SerializeField] private float zDepthTarget = 5f;
+    [Tooltip("Height of the parked ships in the bay, from this port's position.")]
+    [SerializeField] private float bayY = -11.48f;
+    [Tooltip("Height a launching ship rises to before flying off, from this port's position.")]
+    [SerializeField] private float launchY = -8.4f;
     [Tooltip("Sideways space between ships parked in the bay at the same time.")]
     [SerializeField, Min(0f)] private float baySpacing = 3f;
 
@@ -92,8 +96,8 @@ public class SpacePortManager : MonoBehaviour
 
         yield return new WaitForSeconds(3.5f);
         ship.HullRenderer.sortingOrder = 0;
-        // Straight up out of the bay
-        Vector3 targetPosition = new Vector3(BayX(ship), -29.4f, 0);
+        // Straight up out of the bay (bay spots are measured from this port, so copies work anywhere)
+        Vector3 targetPosition = new Vector3(transform.position.x + BayX(ship), transform.position.y + launchY, 0);
 
         while (Vector3.Distance(shipTransform.position, targetPosition) > 0.01f)
         {
@@ -155,8 +159,8 @@ public class SpacePortManager : MonoBehaviour
     {
         Transform shipTransform = ship.transform;
         CinemachineCamera follow = ship.Rig.FollowCamera;
-        Vector3 targetPosition = new Vector3(BayX(ship), -32.48f, zDepthTarget);
-        Vector3 camTargetPosition = new Vector3(0, -21, follow.transform.position.z);
+        Vector3 targetPosition = new Vector3(transform.position.x + BayX(ship), transform.position.y + bayY, zDepthTarget);
+        Vector3 camTargetPosition = new Vector3(transform.position.x, transform.position.y, follow.transform.position.z);
         follow.Follow = null;
 
         Vector3 startPos = follow.transform.position;
@@ -249,6 +253,35 @@ public class SpacePortManager : MonoBehaviour
     /// <summary>The Upgrades list for a ship at this port (see UpgradeShop).</summary>
     public List<UpgradeOffer> CurrentOffers(Ship ship) =>
         ship != null ? UpgradeShop.Offers(session.Upgrades, port, UpgradeShop.LookupFor(ship)) : new List<UpgradeOffer>();
+
+    // ---------------------------------------------------------------- Fuel (step 16b)
+
+    private float FuelPrice => session.Markets != null ? session.Markets.Settings.fuelPrice : 1f;
+
+    /// <summary>Fuel a refill would put in now, and what it costs (all the crew can afford, up to full).</summary>
+    public (int units, int cost) RefuelQuote(Ship ship)
+    {
+        if (ship == null || (port.services & SpacePortDefinition.PortServices.Refuel) == 0)
+            return (0, 0);
+        int units = JumpRules.RefuelUnits(ship.Fuel, ship.FuelMax, ship.Credits, FuelPrice);
+        return (units, JumpRules.RefuelCost(units, FuelPrice));
+    }
+
+    /// <summary>Fills the tank as far as the crew can afford. True if any fuel went in.</summary>
+    public bool Refuel(Ship ship)
+    {
+        (int units, int cost) = RefuelQuote(ship);
+        if (units <= 0 || !ship.TrySpendCredits(cost))
+        {
+            if (ship != null && ship.Fuel < ship.FuelMax - 0.5f)
+                PortControlSays(ship, DialogTriggers.RefuelCantAfford);
+            return false;
+        }
+        ship.AddFuel(units);
+        PortControlSays(ship, DialogTriggers.Refueled);
+        session.RequestAutosave("refuel");
+        return true;
+    }
 
     // ---------------------------------------------------------------- Repairs and salvage
 

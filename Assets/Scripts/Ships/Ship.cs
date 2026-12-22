@@ -48,6 +48,8 @@ public class Ship : MonoBehaviour, ITradeParty
 
     /// <summary>(new balance, change). Change is negative when spending.</summary>
     public event Action<int, int> CreditsChanged;
+    /// <summary>Fuel changed (a jump, a refill); the argument is the new amount.</summary>
+    public event Action<float> FuelChanged;
     /// <summary>An item instance came aboard.</summary>
     public event Action<ItemInstance> CargoAdded;
     /// <summary>An item instance left the ship (sold, jettisoned...).</summary>
@@ -86,6 +88,9 @@ public class Ship : MonoBehaviour, ITradeParty
     public IReadOnlyList<ItemInstance> Cargo => State.cargo;
     public int CargoUnitsFree => State.CargoUnitsFree;
     public Vector2 Position => transform.position;
+    /// <summary>The solar system the ship is in now (step 16b), from where it is in the scene.</summary>
+    public SolarSystemDefinition StarSystem => session != null ? session.SystemAt(Position) : null;
+    public string SystemId => StarSystem != null ? StarSystem.Id : "";
     public bool IsNpc => false;
 
     public ShipHullDefinition Hull => hull;
@@ -168,7 +173,7 @@ public class Ship : MonoBehaviour, ITradeParty
     {
         speaker = speaker,
         speakerKey = speakerKey ?? "",
-        systemId = session != null ? session.CurrentSystemId : "",
+        systemId = SystemId,
         portId = portId ?? "",
         tone = Tone,
         listenerId = Id,
@@ -186,7 +191,7 @@ public class Ship : MonoBehaviour, ITradeParty
         {
             ("ship", DisplayName),
             ("credits", Credits.ToString("N0")),
-            ("system", session.CurrentSystem != null ? session.CurrentSystem.displayName : ""),
+            ("system", StarSystem != null ? StarSystem.displayName : ""),
         };
         DialogLine line = session.Dialog.Line(trigger, ask, all.ToArray());
         return !line.IsEmpty && ai.Post(speakerName, line.text, line.channel);
@@ -243,6 +248,44 @@ public class Ship : MonoBehaviour, ITradeParty
         return true;
     }
 
+    // ---------------------------------------------------------------- Fuel and jumps (step 16b)
+
+    public float Fuel => State.fuel;
+    /// <summary>The tank: the hull's base fuel (FuelTank parts come later).</summary>
+    public float FuelMax => hull != null ? hull.baseFuel : startingFuel;
+
+    /// <summary>How far one jump goes: the Hyperdrive's jump_range (0 without one).</summary>
+    public float JumpRange
+    {
+        get
+        {
+            UpgradeDefinition part = GetInstalled(UpgradeSlot.Hyperdrive);
+            InstalledUpgrade record = GetInstalledRecord(UpgradeSlot.Hyperdrive);
+            return part != null ? part.EffectiveStat(StatKeys.JumpRange, record != null ? record.condition : 1f, 0f) : 0f;
+        }
+    }
+
+    /// <summary>Uses fuel if the tank has enough. Returns false (and uses nothing) otherwise.</summary>
+    public bool TrySpendFuel(float amount)
+    {
+        if (amount < 0f || State.fuel + 0.0001f < amount)
+            return false;
+        state.fuel = Mathf.Max(0f, state.fuel - amount);
+        FuelChanged?.Invoke(state.fuel);
+        return true;
+    }
+
+    /// <summary>Adds fuel up to a full tank. Returns how much went in.</summary>
+    public float AddFuel(float amount)
+    {
+        float added = Mathf.Clamp(amount, 0f, Mathf.Max(0f, FuelMax - State.fuel));
+        if (added <= 0f)
+            return 0f;
+        state.fuel += added;
+        FuelChanged?.Invoke(state.fuel);
+        return added;
+    }
+
     // ---------------------------------------------------------------- Cargo
 
     public bool CanFit(ItemInstance item) =>
@@ -279,7 +322,7 @@ public class Ship : MonoBehaviour, ITradeParty
         if (item == null)
             return null;
         ItemInstance instance = ItemInstance.Create(item, source,
-            session != null ? session.CurrentSystemId : "", session != null ? session.Clock.Now : 0);
+            SystemId, session != null ? session.Clock.Now : 0);
         return AddCargo(instance) ? instance : null;
     }
 

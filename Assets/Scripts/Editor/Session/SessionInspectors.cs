@@ -109,7 +109,7 @@ public class GameSessionInspector : Editor
         }
 
         EditorGUILayout.Space();
-        EditorGUILayout.LabelField($"Sim time: {session.Clock.Now:0.0}s   System: {session.CurrentSystemId}", EditorStyles.boldLabel);
+        EditorGUILayout.LabelField($"Sim time: {session.Clock.Now:0.0}s   Home system: {(session.HomeSystem != null ? session.HomeSystem.Id : "-")}", EditorStyles.boldLabel);
         EditorGUILayout.LabelField($"Ledger rows: {session.Ledger.rows.Count}   Item totals: {session.Universe.itemHistory.Count}   Save format: {SaveMigrator.CurrentVersion}", EditorStyles.miniLabel);
         if (session.AutosaveBlocked)
             EditorGUILayout.HelpBox($"Autosave is off: slot {slot} couldn't be loaded. {session.Saves.LastError}", MessageType.Error);

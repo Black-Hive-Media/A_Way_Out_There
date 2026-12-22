@@ -17,6 +17,6 @@ MonoBehaviour:
   displayName: City Port
   portType: 3
   position: {x: 60, y: 25}
-  services: 69
+  services: 77
   personalityKey: city_friendly
   dockingCapacity: 4

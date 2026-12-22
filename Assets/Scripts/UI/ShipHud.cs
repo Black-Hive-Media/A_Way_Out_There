@@ -36,6 +36,9 @@ public class ShipHud : MonoBehaviour
     [SerializeField, Required] private TextMeshProUGUI cargoText;
     [SerializeField] private Image cargoFill;
     [SerializeField] private Image heatFill;
+    [Tooltip("Fuel left (step 16b): a fill and a label like \"Fuel 62/100\".")]
+    [SerializeField] private Image fuelFill;
+    [SerializeField] private TextMeshProUGUI fuelText;
 
     [Header("Compact (step 9c)")]
     [Tooltip("Radial fill around the hull icon.")]
@@ -87,6 +90,7 @@ public class ShipHud : MonoBehaviour
         ship.ConditionChanged += Refresh;
         ship.StateReplaced += Refresh;
         ship.UpgradeInstalled += OnUpgradeInstalled;
+        ship.FuelChanged += OnFuelChanged;
         Refresh();
     }
 
@@ -101,6 +105,7 @@ public class ShipHud : MonoBehaviour
         boundTo.ConditionChanged -= Refresh;
         boundTo.StateReplaced -= Refresh;
         boundTo.UpgradeInstalled -= OnUpgradeInstalled;
+        boundTo.FuelChanged -= OnFuelChanged;
         boundTo = null;
     }
 
@@ -113,6 +118,7 @@ public class ShipHud : MonoBehaviour
     private void OnCargoChanged(ItemInstance item) => Refresh();
     private void OnCapacityChanged(int max) => Refresh();
     private void OnUpgradeInstalled(UpgradeSlot slot) => Refresh();
+    private void OnFuelChanged(float fuel) => Refresh();
 
     /// <summary>Redraws every number and bar from the ship.</summary>
     public void Refresh()
@@ -128,6 +134,11 @@ public class ShipHud : MonoBehaviour
         cargoText.text = $"{ship.CargoUnitsUsed}/{ship.CargoUnitsMax}";
         if (cargoFill != null)
             cargoFill.fillAmount = ship.CargoUnitsMax > 0 ? Mathf.Clamp01((float)ship.CargoUnitsUsed / ship.CargoUnitsMax) : 0f;
+        int fuel = Mathf.FloorToInt(ship.Fuel), fuelMax = Mathf.FloorToInt(ship.FuelMax);
+        if (fuelText != null)
+            fuelText.text = $"Fuel {fuel}/{fuelMax}";
+        if (fuelFill != null)
+            fuelFill.fillAmount = fuelMax > 0 ? Mathf.Clamp01(ship.Fuel / ship.FuelMax) : 0f;
         RefreshCompact();
     }
 
@@ -144,7 +155,8 @@ public class ShipHud : MonoBehaviour
 
         bool full = ship.IsCargoFull;
         if (stripText != null)
-            stripText.text = $"{ship.Credits:N0} CR · {ship.CargoUnitsUsed}/{ship.CargoUnitsMax}" + (full ? " Full" : "");
+            stripText.text = $"{ship.Credits:N0} CR · {ship.CargoUnitsUsed}/{ship.CargoUnitsMax}" + (full ? " Full" : "")
+                + $" · Fuel {Mathf.FloorToInt(ship.Fuel)}";
         if (stripBackground != null)
             stripBackground.color = full ? wornColour : stripColour;
     }

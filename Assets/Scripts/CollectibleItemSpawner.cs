@@ -20,7 +20,8 @@ public class CollectibleItemSpawner : MonoBehaviour
 
     public LayerMask layersToIgnore; // Set "MapBoundary" layer here in Inspector
     [Header("Safe Zone Settings")]
-    public Collider2D mapBoundary; // Drag your Polygon/Composite Collider here
+    [Tooltip("Old (before step 16b): the one system's edge. Each system's own edge (Galaxy) is used now; remove once 16b is confirmed.")]
+    public Collider2D mapBoundary;
     public int maxSpawnAttempts = 10; // Failsafe to prevent infinite loops
 
 
@@ -55,7 +56,7 @@ public class CollectibleItemSpawner : MonoBehaviour
 
             // 2. CHECK: Is this specific point inside the map's collider?
             // Note: For CompositeColliders, set "Geometry Type" to "Polygons" for this to work.
-            if (mapBoundary.OverlapPoint(spawnPos))
+            if (session.Galaxy.Inside(spawnPos))
             {
                 // 3. SECOND CHECK: Is it clear of other asteroids/items?
                 if (!Physics2D.OverlapCircle(spawnPos, itemSpacingRadius, ~layersToIgnore))
@@ -68,10 +69,11 @@ public class CollectibleItemSpawner : MonoBehaviour
         // 4. Success? Spawn it.
         if (isValid)
         {
-            CollectibleItem selectedData = session.Items.PickSpawn(session.CurrentSystemId, ItemSpawnDefinition.Source.DebrisField, 1);
+            string systemId = session.SystemIdAt(spawnPos);
+            CollectibleItem selectedData = session.Items.PickSpawn(systemId, ItemSpawnDefinition.Source.DebrisField, 1);
             if (selectedData == null)
             {
-                Debug.LogWarning($"[Spawns] No item_spawns.csv row for DebrisField in {session.CurrentSystemId}; nothing spawned.", this);
+                Debug.LogWarning($"[Spawns] No item_spawns.csv row for DebrisField in {systemId}; nothing spawned.", this);
                 return;
             }
             SpawnItemWorldObject(selectedData, session.Items.PickVariant(selectedData), spawnPos);

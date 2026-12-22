@@ -1,0 +1,6 @@
+id,system_id,name,x,y,links
+ring_sol,sys_sol,Sol Jump Ring,-45,-25,sys_blue|sys_star|sys_green|sys_red
+ring_blue,sys_blue,Blue Jump Ring,-40,10,sys_sol|sys_green
+ring_green,sys_green,Green Jump Ring,-40,10,sys_blue|sys_red|sys_sol
+ring_red,sys_red,Red Jump Ring,-40,10,sys_green|sys_star|sys_sol
+ring_star,sys_star,Star Jump Ring,-40,10,sys_red|sys_sol

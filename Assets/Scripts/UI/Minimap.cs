@@ -138,7 +138,7 @@ public class Minimap : MonoBehaviour
     {
         minimap.Collect(ship, blips);
         Vector2 half = frame.rect.size * 0.5f;
-        Bounds bounds = minimap.SystemBounds;
+        Bounds bounds = minimap.SystemBounds(ship);
         Vector2 centre = ShowingSystem ? (Vector2)bounds.center : ship.Position;
         float range = ShowingSystem ? Mathf.Max(bounds.extents.x, bounds.extents.y) * 1.05f : localRange;
 
@@ -189,7 +189,7 @@ public class Minimap : MonoBehaviour
     {
         if (!icon.gameObject.activeSelf)
             icon.gameObject.SetActive(true);
-        icon.Show(blip, pos, rotation, distance, labelled: blip.kind == BlipKind.Port && (ShowingSystem || distance.Length > 0));
+        icon.Show(blip, pos, rotation, distance, labelled: (blip.kind == BlipKind.Port || blip.kind == BlipKind.JumpRing) && (ShowingSystem || distance.Length > 0));
     }
 
     private void Pulse()

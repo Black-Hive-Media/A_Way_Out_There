@@ -38,7 +38,7 @@ public static class DialogExchange
         {
             case DialogAction.OpenBuy: return (services & SpacePortDefinition.PortServices.Buy) != 0;
             case DialogAction.OpenUpgrades: return (services & SpacePortDefinition.PortServices.Upgrade) != 0;
-            case DialogAction.OpenRepairs: return (services & SpacePortDefinition.PortServices.Repair) != 0;
+            case DialogAction.OpenRepairs: return (services & (SpacePortDefinition.PortServices.Repair | SpacePortDefinition.PortServices.Refuel)) != 0;
             case DialogAction.OpenDeliveries:
                 return carryingPassengers || (services & SpacePortDefinition.PortServices.Deliveries) != 0;
             default: return true; // Sell and None: every port has a Sell page

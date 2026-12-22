@@ -13,8 +13,11 @@ public class GameSession : MonoBehaviour
     [Tooltip("Assets/Data/ContentDatabase.asset. Used to look content up by id.")]
     [SerializeField, Required] private ContentDatabase content;
 
-    [Tooltip("The system this scene is.")]
+    [Tooltip("Home system: where a position outside every system's area counts as being (ships start here).")]
     [SerializeField, Required] private SolarSystemDefinition currentSystem;
+
+    [Tooltip("Every system's area in the scene and its Jump Rings (step 16b).")]
+    [SerializeField, Required] private Galaxy galaxy;
 
     [Tooltip("Every player ship in the scene. Saved, loaded and ticked in this order.")]
     [SerializeField, Required] private List<Ship> ships = new List<Ship>();
@@ -62,8 +65,21 @@ public class GameSession : MonoBehaviour
     /// <summary>True when autosave is off because the slot couldn't be loaded (so it isn't overwritten).</summary>
     public bool AutosaveBlocked => autosaveBlocked;
 
-    public SolarSystemDefinition CurrentSystem => currentSystem;
-    public string CurrentSystemId => currentSystem != null ? currentSystem.Id : "";
+    public SolarSystemDefinition HomeSystem => currentSystem;
+    public Galaxy Galaxy => galaxy;
+
+    /// <summary>The system a scene position is in (step 16b: crews can be in different systems).</summary>
+    public SolarSystemDefinition SystemAt(Vector2 world)
+    {
+        StarSystemRegion region = galaxy != null ? galaxy.RegionAt(world) : null;
+        return region != null && region.System != null ? region.System : currentSystem;
+    }
+
+    public string SystemIdAt(Vector2 world)
+    {
+        SolarSystemDefinition system = SystemAt(world);
+        return system != null ? system.Id : "";
+    }
 
     private void Awake()
     {
@@ -105,13 +121,13 @@ public class GameSession : MonoBehaviour
             return;
         foreach (Ship ship in ships)
             if (ship != null && ship.Id == item.shipId)
-                Deliveries.EnsureContract(ship, item, CurrentSystemId, universe.clock.Now);
+                Deliveries.EnsureContract(ship, item, ship.SystemId, universe.clock.Now);
     }
 
     /// <summary>Lands the ship's passengers bound for this port, pays them out and writes a ledger row each.</summary>
     public List<DeliveryResult> CompleteDeliveries(Ship ship, SpacePortDefinition port)
     {
-        List<DeliveryResult> results = Deliveries.CompleteAt(ship, port, CurrentSystemId, universe.clock.Now);
+        List<DeliveryResult> results = Deliveries.CompleteAt(ship, port, port.system != null ? port.system.Id : ship.SystemId, universe.clock.Now);
         foreach (DeliveryResult r in results)
             Record(LedgerEvent.Delivered, r.passenger, fromShipId: ship.Id, portId: port.Id, price: r.reward + r.bonus);
         return results;
@@ -197,17 +213,18 @@ public class GameSession : MonoBehaviour
     private void OnApplicationQuit() => SaveNow("quit");
 
     /// <summary>
-    /// What an item is worth here: the best price a port in the current system pays for it now,
+    /// What an item is worth at a place: the best price a port in that system pays for it now,
     /// else its base value. Ship-to-ship offers start at this price.
     /// </summary>
-    public int LocalPrice(ItemInstance item)
+    public int LocalPrice(ItemInstance item, Vector2 where)
     {
         CollectibleItem definition = item != null ? item.Resolve(content) : null;
         if (definition == null)
             return 0;
         int best = 0;
+        SolarSystemDefinition system = SystemAt(where);
         foreach (SpacePortDefinition port in content.All<SpacePortDefinition>())
-            if (port.system == currentSystem && Markets.SellsItem(port.Id, definition))
+            if (port.system == system && Markets.SellsItem(port.Id, definition))
                 best = Mathf.Max(best, Markets.QuoteSale(port.Id, item));
         return best > 0 ? best : Mathf.Max(1, definition.baseValue);
     }

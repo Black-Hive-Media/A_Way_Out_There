@@ -231,4 +231,14 @@ public static class DialogTriggers
     public const string PortAnswerDeliveries = "PortAnswerDeliveries";
     public const string PortAnswerVisiting = "PortAnswerVisiting";
     public const string PortAnswerLeave = "PortAnswerLeave";
+
+    // Jump Rings and fuel (step 16b)
+    public const string JumpRingOffer = "JumpRingOffer";
+    public const string JumpStart = "JumpStart";
+    public const string JumpArrived = "JumpArrived";
+    public const string JumpOutOfRange = "JumpOutOfRange";
+    public const string JumpNeedsFuel = "JumpNeedsFuel";
+    public const string JumpStay = "JumpStay";
+    public const string Refueled = "Refueled";
+    public const string RefuelCantAfford = "RefuelCantAfford";
 }

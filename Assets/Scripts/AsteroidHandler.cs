@@ -128,12 +128,13 @@ public class AsteroidHandler : MonoBehaviour, IMineable
             return;
         }
         ItemSpawnDefinition.Source source = ItemSpawnDefinition.ForAsteroid(asteriodSize);
+        string systemId = session.SystemIdAt(transform.position);
         for (int i = 0; i < finalCount; i++)
         {
-            CollectibleItem selectedItem = session.Items.PickSpawn(session.CurrentSystemId, source, minerLaserTier);
+            CollectibleItem selectedItem = session.Items.PickSpawn(systemId, source, minerLaserTier);
             if (selectedItem == null)
             {
-                Debug.LogWarning($"[Spawns] No item_spawns.csv row for {source} in {session.CurrentSystemId} (laser tier {minerLaserTier}); {name} dropped nothing.", this);
+                Debug.LogWarning($"[Spawns] No item_spawns.csv row for {source} in {systemId} (laser tier {minerLaserTier}); {name} dropped nothing.", this);
                 return;
             }
             SpawnDroppedItem(selectedItem, session.Items.PickVariant(selectedItem));

@@ -24,7 +24,8 @@ public class AsteroidSpawner : MonoBehaviour
     private List<GameObject> activeAsteroids = new List<GameObject>();
 
     [Header("Safe Zone Settings")]
-    public Collider2D mapBoundary; // Drag your Polygon/Composite Collider here
+    [Tooltip("Old (before step 16b): the one system's edge. Each system's own edge (Galaxy) is used now; remove once 16b is confirmed.")]
+    public Collider2D mapBoundary;
     public int maxSpawnAttempts = 10; // Failsafe to prevent infinite loops
 
     private void Awake() => Wiring.Check(this);
@@ -88,7 +89,7 @@ public class AsteroidSpawner : MonoBehaviour
              
             // 2. CHECK: Is this specific point inside the map's collider?
             // Note: For CompositeColliders, set "Geometry Type" to "Polygons" for this to work.
-            if (mapBoundary.OverlapPoint(spawnPos))
+            if (session.Galaxy.Inside(spawnPos))
             {
                 // 3. SECOND CHECK: Is it clear of other asteroids/items?
                 if (!Physics2D.OverlapCircle(spawnPos, itemSpacingRadius, ~layersToIgnore))

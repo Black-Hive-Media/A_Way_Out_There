@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 53d228f4177424547b01fddd8546d19e, type: 3}
+  m_Name: ring_blue
+  m_EditorClassIdentifier: Assembly-CSharp::JumpRingDefinition
+  id: ring_blue
+  system: {fileID: 11400000, guid: 7efa200f816dd334d8c3fd6d76b80af2, type: 2}
+  displayName: Blue Jump Ring
+  position: {x: -40, y: 10}
+  links:
+  - {fileID: 11400000, guid: e5c424d799bc78e4bb33b7a8f531f2eb, type: 2}
+  - {fileID: 11400000, guid: 699598187797f1345bc046d51b36447e, type: 2}

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Draws NPC traders as ships while they are in the player's system (design: "An NPC becomes a
+/// Draws NPC traders as ships while they are in a system a crew is in (design: "An NPC becomes a
 /// visible ship only in a system a player is in"). Everywhere else they stay timers in the economy
 /// tick. Ships are placed from each trader's saved trip (NpcShipPath), so loading a save, pausing or
 /// changing the tick never puts them out of step. One per scene, on the NpcShips object, with the
@@ -34,7 +34,7 @@ public class NpcShipManager : MonoBehaviour
     [Tooltip("The scene's GameSession (economy, clock, current system).")]
     [SerializeField, Required] private GameSession session;
 
-    [Tooltip("Where ships enter and leave this system. Trip times assume the system centre (0, 0).")]
+    [Tooltip("Where ships enter and leave a system with no Jump Ring, from its centre. Trip times assume the centre (0, 0).")]
     [SerializeField] private Vector2 jumpPoint = Vector2.zero;
 
     [Tooltip("Ships park up to this far from a port's position, each in its own spot.")]
@@ -52,6 +52,8 @@ public class NpcShipManager : MonoBehaviour
     /// <summary>NPCs drawn off their route (flying over to dock, step 12b), and where their route would put them.</summary>
     private readonly Dictionary<string, Vector2> detours = new Dictionary<string, Vector2>();
     private readonly Dictionary<string, Vector2> routePositions = new Dictionary<string, Vector2>();
+    /// <summary>Systems with a crew in them this frame (NPC ships are drawn only there).</summary>
+    private readonly List<StarSystemRegion> crewSystems = new List<StarSystemRegion>();
 
     /// <summary>NPC ids with a visible ship right now.</summary>
     public IReadOnlyCollection<string> VisibleNpcIds => views.Keys;
@@ -102,10 +104,19 @@ public class NpcShipManager : MonoBehaviour
 
         if (economy != null)
         {
-            string systemId = session.CurrentSystemId;
+            crewSystems.Clear();
+            foreach (Ship crew in session.Ships)
+                if (crew != null && crew.isActiveAndEnabled)
+                {
+                    StarSystemRegion region = session.Galaxy.RegionAt(crew.Position);
+                    if (region != null && !crewSystems.Contains(region))
+                        crewSystems.Add(region);
+                }
             double now = session.Clock.Now;
             foreach (NpcTraderState npc in economy.State.npcs)
-                ShowIfHere(economy, npc, systemId, now);
+                foreach (StarSystemRegion region in crewSystems)
+                    if (ShowIfHere(economy, npc, region, now))
+                        break;
         }
 
         toRemove.Clear();
@@ -121,16 +132,23 @@ public class NpcShipManager : MonoBehaviour
         }
     }
 
-    private void ShowIfHere(EconomySimulation economy, NpcTraderState npc, string systemId, double now)
+    /// <summary>Draws the NPC if its trip puts it in this system now. True if it's drawn.</summary>
+    private bool ShowIfHere(EconomySimulation economy, NpcTraderState npc, StarSystemRegion region, double now)
     {
         SpacePortDefinition origin = economy.FindPort(npc.originPortId);
         SpacePortDefinition destination = economy.FindPort(npc.destinationPortId);
         NpcTraderArchetype archetype = economy.FindArchetype(npc.archetypeId);
-        if (destination == null || archetype == null)
-            return;
+        if (destination == null || archetype == null || region.System == null)
+            return false;
 
-        NpcShipPath.Pose pose = NpcShipPath.Evaluate(origin, destination, npc.Progress(now), systemId,
-            economy.Distance(origin, destination), jumpPoint, NpcShipPath.ParkingOffset(npc.id, parkingRadius), jumpFadeDistance);
+        // Ships come and go through the system's Jump Ring (step 16b), else the jump point.
+        JumpRing ring = session.Galaxy.ArrivalRing(region.System);
+        Vector2 gate = ring != null ? ring.Ring.position : jumpPoint;
+        NpcShipPath.Pose pose = NpcShipPath.Evaluate(origin, destination, npc.Progress(now), region.System.Id,
+            economy.Distance(origin, destination), gate, NpcShipPath.ParkingOffset(npc.id, parkingRadius), jumpFadeDistance);
+        if (!pose.visible)
+            return false;
+        pose.position = region.ToWorld(pose.position);
         routePositions[npc.id] = pose.position;
         if (detours.TryGetValue(npc.id, out Vector2 detour))
         {
@@ -141,14 +159,11 @@ public class NpcShipManager : MonoBehaviour
             pose.visible = true;
             pose.jumpFade = 1f;
         }
-        if (!pose.visible)
-            return;
-
         if (archetype.shipSprite == null)
         {
             if (warnedNoSprite.Add(archetype.Id))
                 Debug.LogWarning($"[NpcShips] {archetype.Id} has no Ship Sprite, so its traders aren't drawn. Set ship_sprite in npc_archetypes.csv and re-import.", archetype);
-            return;
+            return true;
         }
 
         if (!views.TryGetValue(npc.id, out NpcShipView view) || view == null)
@@ -158,5 +173,6 @@ public class NpcShipManager : MonoBehaviour
         }
         view.Show(archetype, npc.name, pose, look, Time.deltaTime);
         shownThisFrame.Add(npc.id);
+        return true;
     }
 }

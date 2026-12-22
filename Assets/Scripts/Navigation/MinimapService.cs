@@ -37,7 +37,7 @@ public class MinimapService : MonoBehaviour
 {
     [SerializeField, Required] private GameSession session;
     [SerializeField, Required] private NpcShipManager npcShips;
-    [Tooltip("The system's edge (the MapBoundary collider). The System zoom fits it, and the map draws its outline.")]
+    [Tooltip("Home system's edge, used when a ship is outside every system's area. Each system's own edge comes from the Galaxy.")]
     [SerializeField, Required] private Collider2D boundary;
 
     [Header("Icons")]
@@ -53,8 +53,14 @@ public class MinimapService : MonoBehaviour
     private readonly List<MinimapMarker> markers = new List<MinimapMarker>();
     private readonly HashSet<string> destinations = new HashSet<string>();
 
-    /// <summary>The system's edge in world space.</summary>
-    public Bounds SystemBounds => boundary.bounds;
+    [SerializeField] private Color ringOutOfRangeColor = new Color(0.55f, 0.55f, 0.6f);
+
+    /// <summary>The edge of the system this ship is in, in world space.</summary>
+    public Bounds SystemBounds(Ship viewer)
+    {
+        StarSystemRegion region = viewer != null ? session.Galaxy.RegionAt(viewer.Position) : null;
+        return region != null ? region.Bounds : boundary.bounds;
+    }
 
     private void Awake() => Wiring.Check(this);
 
@@ -79,13 +85,18 @@ public class MinimapService : MonoBehaviour
         if (viewer == null)
             return;
 
+        // Only what's in the viewer's own system (step 16b)
+        StarSystemRegion here = session.Galaxy.RegionAt(viewer.Position);
+        bool Here(Vector2 p) => here == null || session.Galaxy.RegionAt(p) == here;
+
         into.Add(ShipBlip(viewer, BlipKind.OwnShip, false));
         foreach (Ship crew in session.Ships)
-            if (crew != null && crew != viewer && crew.isActiveAndEnabled)
+            if (crew != null && crew != viewer && crew.isActiveAndEnabled && Here(crew.Position))
                 into.Add(ShipBlip(crew, BlipKind.Crew, DockRequestPending(viewer, crew)));
 
         foreach (NpcShipManager.VisibleShip npc in npcShips.VisibleShips())
-            into.Add(new MapBlip
+            if (Here(npc.position))
+                into.Add(new MapBlip
             {
                 kind = BlipKind.Npc,
                 position = npc.position,
@@ -100,14 +111,14 @@ public class MinimapService : MonoBehaviour
                 destinations.Add(d.destinationPortId);
 
         foreach (MinimapMarker m in markers)
-            if (m != null && m.isActiveAndEnabled)
+            if (m != null && m.isActiveAndEnabled && Here(m.transform.position))
                 into.Add(new MapBlip
                 {
                     kind = m.Kind,
                     position = m.transform.position,
                     icon = m.Icon,
                     label = m.Label,
-                    color = m.Tint,
+                    color = m.Ring != null && !AnyLinkInRange(m.Ring, viewer) ? ringOutOfRangeColor : m.Tint,
                     highlight = destinations.Contains(m.Id),
                 });
     }
@@ -122,6 +133,15 @@ public class MinimapService : MonoBehaviour
         color = ColorOf(ship),
         highlight = highlight,
     };
+
+    /// <summary>Greyed out when the ship's Hyperdrive can't reach any of the ring's links.</summary>
+    private static bool AnyLinkInRange(JumpRing ring, Ship viewer)
+    {
+        foreach (SolarSystemDefinition to in ring.Ring.links)
+            if (to != null && JumpRingDefinition.Distance(ring.Ring.system, to) <= viewer.JumpRange + 0.001f)
+                return true;
+        return false;
+    }
 
     private bool DockRequestPending(Ship a, Ship b)
     {

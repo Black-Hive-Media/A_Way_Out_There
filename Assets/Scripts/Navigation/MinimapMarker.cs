@@ -1,8 +1,8 @@
 using UnityEngine;
 
 /// <summary>
-/// Puts a fixed thing (a port; Jump Rings in step 16b) on every minimap. Registers with the scene's
-/// MinimapService while enabled. On a port, its id and name come from the SpacePortManager beside it.
+/// Puts a fixed thing (a port, a Jump Ring) on the minimaps of crews in its system. Registers with the
+/// scene's MinimapService while enabled. On a port or ring, its id and name come from the component beside it.
 /// </summary>
 public class MinimapMarker : MonoBehaviour
 {
@@ -14,17 +14,24 @@ public class MinimapMarker : MonoBehaviour
     [SerializeField] private string label = "";
 
     private SpacePortManager port;
+    private JumpRing ring;
 
     public BlipKind Kind => kind;
     public Sprite Icon => icon;
     public Color Tint => tint;
-    public string Id => port != null ? port.PortId : name;
+    public string Id => port != null ? port.PortId : ring != null ? ring.Ring.Id : name;
+    /// <summary>The Jump Ring this marks, or null.</summary>
+    public JumpRing Ring => ring;
 
     public string Label
     {
         get
         {
-            if (!string.IsNullOrEmpty(label) || port == null || port.Port == null)
+            if (!string.IsNullOrEmpty(label))
+                return label;
+            if (ring != null)
+                return ring.Label;
+            if (port == null || port.Port == null)
                 return label;
             return string.IsNullOrWhiteSpace(port.Port.displayName) ? port.Port.name : port.Port.displayName;
         }
@@ -34,6 +41,7 @@ public class MinimapMarker : MonoBehaviour
     {
         Wiring.Check(this);
         port = GetComponent<SpacePortManager>();
+        ring = GetComponent<JumpRing>();
     }
 
     private void OnEnable()
