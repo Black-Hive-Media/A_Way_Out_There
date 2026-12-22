@@ -220,4 +220,15 @@ public static class DialogTriggers
     // Port Control
     public const string PortWelcome = "PortWelcome";
     public const string PortFarewell = "PortFarewell";
+    /// <summary>The arrival exchange's opening line ("What brings you in?"); dialog_replies.csv rows use it as their exchange key.</summary>
+    public const string PortArrival = "PortArrival";
+    /// <summary>The opening line for a worn ship ("You look a bit dinged up...").</summary>
+    public const string PortArrivalWorn = "PortArrivalWorn";
+    public const string PortAnswerSell = "PortAnswerSell";
+    public const string PortAnswerBuy = "PortAnswerBuy";
+    public const string PortAnswerUpgrades = "PortAnswerUpgrades";
+    public const string PortAnswerRepairs = "PortAnswerRepairs";
+    public const string PortAnswerDeliveries = "PortAnswerDeliveries";
+    public const string PortAnswerVisiting = "PortAnswerVisiting";
+    public const string PortAnswerLeave = "PortAnswerLeave";
 }

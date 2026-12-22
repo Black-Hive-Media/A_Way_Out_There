@@ -25,6 +25,13 @@ public class SpacePortUI : MonoBehaviour
     [SerializeField] private bool autoSellOnDock = false;
     public Animator animator;
 
+    [Header("Launching")]
+    [Tooltip("On the menu panel: greys out and locks the whole menu the moment Launch is pressed.")]
+    [SerializeField, Required] private CanvasGroup menuGroup;
+    [Tooltip("The Launch buttons' labels; they read the launching text until the ship has left.")]
+    [SerializeField] private TMPro.TextMeshProUGUI[] launchLabels = new TMPro.TextMeshProUGUI[0];
+    [SerializeField] private string launchingText = "Launching...";
+
     [Header("Pages")]
     [Tooltip("Objects shown on the Sell page: the Inventory list, the Sell All button...")]
     [SerializeField] private GameObject[] sellPage = new GameObject[0];
@@ -233,8 +240,11 @@ public class SpacePortUI : MonoBehaviour
             cargoText.text = $"Cargo {current.CargoUnitsUsed}/{current.CargoUnitsMax}";
     }
 
-    /// <summary>The port calls this when the ship has landed.</summary>
-    public void OpenMenu(SpacePortManager at)
+    /// <summary>
+    /// The port calls this when the ship has landed. `start` is what the crew told Port Control they
+    /// came for (step 13b); without it, arrivals show first, else Sell.
+    /// </summary>
+    public void OpenMenu(SpacePortManager at, DialogAction start = DialogAction.None)
     {
         port = at;
         SubscribeTabs();
@@ -255,10 +265,20 @@ public class SpacePortUI : MonoBehaviour
 
         RefreshList();
         RefreshMarket();
-        if (arrivals.Count > 0)
-            ShowDeliveriesPage();
-        else
-            ShowSellPage();
+        switch (start)
+        {
+            case DialogAction.OpenSell: ShowSellPage(); break;
+            case DialogAction.OpenBuy: ShowBuyPage(); break;
+            case DialogAction.OpenUpgrades: ShowUpgradesPage(); break;
+            case DialogAction.OpenRepairs: ShowRepairsPage(); break;
+            case DialogAction.OpenDeliveries: ShowDeliveriesPage(); break;
+            default:
+                if (arrivals.Count > 0)
+                    ShowDeliveriesPage();
+                else
+                    ShowSellPage();
+                break;
+        }
         SubscribeToEconomy();
         UpdateEventBanner();
         Session.RequestAutosave("dock");
@@ -341,13 +361,30 @@ public class SpacePortUI : MonoBehaviour
             emptyUpgradesMessage.SetActive(page == Page.Upgrades && upgradesContentParent != null && upgradeRowCount == 0);
     }
 
-    /// <summary>Launches this ship back into space. Hook the Launch button here.</summary>
+    /// <summary>
+    /// Launches this ship back into space. Hook the Launch button here. The menu shows it at once
+    /// (locked, "Launching...") while the doors open, and ignores further presses.
+    /// </summary>
     public void Launch()
     {
-        if (port == null || !MenuOpen)
+        if (port == null || !MenuOpen || launching)
             return;
+        ShowLaunching(true);
         port.Launch(ship);
         CloseMenu();
+    }
+
+    private bool launching;
+    private string[] launchLabelTexts;
+
+    private void ShowLaunching(bool on)
+    {
+        launching = on;
+        menuGroup.interactable = !on;
+        launchLabelTexts ??= Array.ConvertAll(launchLabels, l => l != null ? l.text : "");
+        for (int i = 0; i < launchLabels.Length; i++)
+            if (launchLabels[i] != null)
+                launchLabels[i].text = on ? launchingText : launchLabelTexts[i];
     }
 
     public void CloseMenu()
@@ -370,6 +407,7 @@ public class SpacePortUI : MonoBehaviour
             if (go != null) go.SetActive(true);
         menuPanel.SetActive(false);
         arrivals.Clear();
+        ShowLaunching(false);
     }
 
     // ---------------------------------------------------------------- Sell page

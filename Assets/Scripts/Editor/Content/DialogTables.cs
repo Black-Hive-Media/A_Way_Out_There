@@ -60,3 +60,45 @@ public sealed class DialogLineTable : ContentTable<DialogLineDefinition>
         d.systemId, d.portId,
     };
 }
+
+/// <summary>
+/// dialog_replies.csv (step 13b). Columns: id, exchange_key (the opening line's trigger, e.g.
+/// PortArrival), order, label, action (None, OpenSell, OpenBuy, OpenUpgrades, OpenRepairs,
+/// OpenDeliveries), answer_trigger.
+/// </summary>
+public sealed class DialogReplyTable : ContentTable<DialogReplyDefinition>
+{
+    public override string FileName => "dialog_replies.csv";
+    public override string ContentFolder => "DialogReplies";
+    public override string[] Columns => new[] { "id", "exchange_key", "order", "label", "action", "answer_trigger" };
+
+    [MenuItem(ContentEditorUtility.MenuRoot + "Import CSV/Dialog Replies", priority = 57)]
+    private static void ImportMenu() => ContentCsvImporter.ImportSingle(new DialogReplyTable());
+
+    [MenuItem(ContentEditorUtility.MenuRoot + "Export CSV/Dialog Replies", priority = 76)]
+    private static void ExportMenu() => ContentCsvImporter.Export(new DialogReplyTable());
+
+    protected override void Apply(DialogReplyDefinition r, CsvRow row, ContentImportReport report)
+    {
+        string where = $"{FileName} row {row.RowNumber}";
+        if (row.Has("exchange_key")) r.exchangeKey = row.Text("exchange_key").Trim();
+        r.order = TableCells.Int(row, "order", r.order, where, report);
+        if (row.Has("label")) r.label = row.Text("label").Trim();
+        if (row.Has("action"))
+        {
+            string text = row.Text("action").Trim();
+            if (text.Length == 0)
+                r.action = DialogAction.None;
+            else if (Enum.TryParse(text, true, out DialogAction action) && Enum.IsDefined(typeof(DialogAction), action))
+                r.action = action;
+            else
+                report.Error($"{where}: action '{text}' isn't one of {string.Join(", ", Enum.GetNames(typeof(DialogAction)))}.", r);
+        }
+        if (row.Has("answer_trigger")) r.answerTrigger = row.Text("answer_trigger").Trim();
+        if (string.IsNullOrEmpty(r.exchangeKey) || string.IsNullOrEmpty(r.label))
+            report.Error($"{where}: exchange_key and label are needed.", r);
+    }
+
+    protected override string[] ToRow(DialogReplyDefinition r, ContentImportReport report) =>
+        new[] { r.Id, r.exchangeKey, TableCells.Num(r.order), r.label, r.action.ToString(), r.answerTrigger };
+}

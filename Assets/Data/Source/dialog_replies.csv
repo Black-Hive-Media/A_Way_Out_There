@@ -1,0 +1,8 @@
+id,exchange_key,order,label,action,answer_trigger,notes
+dlr_port_sell,PortArrival,10,Selling cargo,OpenSell,PortAnswerSell,Replies show only for pages the port has
+dlr_port_buy,PortArrival,20,Buying supplies,OpenBuy,PortAnswerBuy,
+dlr_port_upgrades,PortArrival,30,Upgrades,OpenUpgrades,PortAnswerUpgrades,
+dlr_port_repairs,PortArrival,40,Repairs,OpenRepairs,PortAnswerRepairs,Moves to the top when the hull or a part is below 50%
+dlr_port_deliveries,PortArrival,50,Deliveries,OpenDeliveries,PortAnswerDeliveries,
+dlr_port_visiting,PortArrival,90,Just visiting,None,PortAnswerVisiting,
+dlr_port_leave,PortArrival,95,"Never mind, heading out",Leave,PortAnswerLeave,Also what Cancel (B / Esc) does; the ship turns round without docking
