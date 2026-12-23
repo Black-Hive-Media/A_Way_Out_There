@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 865e3939951f91e4cb3de6a542a3bee6, type: 3}
+  m_Name: goal_station_construction
+  m_EditorClassIdentifier: Assembly-CSharp::GoalTemplateDefinition
+  id: goal_station_construction
+  theme: construction
+  title: Station construction
+  storyIntro: A new dock is being built at {port} in {system}, and the builders need ore!
+  storyMilestones:
+  - The dock's frame is up. More ore, please!
+  - 'Halfway there: the builders are humming happily.'
+  - The last panels are going on. Nearly done!
+  storySuccess: The new dock at {port} is open! Thank you, everyone who hauled ore.
+  storyExpired: The dock isn't finished yet, but the builders are grateful for every load. They'll get there!
+  acceptedItems: []
+  acceptedCategoryIds:
+  - cat_refinable
+  twist: 1
+  minCondition: 0.8
+  dropoffPorts:
+  - {fileID: 11400000, guid: 46f87ceb9502b084e83f03bf28b0342e, type: 2}
+  targetPointsLocal: 24
+  durationHoursMin: 2
+  durationHoursMax: 4
+  contributionPremium: 1.25

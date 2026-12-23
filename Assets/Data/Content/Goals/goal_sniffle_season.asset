@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 865e3939951f91e4cb3de6a542a3bee6, type: 3}
+  m_Name: goal_sniffle_season
+  m_EditorClassIdentifier: Assembly-CSharp::GoalTemplateDefinition
+  id: goal_sniffle_season
+  theme: sniffles
+  title: Sniffle season
+  storyIntro: Achoo! {system} has a case of the space sniffles. Bring medical supplies to {port}.
+  storyMilestones:
+  - The first tissues have arrived. Everyone sounds a little less stuffy.
+  - Half the station is feeling better already!
+  - Just a few sniffles left. Keep it up!
+  storySuccess: Everyone in {system} is feeling better. Thanks for the get-well deliveries!
+  storyExpired: The sniffles are fading on their own now. Every bandage helped!
+  acceptedItems: []
+  acceptedCategoryIds:
+  - cat_medical
+  twist: 2
+  minCondition: 0.8
+  dropoffPorts:
+  - {fileID: 11400000, guid: 97e36191a89440248a4a1c970f01537f, type: 2}
+  - {fileID: 11400000, guid: cdf6201b4b6bfee49b1f5d042aa06d30, type: 2}
+  targetPointsLocal: 18
+  durationHoursMin: 2
+  durationHoursMax: 4
+  contributionPremium: 1.25

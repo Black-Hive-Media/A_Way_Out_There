@@ -58,6 +58,12 @@ public class ShipHud : MonoBehaviour
     [Tooltip("Who is aboard, where to, and the bonus countdown.")]
     [SerializeField] private TextMeshProUGUI deliveryText;
 
+    [Header("Community goal (step 15)")]
+    [Tooltip("The goal ticker: the goal in this system (else the soonest one), its progress and time left.")]
+    [SerializeField] private TextMeshProUGUI goalText;
+    [Tooltip("Optional: while the big map is held, the ticker also says what the goal needs.")]
+    [SerializeField] private Minimap minimap;
+
     [Header("Colours")]
     [SerializeField] private Color goodColour = new Color(0.35f, 0.85f, 0.75f);
     [SerializeField] private Color wornColour = new Color(1f, 0.72f, 0.2f);
@@ -69,6 +75,7 @@ public class ShipHud : MonoBehaviour
     private Ship boundTo;
     private float pulseUntil = -1f;
     private float nextDeliveryRefresh;
+    private float nextGoalRefresh;
 
     /// <summary>Which colour a condition (0..1) shows: good above 50%, worn at 50% and below, bad at 25% and below.</summary>
     public enum Band { Good, Worn, Bad }
@@ -208,6 +215,11 @@ public class ShipHud : MonoBehaviour
             nextDeliveryRefresh = Time.unscaledTime + 0.5f;
             deliveryText.text = DeliveryLine();
         }
+        if (goalText != null && Time.unscaledTime >= nextGoalRefresh)
+        {
+            nextGoalRefresh = Time.unscaledTime + 0.25f;
+            goalText.text = GoalLine();
+        }
         if (stripText != null)
         {
             float left = pulseUntil - Time.unscaledTime;
@@ -219,6 +231,32 @@ public class ShipHud : MonoBehaviour
             heatFill.fillAmount = ship.Tractor.Heat01;
             heatFill.color = ship.Tractor.IsOverheated ? badColour : heatColour;
         }
+    }
+
+    /// <summary>"★ Sniffle season 40% · 1h 12m" for the goal in this system, else "… in Green System" for the soonest one.</summary>
+    private string GoalLine()
+    {
+        GoalService goals = ship.Session != null ? ship.Session.Goals : null;
+        if (goals == null)
+            return "";
+        GoalState goal = goals.GoalIn(ship.SystemId);
+        bool elsewhere = goal == null;
+        if (elsewhere)
+        {
+            List<GoalState> showing = goals.Showing();
+            goal = showing.Find(g => g.status == GoalStatus.Active);
+            if (goal == null)
+                return "";
+        }
+        GoalTemplateDefinition t = goals.Template(goal);
+        string title = GoalService.Title(t, goal);
+        if (goal.status == GoalStatus.Met)
+            return $"★ {title}: done!";
+        string where = elsewhere && t != null && t.System != null ? $" in {t.System.displayName}" : "";
+        string line = $"★ {title}{where} {Mathf.RoundToInt(goal.Progress * 100f)}% · {GoalService.FormatTime(goals.SecondsLeft(goal))}";
+        if (minimap != null && minimap.IsExpanded)
+            line += $"\n<size=80%>{ship.Session.Brief(goal).oneLine}</size>";
+        return line;
     }
 
     /// <summary>"Fuego → City Port · bonus 2:31" for the passenger whose bonus ends first.</summary>

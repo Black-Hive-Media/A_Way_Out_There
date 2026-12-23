@@ -12,4 +12,6 @@ public static class ItemCategories
     public const string LivingCargo = "cat_living_cargo";
     /// <summary>What perishable goods become (Expired Medicine...). Ports buy it cheaply; none sell it.</summary>
     public const string Spoiled = "cat_spoiled";
+    /// <summary>Wreckage that floats in a system while a cleanup goal runs (step 15).</summary>
+    public const string SpaceJunk = "cat_space_junk";
 }

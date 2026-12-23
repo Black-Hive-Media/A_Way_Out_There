@@ -59,6 +59,14 @@ public class EconomySettings : ContentDefinition
     [Tooltip("Credits a port charges for one unit of fuel.")]
     [Min(0)] public float fuelPrice = 1f;
 
+    [Header("Community goals (step 15)")]
+    [Tooltip("How many community goals run at once (2 or 3), each in a different system.")]
+    [Range(2, 3)] public int activeGoals = 2;
+    [Tooltip("Every running goal's deadline is at least this many minutes from every other.")]
+    [Min(0)] public float goalStaggerMinutes = 30f;
+    [Tooltip("A goal met early shows its success story for this many minutes, then frees its slot.")]
+    [Min(0)] public float goalShowcaseMinutes = 10f;
+
     [Header("NPC traders")]
     [Tooltip("Most NPC traders in the whole universe.")]
     [Min(0)] public int maxNpcsTotal = 24;

@@ -138,13 +138,15 @@ public sealed class ItemVariantTable : ContentTable<ItemVariantDefinition>
 
 /// <summary>
 /// item_spawns.csv. Columns: id, system_id, item_id, source (DebrisField, AsteroidTiny,
-/// AsteroidSmall, AsteroidMedium, AsteroidLarge), weight, min_laser_tier.
+/// AsteroidSmall, AsteroidMedium, AsteroidLarge), weight, min_laser_tier, goal_id (optional: only
+/// spawns while that community goal runs).
 /// </summary>
 public sealed class ItemSpawnTable : ContentTable<ItemSpawnDefinition>
 {
     public override string FileName => "item_spawns.csv";
     public override string ContentFolder => "ItemSpawns";
-    public override string[] Columns => new[] { "id", "system_id", "item_id", "source", "weight", "min_laser_tier" };
+    public override int ImportOrder => 160; // after goals.csv (goal_id)
+    public override string[] Columns => new[] { "id", "system_id", "item_id", "source", "weight", "min_laser_tier", "goal_id" };
 
     [MenuItem(ContentEditorUtility.MenuRoot + "Import CSV/Item Spawns", priority = 49)]
     private static void ImportMenu() => ContentCsvImporter.ImportSingle(new ItemSpawnTable());
@@ -169,6 +171,7 @@ public sealed class ItemSpawnTable : ContentTable<ItemSpawnDefinition>
         }
         s.weight = Math.Max(1, TableCells.Int(row, "weight", s.weight, where, report));
         s.minLaserTier = Math.Max(1, TableCells.Int(row, "min_laser_tier", s.minLaserTier, where, report));
+        s.goal = TableCells.Ref(row, "goal_id", s.goal, ContentEditorUtility.IndexById(ContentEditorUtility.FindAll<GoalTemplateDefinition>()), where, report);
     }
 
     protected override string[] ToRow(ItemSpawnDefinition s, ContentImportReport report) => new[]
@@ -179,5 +182,6 @@ public sealed class ItemSpawnTable : ContentTable<ItemSpawnDefinition>
         s.source.ToString(),
         TableCells.Num(s.weight),
         TableCells.Num(s.minLaserTier),
+        s.goal != null ? s.goal.Id : "",
     };
 }

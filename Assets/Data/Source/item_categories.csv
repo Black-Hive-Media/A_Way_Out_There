@@ -6,3 +6,4 @@ cat_tech,Tech,Trade,Gadgets and electronics.
 cat_ship_part,Ship Part,Install,Salvaged parts. Sell them or install them at a port.
 cat_living_cargo,Living Cargo,Deliver,Passengers and pets who need a ride somewhere.
 cat_spoiled,Spoiled Goods,Trade,Things that went off. Ports take them cheaply.
+cat_space_junk,Space Junk,Trade,"Bits of wreckage left by comet showers. Cleanup goals want them, and refineries recycle them."

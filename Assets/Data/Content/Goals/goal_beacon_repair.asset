@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 865e3939951f91e4cb3de6a542a3bee6, type: 3}
+  m_Name: goal_beacon_repair
+  m_EditorClassIdentifier: Assembly-CSharp::GoalTemplateDefinition
+  id: goal_beacon_repair
+  theme: beacon
+  title: Beacon repair
+  storyIntro: The navigation beacon at {port} is on the blink. Spare ship parts will fix it!
+  storyMilestones:
+  - The beacon blinked back on for a moment!
+  - Half the relay is working again.
+  - The beacon is almost steady. One more push!
+  storySuccess: The beacon at {port} shines bright again. Safe flying, everyone!
+  storyExpired: The beacon is patched well enough for now. Thanks for every part you brought!
+  acceptedItems: []
+  acceptedCategoryIds:
+  - cat_ship_part
+  twist: 3
+  minCondition: 0.8
+  dropoffPorts:
+  - {fileID: 11400000, guid: bb909d8ced0ec034282b13c669d5d200, type: 2}
+  targetPointsLocal: 10
+  durationHoursMin: 2
+  durationHoursMax: 4
+  contributionPremium: 1.25

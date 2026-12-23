@@ -1,0 +1,462 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+public enum GoalStatus
+{
+    Active,
+    /// <summary>Target reached before the deadline. Its success story shows for a while, then the slot frees.</summary>
+    Met,
+    Expired,
+}
+
+/// <summary>One crew's hand-ins to one goal (design table GoalContribution).</summary>
+[Serializable]
+public class GoalContribution
+{
+    public string shipId = "";
+    public int points;
+    public int itemsCount;
+    public int creditsPaid;
+    /// <summary>Unix seconds (UTC).</summary>
+    public double lastContributedAtUtc;
+}
+
+/// <summary>A running or finished community goal (design table GoalInstance). Times are Unix seconds (UTC).</summary>
+[Serializable]
+public class GoalState
+{
+    public string goalId = "";
+    public string templateId = "";
+    public string systemId = "";
+    public string theme = "";
+    public double startedAtUtc;
+    public double deadlineUtc;
+    /// <summary>When it was met or expired.</summary>
+    public double endedAtUtc;
+    public int targetPoints;
+    public int points;
+    public GoalStatus status;
+    /// <summary>Quarters reached so far (0..4); 4 = met.</summary>
+    public int milestonesReached;
+    public List<GoalContribution> contributions = new List<GoalContribution>();
+
+    public float Progress => targetPoints > 0 ? Mathf.Clamp01(points / (float)targetPoints) : 0f;
+}
+
+/// <summary>The save's community goals: every goal so far, the goal clock and the last theme.</summary>
+[Serializable]
+public class GoalBoardState
+{
+    public List<GoalState> goals = new List<GoalState>();
+    /// <summary>
+    /// The latest real time seen (Unix seconds). Goal timers use this, so a device clock set
+    /// backwards freezes them until it catches up.
+    /// </summary>
+    public double clockUtc;
+    /// <summary>The theme of the goal that ended last; the next goal to start avoids it.</summary>
+    public string lastTheme = "";
+}
+
+public enum GoalNewsKind { Started, Milestone, Met, Expired }
+
+/// <summary>Something every crew hears about on comms.</summary>
+public struct GoalNews
+{
+    public GoalNewsKind kind;
+    public GoalState goal;
+    public GoalTemplateDefinition template;
+    /// <summary>25, 50 or 75 for a Milestone.</summary>
+    public int percent;
+    public string text;
+}
+
+/// <summary>Why an item can't be handed in to a goal.</summary>
+public enum GoalRefusal
+{
+    None,
+    NotWanted,
+    /// <summary>Bought at one of the goal's own drop-off ports.</summary>
+    BoughtHere,
+    /// <summary>CollectedHere goals: it wasn't collected or mined in the goal's system.</summary>
+    NotFromHere,
+    /// <summary>A passenger on a delivery contract.</summary>
+    OnDelivery,
+}
+
+/// <summary>
+/// Community goals, kept locally in the save (step 15a): the scheduler that keeps two or three goals
+/// running in different systems on the real-time clock, the hand-in rules, progress and milestone
+/// news. A PlayFab-backed service can replace this one if the game goes online.
+/// </summary>
+public class GoalService
+{
+    public const int MaxActive = 3;
+    public const int MinActive = 2;
+
+    private readonly Func<UniverseState> universe;
+    private readonly Func<IReadOnlyList<GoalTemplateDefinition>> templates;
+    private readonly Func<double> deviceUtc;
+    private readonly Func<EconomySettings> settings;
+    private readonly System.Random random;
+
+    /// <summary>A goal started, reached a milestone, was met or expired.</summary>
+    public event Action<GoalNews> News;
+
+    /// <param name="deviceUtc">The device clock in Unix seconds.</param>
+    public GoalService(Func<UniverseState> universe, Func<IReadOnlyList<GoalTemplateDefinition>> templates,
+        Func<double> deviceUtc, Func<EconomySettings> settings, int seed = 0)
+    {
+        this.universe = universe;
+        this.templates = templates;
+        this.deviceUtc = deviceUtc;
+        this.settings = settings;
+        random = seed != 0 ? new System.Random(seed) : new System.Random();
+    }
+
+    public static double UnixNow() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() / 1000.0;
+
+    private GoalBoardState Board
+    {
+        get
+        {
+            UniverseState u = universe();
+            return u.goals ??= new GoalBoardState();
+        }
+    }
+
+    /// <summary>Goal time (Unix seconds): never goes backwards.</summary>
+    public double Now => Board.clockUtc;
+
+    private EconomySettings Settings => settings() ?? EconomySettings.CreateDefaults();
+    private int TargetActive => Mathf.Clamp(Settings.activeGoals, MinActive, MaxActive);
+    private double ShowcaseSeconds => Settings.goalShowcaseMinutes * 60.0;
+    private double GapSeconds => Settings.goalStaggerMinutes * 60.0;
+
+    // ---------------------------------------------------------------- Lookups
+
+    public GoalTemplateDefinition Template(GoalState goal)
+    {
+        if (goal == null)
+            return null;
+        foreach (GoalTemplateDefinition t in templates())
+            if (t != null && t.Id == goal.templateId)
+                return t;
+        return null;
+    }
+
+    /// <summary>True while the goal holds a slot: running, or met and still showing its success story.</summary>
+    public bool Occupies(GoalState g, double now) =>
+        g.status == GoalStatus.Active || (g.status == GoalStatus.Met && now < g.endedAtUtc + ShowcaseSeconds);
+
+    /// <summary>The goals on the board: met ones still celebrating first, then running ones by deadline.</summary>
+    public List<GoalState> Showing()
+    {
+        var list = new List<GoalState>();
+        double now = Now;
+        foreach (GoalState g in Board.goals)
+            if (Occupies(g, now))
+                list.Add(g);
+        list.Sort((a, b) => a.status != b.status ? (a.status == GoalStatus.Met ? -1 : 1) : a.deadlineUtc.CompareTo(b.deadlineUtc));
+        return list;
+    }
+
+    /// <summary>The running goal handed in at this port, or null.</summary>
+    public GoalState GoalAt(string portId)
+    {
+        foreach (GoalState g in Board.goals)
+            if (g.status == GoalStatus.Active && Template(g) is GoalTemplateDefinition t && t.HasDropoff(portId))
+                return g;
+        return null;
+    }
+
+    /// <summary>The goal shown in this system: met or running there, else null.</summary>
+    public GoalState GoalIn(string systemId)
+    {
+        foreach (GoalState g in Showing())
+            if (g.systemId == systemId)
+                return g;
+        return null;
+    }
+
+    public double SecondsLeft(GoalState g) => Math.Max(0, g.deadlineUtc - Now);
+
+    /// <summary>True while a goal from this template is running (its cleanup junk floats).</summary>
+    public bool IsRunning(string templateId)
+    {
+        foreach (GoalState g in Board.goals)
+            if (g.status == GoalStatus.Active && g.templateId == templateId)
+                return true;
+        return false;
+    }
+
+    /// <summary>The crews that brought the most, best first.</summary>
+    public static List<GoalContribution> TopCrews(GoalState g, int count)
+    {
+        var list = new List<GoalContribution>(g.contributions);
+        list.Sort((a, b) => b.points.CompareTo(a.points));
+        if (list.Count > count)
+            list.RemoveRange(count, list.Count - count);
+        return list;
+    }
+
+    // ---------------------------------------------------------------- Hand-in rules
+
+    /// <summary>Whether this item can be handed in to the goal.</summary>
+    public static GoalRefusal Check(GoalTemplateDefinition t, GoalState g, ItemInstance item, CollectibleItem definition, bool onDelivery)
+    {
+        if (t == null || item == null || !t.Accepts(definition))
+            return GoalRefusal.NotWanted;
+        if (onDelivery)
+            return GoalRefusal.OnDelivery;
+        if (item.source == AcquisitionSource.Bought && t.HasDropoff(item.purchasedPortId))
+            return GoalRefusal.BoughtHere;
+        if (t.twist == GoalTwist.CollectedHere &&
+            ((item.source != AcquisitionSource.Debris && item.source != AcquisitionSource.Mined) || item.acquiredSystemId != g.systemId))
+            return GoalRefusal.NotFromHere;
+        return GoalRefusal.None;
+    }
+
+    /// <summary>
+    /// Points an accepted item adds: 1, or 2 for a rarer variant (worth more than the plain item),
+    /// then the template's twist.
+    /// </summary>
+    public static int Points(GoalTemplateDefinition t, ItemInstance item, CollectibleItem definition, float valueMultiplier)
+    {
+        int points = valueMultiplier > 1.001f ? 2 : 1;
+        switch (t.twist)
+        {
+            case GoalTwist.Purity:
+                if (definition is RefinableItem ore)
+                    return Mathf.Max(1, Mathf.CeilToInt(ore.purityPercentage / 100f * valueMultiplier - 0.0001f));
+                return points;
+            case GoalTwist.GoodCondition:
+                return item.condition >= t.minCondition ? points * 2 : points;
+            case GoalTwist.Salvaged:
+                return definition is ShipPart && item.source == AcquisitionSource.Debris ? points * 2 : points;
+            default:
+                return points;
+        }
+    }
+
+    /// <summary>What a hand-in pays at once: max(the port's buy price, base value) times the premium.</summary>
+    public static int Price(GoalTemplateDefinition t, CollectibleItem definition, int portBuyPrice) =>
+        Mathf.CeilToInt(Mathf.Max(portBuyPrice, definition != null ? definition.baseValue : 0) * (t != null ? t.contributionPremium : 1f));
+
+    // ---------------------------------------------------------------- Contributing
+
+    /// <summary>
+    /// Adds a crew's hand-in to a running goal and sends milestone news (25%, 50%, 75%, then met).
+    /// Paying and moving the item is the caller's job. Returns false if the goal isn't running.
+    /// </summary>
+    public bool Contribute(GoalState g, string shipId, int points, int credits)
+    {
+        if (g == null || g.status != GoalStatus.Active || points <= 0)
+            return false;
+        double now = Now;
+        GoalContribution c = g.contributions.Find(x => x.shipId == shipId);
+        if (c == null)
+        {
+            c = new GoalContribution { shipId = shipId ?? "" };
+            g.contributions.Add(c);
+        }
+        c.points += points;
+        c.itemsCount++;
+        c.creditsPaid += credits;
+        c.lastContributedAtUtc = now;
+        g.points += points;
+
+        int reached = Mathf.Min(4, Mathf.FloorToInt(g.Progress * 4f + 0.0001f));
+        GoalTemplateDefinition t = Template(g);
+        while (g.milestonesReached < reached)
+        {
+            g.milestonesReached++;
+            if (g.milestonesReached < 4)
+            {
+                int percent = g.milestonesReached * 25;
+                string story = t != null && t.storyMilestones.Count >= g.milestonesReached ? t.storyMilestones[g.milestonesReached - 1] : "";
+                Announce(GoalNewsKind.Milestone, g, t, percent, $"{Title(t, g)} is {percent}% done! {Fill(story, t)}".Trim());
+            }
+            else
+            {
+                g.status = GoalStatus.Met;
+                g.endedAtUtc = now;
+                Board.lastTheme = g.theme;
+                Announce(GoalNewsKind.Met, g, t, 100, $"{Title(t, g)}: we did it! {Fill(t != null ? t.storySuccess : "", t)}".Trim());
+            }
+        }
+        return true;
+    }
+
+    // ---------------------------------------------------------------- Scheduler
+
+    /// <summary>
+    /// Moves the goal clock on (never backwards), expires goals past their deadline, and starts new
+    /// ones until enough are running. Safe to call every frame; cheap when nothing changes.
+    /// </summary>
+    public void Update()
+    {
+        GoalBoardState board = Board;
+        double device = deviceUtc();
+        if (device > board.clockUtc)
+            board.clockUtc = device;
+        double now = board.clockUtc;
+
+        foreach (GoalState g in board.goals)
+        {
+            if (g.status != GoalStatus.Active || now < g.deadlineUtc)
+                continue;
+            g.status = GoalStatus.Expired;
+            g.endedAtUtc = now;
+            board.lastTheme = g.theme;
+            GoalTemplateDefinition t = Template(g);
+            Announce(GoalNewsKind.Expired, g, t, 0, $"{Title(t, g)} has closed. {Fill(t != null ? t.storyExpired : "", t)}".Trim());
+        }
+
+        int occupying = 0;
+        foreach (GoalState g in board.goals)
+            if (Occupies(g, now))
+                occupying++;
+        while (occupying < TargetActive && TryStart(now))
+            occupying++;
+
+        Prune(now);
+    }
+
+    private bool TryStart(double now)
+    {
+        GoalBoardState board = Board;
+        var busySystems = new HashSet<string>();
+        var busyThemes = new HashSet<string>();
+        var deadlines = new List<double>();
+        foreach (GoalState g in board.goals)
+        {
+            if (!Occupies(g, now))
+                continue;
+            busySystems.Add(g.systemId);
+            busyThemes.Add(g.theme);
+            if (g.status == GoalStatus.Active)
+                deadlines.Add(g.deadlineUtc);
+        }
+
+        var fresh = new List<GoalTemplateDefinition>();
+        var repeat = new List<GoalTemplateDefinition>();
+        foreach (GoalTemplateDefinition t in templates())
+        {
+            SolarSystemDefinition system = t != null ? t.System : null;
+            if (system == null || busySystems.Contains(system.Id) || busyThemes.Contains(t.theme))
+                continue;
+            (t.theme == board.lastTheme ? repeat : fresh).Add(t);
+        }
+        // No theme twice in a row, unless it's the only way to keep enough goals running.
+        List<GoalTemplateDefinition> pool = fresh.Count > 0 ? fresh : repeat;
+        if (pool.Count == 0)
+            return false;
+
+        GoalTemplateDefinition chosen = pool[random.Next(pool.Count)];
+        double deadline = PickDeadline(now, chosen.durationHoursMin, chosen.durationHoursMax, deadlines, GapSeconds, random);
+        var goal = new GoalState
+        {
+            goalId = $"{chosen.Id}_{(long)now}",
+            templateId = chosen.Id,
+            systemId = chosen.System.Id,
+            theme = chosen.theme,
+            startedAtUtc = now,
+            deadlineUtc = deadline,
+            targetPoints = Mathf.Max(1, chosen.targetPointsLocal),
+            status = GoalStatus.Active,
+        };
+        board.goals.Add(goal);
+        Announce(GoalNewsKind.Started, goal, chosen, 0,
+            $"New community goal: {Title(chosen, goal)}! {Fill(chosen.storyIntro, chosen)} Hand in at {DropoffNames(chosen)}.".Trim());
+        return true;
+    }
+
+    /// <summary>
+    /// A deadline between min and max hours from now, at least `gap` seconds from every other running
+    /// deadline. If no minute in the window is free, the one farthest from the others.
+    /// </summary>
+    public static double PickDeadline(double now, float minHours, float maxHours, IReadOnlyList<double> others, double gap, System.Random random)
+    {
+        double lo = now + Math.Max(0.1, minHours) * 3600.0;
+        double hi = now + Math.Max(minHours, maxHours) * 3600.0;
+        var free = new List<double>();
+        double best = lo, bestDistance = -1;
+        for (double t = lo; t <= hi + 0.001; t += 60.0)
+        {
+            double nearest = double.MaxValue;
+            foreach (double o in others)
+                nearest = Math.Min(nearest, Math.Abs(t - o));
+            if (nearest >= gap)
+                free.Add(t);
+            if (nearest > bestDistance)
+            {
+                bestDistance = nearest;
+                best = t;
+            }
+        }
+        return free.Count > 0 ? free[random.Next(free.Count)] : best;
+    }
+
+    /// <summary>Keeps the goals still on the board and the last few finished ones.</summary>
+    private void Prune(double now)
+    {
+        const int keepFinished = 10;
+        List<GoalState> goals = Board.goals;
+        int finished = 0;
+        for (int i = goals.Count - 1; i >= 0; i--)
+        {
+            if (Occupies(goals[i], now))
+                continue;
+            if (++finished > keepFinished)
+                goals.RemoveAt(i);
+        }
+    }
+
+    // ---------------------------------------------------------------- Text
+
+    private void Announce(GoalNewsKind kind, GoalState g, GoalTemplateDefinition t, int percent, string text) =>
+        News?.Invoke(new GoalNews { kind = kind, goal = g, template = t, percent = percent, text = text });
+
+    public static string Title(GoalTemplateDefinition t, GoalState g) =>
+        t != null && !string.IsNullOrWhiteSpace(t.title) ? t.title : g.templateId;
+
+    public static string DropoffNames(GoalTemplateDefinition t)
+    {
+        var names = new List<string>();
+        foreach (SpacePortDefinition p in t.dropoffPorts)
+            if (p != null)
+                names.Add(string.IsNullOrWhiteSpace(p.displayName) ? p.name : p.displayName);
+        return string.Join(" or ", names);
+    }
+
+    /// <summary>Fills {system} and {port} in a story line.</summary>
+    public static string Fill(string text, GoalTemplateDefinition t)
+    {
+        if (string.IsNullOrEmpty(text) || t == null)
+            return text ?? "";
+        SolarSystemDefinition system = t.System;
+        return text.Replace("{system}", system != null ? system.displayName : "").Replace("{port}", DropoffNames(t));
+    }
+
+    /// <summary>"1h 20m", "12m", "under a minute".</summary>
+    public static string FormatTime(double seconds)
+    {
+        if (seconds < 60)
+            return "under a minute";
+        int minutes = (int)(seconds / 60);
+        return minutes >= 60 ? $"{minutes / 60}h {minutes % 60:00}m" : $"{minutes}m";
+    }
+}
+
+/// <summary>A hand-in, quoted or done: the points and credits, or why the item isn't taken.</summary>
+public struct GoalHandIn
+{
+    public GoalRefusal refusal;
+    public GoalState goal;
+    public ItemInstance item;
+    public int points;
+    public int credits;
+
+    public bool Accepted => refusal == GoalRefusal.None;
+}
