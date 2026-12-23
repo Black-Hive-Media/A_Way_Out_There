@@ -26,6 +26,8 @@ public struct HudSignals
     public bool deliveryAboard;
     /// <summary>The player is holding the map button for the big system map.</summary>
     public bool mapOpen;
+    /// <summary>A community goal is on the board (step 15).</summary>
+    public bool goalRunning;
 }
 
 /// <summary>Which HUD pieces are on screen.</summary>
@@ -45,6 +47,8 @@ public struct HudView
     public bool delivery;
     /// <summary>The minimap (step 16a).</summary>
     public bool minimap;
+    /// <summary>The community goal ticker (step 15).</summary>
+    public bool goal;
 }
 
 /// <summary>The HUD's rules (Docs/DataDesign.md, Collapsible HUD), kept free of Unity so tests can read them.</summary>
@@ -68,6 +72,7 @@ public static class HudRules
                     commsFull = true,
                     delivery = s.deliveryAboard,
                     minimap = true,
+                    goal = s.goalRunning,
                 };
             case HudMode.Compact:
                 return new HudView
@@ -81,6 +86,7 @@ public static class HudRules
                     comms = s.commsTalking || s.hailOpen,
                     delivery = s.deliveryAboard,
                     minimap = true,
+                    goal = s.goalRunning,
                 };
             default:
                 return new HudView

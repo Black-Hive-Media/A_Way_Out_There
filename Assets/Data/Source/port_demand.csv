@@ -12,3 +12,5 @@ dem_green_meadow_medical,port_green_meadow,,cat_medical,1.3,8,,0,10,A settlement
 dem_red_forge_gold,port_red_forge,itm_gold,,1.3,30,,0,20,A refinery: pays well for ore
 dem_red_forge_tritanium,port_red_forge,itm_tritanium,,1.3,30,,0,20,A refinery: pays well for ore
 dem_star_beacon_ship_parts,port_star_beacon,,cat_ship_part,1.2,10,,2,2,A bounty port: trades in ship parts
+dem_refinery_space_junk,port_refinery,,cat_space_junk,0.6,1,,0,30,Refineries recycle space junk cheaply
+dem_red_forge_space_junk,port_red_forge,,cat_space_junk,0.6,1,,0,30,Refineries recycle space junk cheaply

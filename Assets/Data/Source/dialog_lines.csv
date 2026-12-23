@@ -168,3 +168,5 @@ dlg_ai_jump_needs_fuel,JumpNeedsFuel,ShipAI,,ShipAI,Any,That jump needs {cost} f
 dlg_ai_jump_stay,JumpStay,ShipAI,,ShipAI,Any,Staying put. The ring will be here when we need it. | No jump today. Back to exploring!,1,0,,,
 dlg_port_default_refueled,Refueled,PortControl,,PortComms,Any,"Tank topped up. Fly safe, {ship}! | Fuel is in. Happy travels, {ship}!",1,0,,,
 dlg_port_default_refuel_cant_afford,RefuelCantAfford,PortControl,,PortComms,Any,"Not enough credits for fuel yet, {ship}. Sell some salvage and come back! | Your wallet is a bit light for fuel. Sell something first and we will fill you up.",1,0,,,
+dlg_ai_goal_handed_in_helpful,GoalHandedIn,ShipAI,,ShipAI,Helpful,"Handed in! +{points} points for the goal and {credits} credits for us. | That helps a lot: +{points} points, {credits} credits.",1,0,,,Community goal hand-in (step 15)
+dlg_ai_goal_handed_in_cheeky,GoalHandedIn,ShipAI,,ShipAI,Cheeky,"Look at us, being helpful! +{points} points and {credits} credits. | Heroes of the week. Well, the hour. +{points} points!",1,0,,,

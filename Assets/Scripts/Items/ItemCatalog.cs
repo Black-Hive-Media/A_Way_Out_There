@@ -74,12 +74,23 @@ public sealed class ItemCatalog
     public IEnumerable<CollectibleItem> ItemsFrom(string systemId, ItemSpawnDefinition.Source source)
     {
         foreach (ItemSpawnDefinition s in spawns)
-            if (s.source == source && (s.system == null || s.system.Id == systemId))
+            if (s.source == source && (s.system == null || s.system.Id == systemId) && Active(s))
                 yield return s.item;
     }
 
-    private static bool Fits(ItemSpawnDefinition s, string systemId, ItemSpawnDefinition.Source source, int laserTier) =>
-        s.source == source && s.minLaserTier <= Mathf.Max(1, laserTier) && (s.system == null || s.system.Id == systemId);
+    private bool Fits(ItemSpawnDefinition s, string systemId, ItemSpawnDefinition.Source source, int laserTier) =>
+        s.source == source && s.minLaserTier <= Mathf.Max(1, laserTier) && (s.system == null || s.system.Id == systemId) && Active(s);
+
+    /// <summary>
+    /// Answers whether a community goal (by template id) is running. Spawn rules tied to a goal only
+    /// spawn while it runs; with no answer set, they never do.
+    /// </summary>
+    public System.Func<string, bool> GoalRunning { get; set; }
+
+    private bool Active(ItemSpawnDefinition s) => s.goal == null || (GoalRunning != null && GoalRunning(s.goal.Id));
+
+    /// <summary>Every spawn rule, for explaining where items come from (the goal details).</summary>
+    public IReadOnlyList<ItemSpawnDefinition> Spawns => spawns;
 
     // ---------------------------------------------------------------- Variants
 

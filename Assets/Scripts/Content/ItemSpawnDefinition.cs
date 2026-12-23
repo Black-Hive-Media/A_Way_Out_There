@@ -27,6 +27,9 @@ public class ItemSpawnDefinition : ContentDefinition
     [Tooltip("Lowest Mining Laser tier that can get this drop from an asteroid (1 = any). Whether a rock can be cut at all is the laser's max_asteroid_size.")]
     [Min(1)] public int minLaserTier = 1;
 
+    [Tooltip("Optional: this rule only spawns while this community goal is running (cleanup junk, step 15).")]
+    public GoalTemplateDefinition goal;
+
     public static Source ForAsteroid(AsteroidHandler.AsteriodSize size) => size switch
     {
         AsteroidHandler.AsteriodSize.TinyAsteroids => Source.AsteroidTiny,

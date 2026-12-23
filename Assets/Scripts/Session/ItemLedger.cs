@@ -19,6 +19,8 @@ public enum LedgerEvent
     Traded,
     /// <summary>Given ship to ship while docked.</summary>
     Gifted,
+    /// <summary>Handed in to a community goal at a drop-off port (price = what the hand-in paid).</summary>
+    Contributed,
 }
 
 /// <summary>One thing that happened to one item instance.</summary>

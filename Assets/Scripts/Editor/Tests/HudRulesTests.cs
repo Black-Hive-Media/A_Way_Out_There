@@ -65,4 +65,14 @@ public class HudRulesTests
         Assert.AreEqual(HudMode.Hidden, new PlayerSettings { hudMode = "Hidden" }.HudMode);
         Assert.AreEqual(HudMode.Compact, new PlayerSettings { hudMode = "Sideways" }.HudMode);
     }
+
+    [Test]
+    public void GoalTicker_ShowsInFullAndCompactWhileAGoalRuns_NotInHidden()
+    {
+        var running = new HudSignals { goalRunning = true };
+        Assert.IsTrue(HudRules.For(HudMode.Full, running).goal);
+        Assert.IsTrue(HudRules.For(HudMode.Compact, running).goal);
+        Assert.IsFalse(HudRules.For(HudMode.Hidden, running).goal);
+        Assert.IsFalse(HudRules.For(HudMode.Compact, new HudSignals()).goal);
+    }
 }

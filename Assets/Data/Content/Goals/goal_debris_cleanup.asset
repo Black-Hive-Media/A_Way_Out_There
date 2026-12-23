@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 865e3939951f91e4cb3de6a542a3bee6, type: 3}
+  m_Name: goal_debris_cleanup
+  m_EditorClassIdentifier: Assembly-CSharp::GoalTemplateDefinition
+  id: goal_debris_cleanup
+  theme: debris
+  title: Debris cleanup
+  storyIntro: A comet shower left junk all around {system}. Collect it there and bring it to {port}!
+  storyMilestones:
+  - Space is looking a little tidier already.
+  - Halfway clean! The stars are easier to see.
+  - Only a few bits of junk left floating about.
+  storySuccess: '{system} is sparkling clean! Thanks for tidying up.'
+  storyExpired: There's still a little junk drifting about, but {system} looks much better thanks to you.
+  acceptedItems: []
+  acceptedCategoryIds:
+  - cat_space_junk
+  twist: 4
+  minCondition: 0.8
+  dropoffPorts:
+  - {fileID: 11400000, guid: e6f97ed911693b0499a43ed67d4aae20, type: 2}
+  targetPointsLocal: 24
+  durationHoursMin: 2
+  durationHoursMax: 4
+  contributionPremium: 1.25

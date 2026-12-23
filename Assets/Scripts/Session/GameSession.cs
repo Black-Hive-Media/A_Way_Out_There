@@ -34,6 +34,7 @@ public class GameSession : MonoBehaviour
     private UniverseState universe = new UniverseState();
     private bool autosavePending;
     private bool autosaveBlocked;
+    private float nextGoalUpdate;
 
     public UniverseState Universe => universe;
     public SimClock Clock => universe.clock;
@@ -52,6 +53,8 @@ public class GameSession : MonoBehaviour
     public DialogService Dialog { get; private set; }
     /// <summary>Ship-to-ship docking and trading (step 12).</summary>
     public DockingService Docking { get; private set; }
+    /// <summary>Community goals on the real-time clock (step 15). State is in Universe.goals.</summary>
+    public GoalService Goals { get; private set; }
     public DockingRules DockingRules => dockingRules;
     public int AutosaveSlot => autosaveSlot;
 
@@ -98,6 +101,9 @@ public class GameSession : MonoBehaviour
         Docking = new DockingService(() => universe.clock.Now,
             (e, item, from, to, price) => Record(e, item, fromShipId: from.IsNpc ? "" : from.Id, toShipId: to.IsNpc ? "" : to.Id,
                 price: price, npcId: from.IsNpc ? from.Id : to.IsNpc ? to.Id : ""));
+        Goals = new GoalService(() => universe, () => content.All<GoalTemplateDefinition>(), GoalService.UnixNow, () => Markets.Settings);
+        Goals.News += OnGoalNews;
+        Items.GoalRunning = Goals.IsRunning;
     }
 
     private void OnEnable()
@@ -158,6 +164,11 @@ public class GameSession : MonoBehaviour
         if (Time.timeScale > 0f)
             universe.playtimeSeconds += Time.unscaledDeltaTime;
         Economy.Advance(universe.clock.Now);
+        if (Time.unscaledTime >= nextGoalUpdate)
+        {
+            nextGoalUpdate = Time.unscaledTime + 1f; // goals run on the real clock, even while paused
+            Goals.Update();
+        }
     }
 
     /// <summary>Replaces the universe (load / new game).</summary>
@@ -227,6 +238,81 @@ public class GameSession : MonoBehaviour
             if (port.system == system && Markets.SellsItem(port.Id, definition))
                 best = Mathf.Max(best, Markets.QuoteSale(port.Id, item));
         return best > 0 ? best : Mathf.Max(1, definition.baseValue);
+    }
+
+    // ---------------------------------------------------------------- Community goals
+
+    /// <summary>Every crew hears goal news on open comms; the save keeps up.</summary>
+    private void OnGoalNews(GoalNews news)
+    {
+        foreach (Ship ship in ships)
+            if (ship != null)
+                ship.Post("Community Board", news.text, DialogChannel.OpenComms);
+        RequestAutosave($"goal {news.kind}");
+    }
+
+    /// <summary>A goal explained in plain words: what counts, where to find it, rules, where to hand in.</summary>
+    public GoalBrief Brief(GoalState goal)
+    {
+        GoalTemplateDefinition template = Goals.Template(goal);
+        return GoalBriefs.Build(template, goal, goal != null ? Goals.SecondsLeft(goal) : 0,
+            content.All<CollectibleItem>(), content.All<ItemCategoryDefinition>(), Items.Spawns, PortsSelling);
+    }
+
+    /// <summary>Ports where a crew can buy this item (they have the Buy service and stock it).</summary>
+    private IEnumerable<SpacePortDefinition> PortsSelling(CollectibleItem item)
+    {
+        foreach (SpacePortDefinition port in content.All<SpacePortDefinition>())
+            if ((port.services & SpacePortDefinition.PortServices.Buy) != 0 && Markets.SellsItem(port.Id, item))
+                yield return port;
+    }
+
+    /// <summary>A crew's name from its ship id (for the goal board's top crews).</summary>
+    public string ShipName(string shipId)
+    {
+        foreach (Ship ship in ships)
+            if (ship != null && ship.Id == shipId)
+                return ship.DisplayName;
+        return shipId;
+    }
+
+    /// <summary>What handing this cargo item in at this port would add and pay, or why it can't.</summary>
+    public GoalHandIn QuoteHandIn(Ship ship, SpacePortDefinition port, ItemInstance item)
+    {
+        var quote = new GoalHandIn { refusal = GoalRefusal.NotWanted, item = item };
+        GoalState goal = port != null ? Goals.GoalAt(port.Id) : null;
+        if (ship == null || goal == null || item == null)
+            return quote;
+        quote.goal = goal;
+        GoalTemplateDefinition template = Goals.Template(goal);
+        CollectibleItem definition = item.Resolve(content);
+        DeliveryState delivery = Deliveries.Find(item.instanceId);
+        quote.refusal = GoalService.Check(template, goal, item, definition, delivery != null && delivery.status == DeliveryStatus.Carrying);
+        if (quote.refusal != GoalRefusal.None)
+            return quote;
+        quote.points = GoalService.Points(template, item, definition, Items.ValueMultiplier(item));
+        int portPrice = Markets.SellsItem(port.Id, definition) ? Markets.QuoteSale(port.Id, item) : 0;
+        quote.credits = GoalService.Price(template, definition, portPrice);
+        return quote;
+    }
+
+    /// <summary>Hands a cargo item in to the goal at this port: pays at once and writes a ledger row.</summary>
+    public GoalHandIn HandIn(Ship ship, SpacePortDefinition port, string instanceId)
+    {
+        GoalHandIn quote = QuoteHandIn(ship, port, ship != null ? ship.FindCargo(instanceId) : null);
+        if (quote.refusal != GoalRefusal.None)
+            return quote;
+        ItemInstance item = ship.RemoveCargo(instanceId);
+        if (item == null || !Goals.Contribute(quote.goal, ship.Id, quote.points, quote.credits))
+        {
+            if (item != null)
+                ship.AddCargo(item);
+            quote.refusal = GoalRefusal.NotWanted;
+            return quote;
+        }
+        ship.AddCredits(quote.credits);
+        Record(LedgerEvent.Contributed, item, fromShipId: ship.Id, portId: port.Id, price: quote.credits);
+        return quote;
     }
 
     // ---------------------------------------------------------------- Ledger

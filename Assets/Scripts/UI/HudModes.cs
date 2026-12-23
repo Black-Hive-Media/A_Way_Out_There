@@ -35,6 +35,8 @@ public class HudModes : MonoBehaviour
     [SerializeField, Required] private HudSlide commsPiece;
     [SerializeField, Required] private HudSlide deliveryPiece;
     [SerializeField, Required] private HudSlide minimapPiece;
+    [Tooltip("The community goal ticker (step 15).")]
+    [SerializeField, Required] private HudSlide goalPiece;
     [SerializeField, Required] private HudSlide modeLabelPiece;
     [SerializeField, Required] private TextMeshProUGUI modeLabel;
 
@@ -185,6 +187,7 @@ public class HudModes : MonoBehaviour
             hailOpen = hail.IsOpen || trade.IsOpen || replies.IsOpen,
             deliveryAboard = session.Deliveries != null && session.Deliveries.IsCarrying(ship.Id),
             mapOpen = minimap.IsExpanded,
+            goalRunning = session.Goals != null && session.Goals.Showing().Count > 0,
         });
     }
 
@@ -208,6 +211,7 @@ public class HudModes : MonoBehaviour
         commsPiece.Snap(view.comms, fade);
         deliveryPiece.Snap(view.delivery, fade);
         minimapPiece.Snap(view.minimap, fade);
+        goalPiece.Snap(view.goal, fade);
         LayOutComms(view.commsFull);
     }
 
@@ -223,6 +227,7 @@ public class HudModes : MonoBehaviour
         Move(commsPiece, view.comms, dt);
         Move(deliveryPiece, view.delivery, dt);
         Move(minimapPiece, view.minimap, dt);
+        Move(goalPiece, view.goal, dt);
         LayOutComms(view.commsFull);
     }
 

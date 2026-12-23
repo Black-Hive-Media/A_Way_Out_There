@@ -21,7 +21,7 @@ public struct MapBlip
     public Sprite icon;
     public string label;
     public Color color;
-    /// <summary>Pulses: a delivery destination, or a crew with a dock request pending.</summary>
+    /// <summary>Pulses: a delivery destination, a community goal drop-off port, or a crew with a dock request pending.</summary>
     public bool highlight;
 
     /// <summary>Ports and Jump Rings get an edge arrow when they're off the map.</summary>
@@ -109,6 +109,12 @@ public class MinimapService : MonoBehaviour
         if (session.Deliveries != null)
             foreach (DeliveryState d in session.Deliveries.Carrying(viewer.Id))
                 destinations.Add(d.destinationPortId);
+        if (session.Goals != null)
+            foreach (GoalState g in session.Goals.Showing())
+                if (g.status == GoalStatus.Active && session.Goals.Template(g) is GoalTemplateDefinition t)
+                    foreach (SpacePortDefinition port in t.dropoffPorts)
+                        if (port != null)
+                            destinations.Add(port.Id);
 
         foreach (MinimapMarker m in markers)
             if (m != null && m.isActiveAndEnabled && Here(m.transform.position))

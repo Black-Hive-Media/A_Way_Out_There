@@ -240,5 +240,7 @@ public static class DialogTriggers
     public const string JumpNeedsFuel = "JumpNeedsFuel";
     public const string JumpStay = "JumpStay";
     public const string Refueled = "Refueled";
+    /// <summary>Ship AI after a community goal hand-in (step 15). Tokens {points}, {credits}.</summary>
+    public const string GoalHandedIn = "GoalHandedIn";
     public const string RefuelCantAfford = "RefuelCantAfford";
 }

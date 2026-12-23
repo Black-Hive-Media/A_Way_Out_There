@@ -28,6 +28,8 @@ public class UniverseState
     public List<ServiceLogRow> serviceLog = new List<ServiceLogRow>();
     /// <summary>Delivery contracts, aboard and delivered (design table DeliveryState).</summary>
     public List<DeliveryState> deliveries = new List<DeliveryState>();
+    /// <summary>Community goals, running and finished, and the goal clock (step 15).</summary>
+    public GoalBoardState goals = new GoalBoardState();
 }
 
 /// <summary>One item and variant found in this universe (design table Codex). Shared by every crew.</summary>

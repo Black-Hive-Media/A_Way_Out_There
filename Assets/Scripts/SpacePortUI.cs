@@ -87,6 +87,17 @@ public class SpacePortUI : MonoBehaviour
     [SerializeField] private TMPro.TextMeshProUGUI deliveryBanner;
     [SerializeField] private Sprite passengerIcon;
 
+    [Header("Goals page (step 15)")]
+    [Tooltip("Objects shown on the Goals page: the goal board text and the hand-in list.")]
+    [SerializeField] private GameObject[] goalsPage = new GameObject[0];
+    [Tooltip("Tab button that opens the Goals page (shown at every port).")]
+    [SerializeField] private Button goalsTab;
+    [Tooltip("Parent of the hand-in rows (a scroll view's Content).")]
+    [SerializeField] private Transform goalsContentParent;
+    [Tooltip("The goal board: the goal here (story, progress, time left, top crews), or where goals are running.")]
+    [SerializeField] private TMPro.TextMeshProUGUI goalBoardText;
+    [SerializeField] private Sprite goalIcon;
+
     [Header("Controller and icons")]
     [Tooltip("The scene's EventSystem: a gamepad starts on the first row of each page.")]
     [SerializeField, Required] private UnityEngine.EventSystems.EventSystem eventSystem;
@@ -111,7 +122,7 @@ public class SpacePortUI : MonoBehaviour
 
     private EconomySimulation subscribedEconomy;
 
-    private enum Page { Sell, Upgrades, Buy, Repairs, Deliveries }
+    private enum Page { Sell, Upgrades, Buy, Repairs, Deliveries, Goals }
     private Page page = Page.Sell;
 
     /// <summary>The sell row for each cargo instance, by instanceId.</summary>
@@ -137,11 +148,11 @@ public class SpacePortUI : MonoBehaviour
         CurrentPort != null && (CurrentPort.services & service) != 0;
 
     /// <summary>The ship AI line for the docked crew.</summary>
-    private void Say(string messageId)
+    private void Say(string messageId, params (string key, string value)[] tokens)
     {
         Ship current = CurrentShip;
         if (current != null)
-            current.Say(messageId);
+            current.Say(messageId, tokens);
     }
 
     private void Awake() => Wiring.Check(this);
@@ -180,6 +191,7 @@ public class SpacePortUI : MonoBehaviour
         if (PortOffers(SpacePortDefinition.PortServices.Upgrade)) pages.Add(Page.Upgrades);
         if (HasServicePage) pages.Add(Page.Repairs);
         if (HasDeliveriesTab) pages.Add(Page.Deliveries);
+        if (goalsTab != null) pages.Add(Page.Goals);
         int index = Mathf.Max(0, pages.IndexOf(page));
         ShowPage(pages[(index + step + pages.Count) % pages.Count]);
     }
@@ -195,6 +207,7 @@ public class SpacePortUI : MonoBehaviour
             Page.Upgrades => upgradesContentParent,
             Page.Repairs => repairsContentParent,
             Page.Deliveries => deliveriesContentParent,
+            Page.Goals => goalsContentParent,
             _ => contentParent,
         };
         Selectable target = null;
@@ -264,6 +277,9 @@ public class SpacePortUI : MonoBehaviour
             repairsTab.gameObject.SetActive(HasServicePage);
         if (deliveriesTab != null)
             deliveriesTab.gameObject.SetActive(HasDeliveriesTab);
+        if (goalsTab != null)
+            goalsTab.gameObject.SetActive(true);
+        lastHandIn = "";
 
         RefreshList();
         RefreshMarket();
@@ -301,6 +317,9 @@ public class SpacePortUI : MonoBehaviour
     /// <summary>Shows passengers aboard and the port's delivery board. Hook the Deliveries tab here.</summary>
     public void ShowDeliveriesPage() => ShowPage(Page.Deliveries);
 
+    /// <summary>Shows the community goal board and hand-ins. Hook the Goals tab here.</summary>
+    public void ShowGoalsPage() => ShowPage(Page.Goals);
+
     /// <summary>Shows what the port sells. Hook the Buy tab here.</summary>
     public void ShowBuyPage() => ShowPage(Page.Buy);
 
@@ -314,6 +333,8 @@ public class SpacePortUI : MonoBehaviour
             newPage = Page.Sell;
         if (newPage == Page.Deliveries && !HasDeliveriesTab)
             newPage = Page.Sell;
+        if (newPage == Page.Goals && goalsTab == null)
+            newPage = Page.Sell;
         page = newPage;
 
         foreach (GameObject go in sellPage)
@@ -326,6 +347,9 @@ public class SpacePortUI : MonoBehaviour
             if (go != null) go.SetActive(page == Page.Repairs);
         foreach (GameObject go in deliveriesPage)
             if (go != null) go.SetActive(page == Page.Deliveries);
+        foreach (GameObject go in goalsPage)
+            if (go != null) go.SetActive(page == Page.Goals);
+        if (goalsTab != null) goalsTab.interactable = page != Page.Goals;
         if (deliveriesTab != null) deliveriesTab.interactable = page != Page.Deliveries;
         if (repairsTab != null) repairsTab.interactable = page != Page.Repairs;
         if (sellTab != null) sellTab.interactable = page != Page.Sell;
@@ -340,6 +364,8 @@ public class SpacePortUI : MonoBehaviour
             RefreshRepairs();
         if (page == Page.Deliveries)
             RefreshDeliveries();
+        if (page == Page.Goals)
+            RefreshGoals();
         UpdateCargoText();
         SelectFirst();
         UpdateSellControls();
@@ -974,6 +1000,212 @@ public class SpacePortUI : MonoBehaviour
         SelectFirst();
     }
 
+    // ---------------------------------------------------------------- Goals page
+
+    /// <summary>What the last hand-in on this visit added (shown on the board until launch).</summary>
+    private string lastHandIn = "";
+    /// <summary>The goal whose details the board shows at a port that isn't its drop-off.</summary>
+    private string selectedGoalId = "";
+
+    private GoalService Goals => Session != null ? Session.Goals : null;
+
+    /// <summary>Rebuilds the Goals page: the board, then a hand-in row per cargo item if a goal takes them here.</summary>
+    public void RefreshGoals()
+    {
+        UpdateGoalBoard();
+        if (goalsContentParent == null)
+            return;
+        ClearRows(goalsContentParent);
+        GameObject template = buyItemPrefab != null ? buyItemPrefab : soldItemPrefab;
+        Ship current = CurrentShip;
+        GoalService goals = Goals;
+        if (current == null || goals == null || template == null)
+            return;
+
+        GoalState here = goals.GoalAt(CurrentPortId);
+        if (here == null)
+        {
+            foreach (GoalState g in goals.Showing())
+            {
+                GoalTemplateDefinition t = goals.Template(g);
+                GameObject row = Instantiate(template, goalsContentParent);
+                row.name = $"Goal {g.goalId}";
+                string goalId = g.goalId;
+                RowButton(row).onClick.AddListener(() => SelectGoal(goalId));
+                string where = t != null ? GoalService.DropoffNames(t) : g.systemId;
+                string marker = goalId == SelectedGoal(goals)?.goalId ? "▶ " : "";
+                SetRowText(row, $"{marker}{GoalService.Title(t, g)}: {where}", GoalStatusText(goals, g));
+                SetRowIcon(row, goalIcon);
+            }
+            if (goalsContentParent.childCount == 0)
+                AddInfoRow(template, "No community goals running right now");
+            return;
+        }
+
+        var accepted = new List<GoalHandIn>();
+        var rows = new List<(GameObject row, GoalHandIn quote)>();
+        foreach (ItemInstance item in current.State.cargo)
+        {
+            GoalHandIn quote = Session.QuoteHandIn(current, CurrentPort, item);
+            if (quote.Accepted)
+                accepted.Add(quote);
+            GameObject row = Instantiate(template, goalsContentParent);
+            row.name = $"Hand in {item.itemId} [{item.ShortId}]";
+            rows.Add((row, quote));
+        }
+        if (accepted.Count > 1)
+        {
+            GameObject all = Instantiate(template, goalsContentParent);
+            all.name = "Hand in all";
+            all.transform.SetAsFirstSibling();
+            RowButton(all).onClick.AddListener(HandInAll);
+            int points = 0, credits = 0;
+            foreach (GoalHandIn q in accepted)
+            {
+                points += q.points;
+                credits += q.credits;
+            }
+            SetRowText(all, $"Hand in all ({accepted.Count})", $"+{points} pts · {credits} CR");
+            SetRowIcon(all, goalIcon);
+        }
+        foreach ((GameObject row, GoalHandIn quote) in rows)
+        {
+            string name = Session.Items.NameOf(quote.item);
+            Button button = RowButton(row);
+            button.interactable = quote.Accepted;
+            if (quote.Accepted)
+            {
+                string instanceId = quote.item.instanceId;
+                button.onClick.AddListener(() => HandInItem(instanceId));
+            }
+            SetRowText(row, quote.Accepted ? $"Hand in {name}" : name, quote.Accepted ? $"+{quote.points} pts · {quote.credits} CR" : RefusalText(quote.refusal));
+            SetRowIcon(row, Session.Items.IconOf(quote.item));
+        }
+        if (rows.Count == 0)
+            AddInfoRow(template, "Your hold is empty. Bring items the goal needs!");
+    }
+
+    /// <summary>The goal the board explains away from its drop-off: the one picked, else the first.</summary>
+    private GoalState SelectedGoal(GoalService goals)
+    {
+        List<GoalState> showing = goals.Showing();
+        GoalState picked = showing.Find(g => g.goalId == selectedGoalId);
+        return picked ?? (showing.Count > 0 ? showing[0] : null);
+    }
+
+    /// <summary>Shows this goal's details on the board (a goal row was picked).</summary>
+    public void SelectGoal(string goalId)
+    {
+        selectedGoalId = goalId ?? "";
+        RefreshGoals();
+        SelectFirst();
+    }
+
+    private void AddInfoRow(GameObject template, string text)
+    {
+        GameObject row = Instantiate(template, goalsContentParent);
+        row.name = "Info";
+        RowButton(row).interactable = false;
+        SetRowText(row, text, "");
+    }
+
+    private static string RefusalText(GoalRefusal refusal) => refusal switch
+    {
+        GoalRefusal.BoughtHere => "Bought here, so it can't count",
+        GoalRefusal.NotFromHere => "Must be collected in this system",
+        GoalRefusal.OnDelivery => "On a delivery",
+        _ => "Not needed for this goal",
+    };
+
+    private static string GoalStatusText(GoalService goals, GoalState g) =>
+        g.status == GoalStatus.Met
+            ? "Done! Thank you!"
+            : $"{Mathf.RoundToInt(g.Progress * 100f)}% · {GoalService.FormatTime(goals.SecondsLeft(g))} left";
+
+    /// <summary>The board text: the goal handed in here in full, or a line per goal running elsewhere.</summary>
+    private void UpdateGoalBoard()
+    {
+        if (goalBoardText == null)
+            return;
+        GoalService goals = Goals;
+        if (goals == null)
+        {
+            goalBoardText.text = "";
+            return;
+        }
+        GoalState here = goals.GoalAt(CurrentPortId);
+        GoalState shown = here ?? SelectedGoal(goals);
+        if (shown == null)
+        {
+            goalBoardText.text = "<b>Community goals</b>\nNew goals start soon.";
+            return;
+        }
+        var top = new List<string>();
+        foreach (GoalContribution c in GoalService.TopCrews(shown, 3))
+            top.Add($"{Session.ShipName(c.shipId)} {c.points}");
+        string text = Session.Brief(shown).FullText();
+        if (here == null)
+            text = "<i>No goal takes items at this port. Pick a goal below to read about it.</i>\n" + text;
+        if (top.Count > 0)
+            text += $"\nTop crews: {string.Join(", ", top)}";
+        if (!string.IsNullOrEmpty(lastHandIn))
+            text += $"\n<color=#7fe3c4>{lastHandIn}</color>";
+        goalBoardText.text = text;
+    }
+
+    /// <summary>Hands one cargo item in to the goal at this port.</summary>
+    public void HandInItem(string instanceId)
+    {
+        if (HandIn(instanceId, out GoalHandIn done))
+            AfterHandIn(done.points, done.credits, 1);
+    }
+
+    /// <summary>Hands in every cargo item the goal at this port takes.</summary>
+    public void HandInAll()
+    {
+        Ship current = CurrentShip;
+        if (current == null)
+            return;
+        int points = 0, credits = 0, count = 0;
+        foreach (ItemInstance item in current.State.cargo.ToArray())
+            if (HandIn(item.instanceId, out GoalHandIn done))
+            {
+                points += done.points;
+                credits += done.credits;
+                count++;
+            }
+        if (count > 0)
+            AfterHandIn(points, credits, count);
+    }
+
+    private bool HandIn(string instanceId, out GoalHandIn done)
+    {
+        done = default;
+        Ship current = CurrentShip;
+        if (current == null || Session == null)
+            return false;
+        done = Session.HandIn(current, CurrentPort, instanceId);
+        if (!done.Accepted)
+            return false;
+        if (sellButtons.TryGetValue(instanceId, out GameObject sellRow))
+        {
+            if (sellRow != null)
+                Destroy(sellRow);
+            sellButtons.Remove(instanceId);
+        }
+        return true;
+    }
+
+    private void AfterHandIn(int points, int credits, int count)
+    {
+        lastHandIn = $"Thank you! {(count == 1 ? "1 item" : $"{count} items")}: +{points} pts, +{credits} CR";
+        Say(DialogTriggers.GoalHandedIn, ("points", points.ToString()), ("credits", credits.ToString("N0")));
+        AfterTrade();
+        RefreshGoals();
+        SelectFirst();
+        Session.RequestAutosave("goal hand-in");
+    }
+
     // ---------------------------------------------------------------- Shared
 
     private void AfterTrade()
@@ -994,6 +1226,11 @@ public class SpacePortUI : MonoBehaviour
             foreach (KeyValuePair<DeliveryState, GameObject> pair in carryingRows)
                 if (pair.Value != null)
                     UpdateCarryingRow(pair.Value, pair.Key);
+        }
+        if (MenuOpen && page == Page.Goals && Time.unscaledTime >= nextCountdownRefresh)
+        {
+            nextCountdownRefresh = Time.unscaledTime + 1f;
+            UpdateGoalBoard();
         }
         if (MenuOpen && eventSystem != null)
         {
