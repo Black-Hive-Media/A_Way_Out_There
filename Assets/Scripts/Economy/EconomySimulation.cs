@@ -27,6 +27,18 @@ public class EconomySimulation
     public event Action<MarketEventDefinition> EventStarted;
     public event Action<MarketEventDefinition> EventEnded;
 
+    /// <summary>
+    /// Extra price multiplier at a port for an item, on top of market events: community goals raise
+    /// demand at their drop-off ports (step 15b). Null = none.
+    /// </summary>
+    public Func<string, CollectibleItem, float> GoalPriceMultiplier { get; set; }
+
+    /// <summary>
+    /// Offered each item an NPC is about to sell. Returns the credits the NPC got for handing it in to
+    /// a community goal instead, or -1 to sell it to the market as usual. Null = NPCs never hand in.
+    /// </summary>
+    public Func<NpcTraderState, SpacePortDefinition, ItemInstance, int> NpcHandIn { get; set; }
+
     private List<SpacePortDefinition> ports;
     private List<NpcTraderArchetype> archetypes;
     private List<MarketEventDefinition> events;
@@ -202,8 +214,9 @@ public class EconomySimulation
         }
     }
 
-    /// <summary>Product of the price multipliers of active events at this port for this item.</summary>
-    public float EventPriceMultiplier(string portId, CollectibleItem item) => EventMultiplier(portId, item, e => e.priceMultiplier);
+    /// <summary>Product of the price multipliers of active events at this port for this item, times any goal boost.</summary>
+    public float EventPriceMultiplier(string portId, CollectibleItem item) =>
+        EventMultiplier(portId, item, e => e.priceMultiplier) * (GoalPriceMultiplier != null ? GoalPriceMultiplier(portId, item) : 1f);
 
     private float EventMultiplier(string portId, CollectibleItem item, Func<MarketEventDefinition, float> pick)
     {
@@ -373,8 +386,9 @@ public class EconomySimulation
             if (!profitable && !heldTooLong)
                 continue;
 
+            int handedIn = NpcHandIn != null ? NpcHandIn(npc, port, item) : -1;
             npc.cargo.Remove(item);
-            int price = Markets.RecordSale(port.Id, item, "", npc.id);
+            int price = handedIn >= 0 ? handedIn : Markets.RecordSale(port.Id, item, "", npc.id);
             npc.credits = Math.Min(npc.credits + price, MaxCredits(archetype)); // earnings above the cap are dropped
             soldPerItem[item.itemId] = sold + 1;
         }

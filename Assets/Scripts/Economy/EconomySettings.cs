@@ -66,6 +66,8 @@ public class EconomySettings : ContentDefinition
     [Min(0)] public float goalStaggerMinutes = 30f;
     [Tooltip("A goal met early shows its success story for this many minutes, then frees its slot.")]
     [Min(0)] public float goalShowcaseMinutes = 10f;
+    [Tooltip("While a goal runs, its drop-off ports pay this many times the price for the goal's items, so NPC traders bring some.")]
+    [Min(1)] public float goalDemandMultiplier = 1.5f;
 
     [Header("NPC traders")]
     [Tooltip("Most NPC traders in the whole universe.")]

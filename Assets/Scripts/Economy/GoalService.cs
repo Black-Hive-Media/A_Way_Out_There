@@ -20,6 +20,22 @@ public class GoalContribution
     public int creditsPaid;
     /// <summary>Unix seconds (UTC).</summary>
     public double lastContributedAtUtc;
+    /// <summary>An NPC trader's name; empty for a crew. NPCs get no bonus.</summary>
+    public string npcName = "";
+
+    public bool IsNpc => !string.IsNullOrEmpty(npcName);
+}
+
+/// <summary>A crew's bonus from a met goal (design table GoalReward), claimed at the next dock.</summary>
+[Serializable]
+public class GoalReward
+{
+    public string shipId = "";
+    public int bonusCredits;
+    /// <summary>Unix seconds (UTC); 0 = not claimed yet.</summary>
+    public double claimedAtUtc;
+
+    public bool Claimed => claimedAtUtc > 0;
 }
 
 /// <summary>A running or finished community goal (design table GoalInstance). Times are Unix seconds (UTC).</summary>
@@ -40,6 +56,8 @@ public class GoalState
     /// <summary>Quarters reached so far (0..4); 4 = met.</summary>
     public int milestonesReached;
     public List<GoalContribution> contributions = new List<GoalContribution>();
+    /// <summary>One per crew that helped, made when the goal is met.</summary>
+    public List<GoalReward> rewards = new List<GoalReward>();
 
     public float Progress => targetPoints > 0 ? Mathf.Clamp01(points / (float)targetPoints) : 0f;
 }
@@ -239,6 +257,23 @@ public class GoalService
         }
     }
 
+    /// <summary>A crew's bonus when the goal is met: base + per point, capped.</summary>
+    public static int Bonus(GoalTemplateDefinition t, int points) =>
+        t == null ? 0 : Math.Max(0, Math.Min(t.baseBonus + t.perPointBonus * Math.Max(0, points), t.bonusCap));
+
+    /// <summary>Points NPC traders may still add before they reach their share of the target.</summary>
+    public int NpcRoom(GoalState g)
+    {
+        GoalTemplateDefinition t = Template(g);
+        if (g == null || t == null || g.status != GoalStatus.Active)
+            return 0;
+        int npcPoints = 0;
+        foreach (GoalContribution c in g.contributions)
+            if (c.IsNpc)
+                npcPoints += c.points;
+        return Math.Max(0, Mathf.FloorToInt(t.npcContributionCap * g.targetPoints + 0.0001f) - npcPoints);
+    }
+
     /// <summary>What a hand-in pays at once: max(the port's buy price, base value) times the premium.</summary>
     public static int Price(GoalTemplateDefinition t, CollectibleItem definition, int portBuyPrice) =>
         Mathf.CeilToInt(Mathf.Max(portBuyPrice, definition != null ? definition.baseValue : 0) * (t != null ? t.contributionPremium : 1f));
@@ -247,17 +282,20 @@ public class GoalService
 
     /// <summary>
     /// Adds a crew's hand-in to a running goal and sends milestone news (25%, 50%, 75%, then met).
-    /// Paying and moving the item is the caller's job. Returns false if the goal isn't running.
+    /// Paying and moving the item is the caller's job. Returns false if the goal isn't running, or an
+    /// NPC's hand-in would go past the NPCs' share of the target.
     /// </summary>
-    public bool Contribute(GoalState g, string shipId, int points, int credits)
+    public bool Contribute(GoalState g, string shipId, int points, int credits, string npcName = "")
     {
         if (g == null || g.status != GoalStatus.Active || points <= 0)
+            return false;
+        if (!string.IsNullOrEmpty(npcName) && points > NpcRoom(g))
             return false;
         double now = Now;
         GoalContribution c = g.contributions.Find(x => x.shipId == shipId);
         if (c == null)
         {
-            c = new GoalContribution { shipId = shipId ?? "" };
+            c = new GoalContribution { shipId = shipId ?? "", npcName = npcName ?? "" };
             g.contributions.Add(c);
         }
         c.points += points;
@@ -282,10 +320,32 @@ public class GoalService
                 g.status = GoalStatus.Met;
                 g.endedAtUtc = now;
                 Board.lastTheme = g.theme;
-                Announce(GoalNewsKind.Met, g, t, 100, $"{Title(t, g)}: we did it! {Fill(t != null ? t.storySuccess : "", t)}".Trim());
+                foreach (GoalContribution helper in g.contributions)
+                    if (!helper.IsNpc)
+                        g.rewards.Add(new GoalReward { shipId = helper.shipId, bonusCredits = Bonus(t, helper.points) });
+                string collect = g.rewards.Count > 0 ? " Every crew that helped can collect a bonus at any port." : "";
+                Announce(GoalNewsKind.Met, g, t, 100, $"{Title(t, g)}: we did it! {Fill(t != null ? t.storySuccess : "", t)}{collect}".Trim());
             }
         }
         return true;
+    }
+
+    /// <summary>
+    /// Marks this crew's unclaimed bonuses as claimed and returns them with their goals (oldest
+    /// first). Paying is the caller's job.
+    /// </summary>
+    public List<(GoalState goal, GoalReward reward)> ClaimBonuses(string shipId)
+    {
+        var claimed = new List<(GoalState, GoalReward)>();
+        double now = Math.Max(Now, 1);
+        foreach (GoalState g in Board.goals)
+            foreach (GoalReward r in g.rewards)
+                if (!r.Claimed && r.shipId == shipId)
+                {
+                    r.claimedAtUtc = now;
+                    claimed.Add((g, r));
+                }
+        return claimed;
     }
 
     // ---------------------------------------------------------------- Scheduler
@@ -398,17 +458,23 @@ public class GoalService
         return free.Count > 0 ? free[random.Next(free.Count)] : best;
     }
 
-    /// <summary>Keeps the goals still on the board and the last few finished ones.</summary>
+    /// <summary>
+    /// Keeps the goals still on the board, the last few finished ones, and finished ones with a bonus
+    /// not yet claimed (up to a limit, so a crew that never docks again can't grow the save forever).
+    /// </summary>
     private void Prune(double now)
     {
         const int keepFinished = 10;
+        const int keepUnclaimed = 30;
         List<GoalState> goals = Board.goals;
         int finished = 0;
         for (int i = goals.Count - 1; i >= 0; i--)
         {
             if (Occupies(goals[i], now))
                 continue;
-            if (++finished > keepFinished)
+            finished++;
+            bool unclaimed = goals[i].rewards.Exists(r => !r.Claimed);
+            if (finished > keepUnclaimed || (finished > keepFinished && !unclaimed))
                 goals.RemoveAt(i);
         }
     }

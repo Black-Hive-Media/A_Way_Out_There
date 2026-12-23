@@ -104,6 +104,8 @@ public class GameSession : MonoBehaviour
         Goals = new GoalService(() => universe, () => content.All<GoalTemplateDefinition>(), GoalService.UnixNow, () => Markets.Settings);
         Goals.News += OnGoalNews;
         Items.GoalRunning = Goals.IsRunning;
+        Economy.GoalPriceMultiplier = GoalDemand;
+        Economy.NpcHandIn = NpcHandIn;
     }
 
     private void OnEnable()
@@ -265,6 +267,80 @@ public class GameSession : MonoBehaviour
         foreach (SpacePortDefinition port in content.All<SpacePortDefinition>())
             if ((port.services & SpacePortDefinition.PortServices.Buy) != 0 && Markets.SellsItem(port.Id, item))
                 yield return port;
+    }
+
+    /// <summary>While a goal runs, its drop-off ports pay more for the goal's items, so NPC traders bring some.</summary>
+    private float GoalDemand(string portId, CollectibleItem item)
+    {
+        GoalState goal = Goals.GoalAt(portId);
+        GoalTemplateDefinition template = Goals.Template(goal);
+        return template != null && template.Accepts(item) ? Mathf.Max(1f, Markets.Settings.goalDemandMultiplier) : 1f;
+    }
+
+    /// <summary>
+    /// An NPC trader selling at a goal's drop-off port hands the item in instead, if it counts and the
+    /// NPCs' share of the target isn't used up. Returns the credits paid, or -1 to sell as usual.
+    /// </summary>
+    private int NpcHandIn(NpcTraderState npc, SpacePortDefinition port, ItemInstance item)
+    {
+        GoalState goal = port != null ? Goals.GoalAt(port.Id) : null;
+        GoalTemplateDefinition template = Goals.Template(goal);
+        CollectibleItem definition = item != null ? item.Resolve(content) : null;
+        if (template == null || GoalService.Check(template, goal, item, definition, false) != GoalRefusal.None)
+            return -1;
+        int points = GoalService.Points(template, item, definition, Items.ValueMultiplier(item));
+        int portPrice = Markets.SellsItem(port.Id, definition) ? Markets.QuoteSale(port.Id, item) : 0;
+        int credits = GoalService.Price(template, definition, portPrice);
+        string name = string.IsNullOrEmpty(npc.name) ? npc.id : npc.name;
+        if (!Goals.Contribute(goal, npc.id, points, credits, name))
+            return -1;
+        Record(LedgerEvent.Contributed, item, portId: port.Id, price: credits, npcId: npc.id);
+        return credits;
+    }
+
+    /// <summary>Pays a docking crew the bonuses of goals met since they last docked, with a comms line each.</summary>
+    public int ClaimGoalBonuses(Ship ship)
+    {
+        if (ship == null)
+            return 0;
+        int total = 0;
+        foreach ((GoalState goal, GoalReward reward) in Goals.ClaimBonuses(ship.Id))
+        {
+            ship.AddCredits(reward.bonusCredits);
+            total += reward.bonusCredits;
+            ship.Post("Community Board", $"Bonus for {GoalService.Title(Goals.Template(goal), goal)}: +{reward.bonusCredits:N0} credits. Thank you for helping!", DialogChannel.OpenComms);
+        }
+        if (total > 0)
+            RequestAutosave("goal bonus");
+        return total;
+    }
+
+    /// <summary>
+    /// "About +X credits per trip after fuel" for this crew: a full hold of the goal's lowest-paying
+    /// item at the drop-off, minus the fuel there and back from where the ship is.
+    /// </summary>
+    public string TripEstimate(Ship ship, GoalState goal)
+    {
+        GoalTemplateDefinition template = Goals.Template(goal);
+        SolarSystemDefinition home = template != null ? template.System : null;
+        if (ship == null || home == null || goal.status != GoalStatus.Active)
+            return "";
+        int pay = int.MaxValue;
+        SpacePortDefinition dropoff = template.dropoffPorts.Find(p => p != null);
+        foreach (CollectibleItem item in content.All<CollectibleItem>())
+            if (template.Accepts(item))
+            {
+                int portPrice = dropoff != null && Markets.SellsItem(dropoff.Id, item) ? Markets.PortBuyPrice(dropoff.Id, item) : 0;
+                pay = Mathf.Min(pay, GoalService.Price(template, item, portPrice));
+            }
+        if (pay == int.MaxValue)
+            return "";
+        EconomySettings settings = Markets.Settings;
+        int fuel = GoalTrips.RouteFuel(content.All<JumpRingDefinition>(), ship.StarSystem, home, ship.JumpRange, settings.fuelPerJumpUnit);
+        if (fuel < 0)
+            return $"Your Hyperdrive can't reach {home.displayName} yet.";
+        int trip = GoalTrips.PerTrip(ship.CargoUnitsMax, pay, fuel, settings.fuelPrice);
+        return trip > 0 ? $"About +{trip:N0} credits per trip after fuel." : "A trip from here costs about as much fuel as it pays.";
     }
 
     /// <summary>A crew's name from its ship id (for the goal board's top crews).</summary>

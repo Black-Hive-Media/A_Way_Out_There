@@ -6,7 +6,7 @@ using UnityEditor;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
-/// <summary>Edit Mode tests for community goals (step 15a): scheduler, clock, milestones and hand-in rules.</summary>
+/// <summary>Edit Mode tests for community goals: scheduler, clock, milestones and hand-in rules (15a); bonuses, NPC share and trip maths (15b).</summary>
 public class GoalTests
 {
     private const double Hour = 3600.0;
@@ -277,6 +277,139 @@ public class GoalTests
     }
 
     // ---------------------------------------------------------------- Helpers
+
+    // ---------------------------------------------------------------- Rewards (step 15b)
+
+    [Test]
+    public void MetGoalGivesEachHelpingCrewABonusTheyClaimOnce()
+    {
+        goals.Update();
+        GoalState goal = goals.Showing()[0];
+        goal.targetPoints = 10;
+
+        goals.Contribute(goal, "npc_001", 1, 0, "Hauler Hank");
+        goals.Contribute(goal, "ship_b", 2, 0);
+        goals.Contribute(goal, "ship_a", 7, 0);
+
+        Assert.AreEqual(GoalStatus.Met, goal.status);
+        Assert.AreEqual(2, goal.rewards.Count, "NPC traders get no bonus");
+        StringAssert.Contains("bonus", news.Last(n => n.kind == GoalNewsKind.Met).text);
+
+        var claimed = goals.ClaimBonuses("ship_a");
+        Assert.AreEqual(1, claimed.Count);
+        Assert.AreEqual(200 + 20 * 7, claimed[0].reward.bonusCredits);
+        Assert.AreEqual(0, goals.ClaimBonuses("ship_a").Count, "a bonus is paid once");
+        Assert.AreEqual(200 + 20 * 2, goals.ClaimBonuses("ship_b")[0].reward.bonusCredits);
+    }
+
+    [Test]
+    public void BonusStartsAtTheBaseAndStopsAtTheCap()
+    {
+        GoalTemplateDefinition t = templates[0];
+        Assert.AreEqual(220, GoalService.Bonus(t, 1));
+        Assert.AreEqual(1500, GoalService.Bonus(t, 500));
+    }
+
+    [Test]
+    public void ExpiredGoalPaysNoBonus()
+    {
+        goals.Update();
+        GoalState goal = goals.Showing()[0];
+        goals.Contribute(goal, "ship_a", 1, 0);
+        device = goal.deadlineUtc + 1;
+
+        goals.Update();
+
+        Assert.AreEqual(GoalStatus.Expired, goal.status);
+        Assert.AreEqual(0, goals.ClaimBonuses("ship_a").Count);
+    }
+
+    [Test]
+    public void NpcHandInsStopAtTheirShareOfTheTarget()
+    {
+        goals.Update();
+        GoalState goal = goals.Showing()[0];
+        goal.targetPoints = 20; // 20% = 4 points for NPCs
+
+        Assert.IsTrue(goals.Contribute(goal, "npc_001", 3, 0, "Hauler Hank"));
+        Assert.IsFalse(goals.Contribute(goal, "npc_002", 2, 0, "Trader Tess"), "3 + 2 is past the NPCs' 4 points");
+        Assert.IsTrue(goals.Contribute(goal, "npc_002", 1, 0, "Trader Tess"));
+        Assert.AreEqual(0, goals.NpcRoom(goal));
+        Assert.IsTrue(goals.Contribute(goal, "ship_a", 5, 0), "crews are never capped");
+    }
+
+    [Test]
+    public void UnclaimedBonusOutlastsTheFinishedGoalCleanup()
+    {
+        goals.Update();
+        GoalState met = goals.Showing()[0];
+        goals.Contribute(met, "ship_a", met.targetPoints, 0);
+        for (int i = 0; i < 8; i++) // each round ends both running goals: 16 more finished goals
+        {
+            device = goals.Showing().Max(g => g.status == GoalStatus.Active ? g.deadlineUtc : g.endedAtUtc + settings.goalShowcaseMinutes * 60.0) + 1;
+            goals.Update();
+        }
+
+        Assert.IsTrue(universe.goals.goals.Contains(met));
+        Assert.AreEqual(1, goals.ClaimBonuses("ship_a").Count);
+    }
+
+    [Test]
+    public void RouteFuelOnlyTakesLinksTheHyperdriveReaches()
+    {
+        (SolarSystemDefinition far, List<JumpRingDefinition> rings) = Galaxy3();
+
+        Assert.AreEqual(45, GoalTrips.RouteFuel(rings, sol, far, 30f, 2f), "direct: 22.4 x 2");
+        Assert.AreEqual(49, GoalTrips.RouteFuel(rings, sol, far, 16f, 2f), "through Blue: 20 + 29");
+        Assert.AreEqual(-1, GoalTrips.RouteFuel(rings, sol, far, 5f, 2f));
+        Assert.AreEqual(0, GoalTrips.RouteFuel(rings, sol, sol, 5f, 2f));
+        Assert.AreEqual(52, GoalTrips.PerTrip(3, 50, 49, 1f), "3 x 50 minus 98 fuel there and back");
+    }
+
+    [Test]
+    public void WorthTheTripWeighsPayAndBonusAgainstFuelAndSupplies()
+    {
+        (SolarSystemDefinition far, List<JumpRingDefinition> rings) = Galaxy3();
+        SpacePortDefinition farPort = Port("port_test_far", far);
+        GoalTemplateDefinition t = Template("goal_test_far", "far", GoalTwist.None, farPort, ItemCategories.Refinable);
+        var items = new List<CollectibleItem> { ore, bandages };
+
+        GoalTripCheck free = GoalTrips.WorthTheTrip(t, items, 3, rings, 16f, 2f, 1f, item => true);
+        Assert.AreSame(sol, free.from, "the farthest system within reach");
+        Assert.AreEqual(98, free.fuelCost);
+        Assert.AreEqual(150, free.pay, "3 ore x 40 x 1.25");
+        Assert.AreEqual(260, free.bonus);
+        Assert.IsTrue(free.worthIt);
+
+        t.baseBonus = 0;
+        t.perPointBonus = 0;
+        GoalTripCheck bought = GoalTrips.WorthTheTrip(t, items, 3, rings, 16f, 2f, 1f, item => false);
+        Assert.AreEqual(120, bought.supplyCost);
+        Assert.IsFalse(bought.worthIt, "150 pay is under 1.5 x (98 + 120)");
+
+        t.twist = GoalTwist.CollectedHere;
+        Assert.AreEqual(0, GoalTrips.WorthTheTrip(t, items, 3, rings, 16f, 2f, 1f, item => true).fuelCost, "collected in its own system");
+    }
+
+    /// <summary>Sol (0,0), Blue (10,0), Far (20,10); every system's ring links to the other two.</summary>
+    private (SolarSystemDefinition far, List<JumpRingDefinition> rings) Galaxy3()
+    {
+        var far = Make<SolarSystemDefinition>("sys_test_far");
+        sol.mapPosition = new Vector2(0, 0);
+        blue.mapPosition = new Vector2(10, 0);
+        far.mapPosition = new Vector2(20, 10);
+        var rings = new List<JumpRingDefinition>();
+        foreach (SolarSystemDefinition system in new[] { sol, blue, far })
+        {
+            var ring = Make<JumpRingDefinition>($"ring_test_{system.Id}");
+            ring.system = system;
+            foreach (SolarSystemDefinition other in new[] { sol, blue, far })
+                if (other != system)
+                    ring.links.Add(other);
+            rings.Add(ring);
+        }
+        return (far, rings);
+    }
 
     private T Make<T>(string id) where T : ContentDefinition
     {

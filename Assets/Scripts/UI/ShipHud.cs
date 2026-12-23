@@ -233,7 +233,7 @@ public class ShipHud : MonoBehaviour
         }
     }
 
-    /// <summary>"★ Sniffle season 40% · 1h 12m" for the goal in this system, else "… in Green System" for the soonest one.</summary>
+    /// <summary>"Goal: Sniffle season 40% · 1h 12m" for the goal in this system, else "… in Green System" for the soonest one.</summary>
     private string GoalLine()
     {
         GoalService goals = ship.Session != null ? ship.Session.Goals : null;
@@ -251,9 +251,9 @@ public class ShipHud : MonoBehaviour
         GoalTemplateDefinition t = goals.Template(goal);
         string title = GoalService.Title(t, goal);
         if (goal.status == GoalStatus.Met)
-            return $"★ {title}: done!";
+            return $"Goal done: {title}!";
         string where = elsewhere && t != null && t.System != null ? $" in {t.System.displayName}" : "";
-        string line = $"★ {title}{where} {Mathf.RoundToInt(goal.Progress * 100f)}% · {GoalService.FormatTime(goals.SecondsLeft(goal))}";
+        string line = $"Goal: {title}{where} {Mathf.RoundToInt(goal.Progress * 100f)}% · {GoalService.FormatTime(goals.SecondsLeft(goal))}";
         if (minimap != null && minimap.IsExpanded)
             line += $"\n<size=80%>{ship.Session.Brief(goal).oneLine}</size>";
         return line;
