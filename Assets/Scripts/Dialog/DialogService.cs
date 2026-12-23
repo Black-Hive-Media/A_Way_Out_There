@@ -242,5 +242,7 @@ public static class DialogTriggers
     public const string Refueled = "Refueled";
     /// <summary>Ship AI after a community goal hand-in (step 15). Tokens {points}, {credits}.</summary>
     public const string GoalHandedIn = "GoalHandedIn";
+    /// <summary>A crew collected community goal bonuses on docking. Token: {credits}.</summary>
+    public const string GoalBonusClaimed = "GoalBonusClaimed";
     public const string RefuelCantAfford = "RefuelCantAfford";
 }

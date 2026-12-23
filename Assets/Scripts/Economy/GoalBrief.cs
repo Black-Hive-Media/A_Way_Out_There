@@ -151,7 +151,9 @@ public static class GoalBriefs
             _ => $"Items bought at {dropoffs} don't count.",
         };
         brief.handIn = $"{dropoffs} in {homeName}.";
-        brief.pay = $"Each hand-in pays {Mathf.RoundToInt(t.contributionPremium * 100f)}% of the item's price straight away.";
+        brief.pay = $"Each hand-in pays {Mathf.RoundToInt(t.contributionPremium * 100f)}% of the item's price straight away. " +
+            $"If the goal is met in time, every crew that helped gets a bonus of {t.baseBonus:N0} credits plus {t.perPointBonus:N0} per point " +
+            $"(up to {t.bonusCap:N0}), collected at any port.";
         // Name the items when there are only one or two; otherwise their kinds.
         string needsShort = accepted.Count is > 0 and <= 2 ? JoinOr(accepted.Select(NameOf)) : Join(categoryNames);
         brief.oneLine = collectedHere

@@ -280,6 +280,12 @@ public class SpacePortUI : MonoBehaviour
         if (goalsTab != null)
             goalsTab.gameObject.SetActive(true);
         lastHandIn = "";
+        int bonus = Session.ClaimGoalBonuses(CurrentShip);
+        if (bonus > 0)
+        {
+            lastHandIn = $"Goal bonus: +{bonus:N0} CR. Thank you for helping!";
+            Say(DialogTriggers.GoalBonusClaimed, ("credits", bonus.ToString("N0")));
+        }
 
         RefreshList();
         RefreshMarket();
@@ -293,6 +299,8 @@ public class SpacePortUI : MonoBehaviour
             default:
                 if (arrivals.Count > 0)
                     ShowDeliveriesPage();
+                else if (bonus > 0 && goalsTab != null)
+                    ShowGoalsPage();
                 else
                     ShowSellPage();
                 break;
@@ -1006,6 +1014,8 @@ public class SpacePortUI : MonoBehaviour
     private string lastHandIn = "";
     /// <summary>The goal whose details the board shows at a port that isn't its drop-off.</summary>
     private string selectedGoalId = "";
+    /// <summary>The list row of the goal the board explains, so the highlight can stay on it.</summary>
+    private GameObject chosenGoalRow;
 
     private GoalService Goals => Session != null ? Session.Goals : null;
 
@@ -1025,6 +1035,7 @@ public class SpacePortUI : MonoBehaviour
         GoalState here = goals.GoalAt(CurrentPortId);
         if (here == null)
         {
+            chosenGoalRow = null;
             foreach (GoalState g in goals.Showing())
             {
                 GoalTemplateDefinition t = goals.Template(g);
@@ -1033,8 +1044,10 @@ public class SpacePortUI : MonoBehaviour
                 string goalId = g.goalId;
                 RowButton(row).onClick.AddListener(() => SelectGoal(goalId));
                 string where = t != null ? GoalService.DropoffNames(t) : g.systemId;
-                string marker = goalId == SelectedGoal(goals)?.goalId ? "▶ " : "";
-                SetRowText(row, $"{marker}{GoalService.Title(t, g)}: {where}", GoalStatusText(goals, g));
+                bool chosen = goalId == SelectedGoal(goals)?.goalId;
+                if (chosen)
+                    chosenGoalRow = row;
+                SetRowText(row, $"{(chosen ? "> " : "")}{GoalService.Title(t, g)}: {where}", GoalStatusText(goals, g));
                 SetRowIcon(row, goalIcon);
             }
             if (goalsContentParent.childCount == 0)
@@ -1093,12 +1106,15 @@ public class SpacePortUI : MonoBehaviour
         return picked ?? (showing.Count > 0 ? showing[0] : null);
     }
 
-    /// <summary>Shows this goal's details on the board (a goal row was picked).</summary>
+    /// <summary>Shows this goal's details on the board (a goal row was picked) and keeps the highlight on its row.</summary>
     public void SelectGoal(string goalId)
     {
         selectedGoalId = goalId ?? "";
         RefreshGoals();
-        SelectFirst();
+        if (eventSystem != null && chosenGoalRow != null)
+            eventSystem.SetSelectedGameObject(chosenGoalRow);
+        else
+            SelectFirst();
     }
 
     private void AddInfoRow(GameObject template, string text)
@@ -1142,12 +1158,19 @@ public class SpacePortUI : MonoBehaviour
         }
         var top = new List<string>();
         foreach (GoalContribution c in GoalService.TopCrews(shown, 3))
-            top.Add($"{Session.ShipName(c.shipId)} {c.points}");
+            top.Add($"{(c.IsNpc ? c.npcName : Session.ShipName(c.shipId))} {c.points}");
         string text = Session.Brief(shown).FullText();
         if (here == null)
             text = "<i>No goal takes items at this port. Pick a goal below to read about it.</i>\n" + text;
         if (top.Count > 0)
             text += $"\nTop crews: {string.Join(", ", top)}";
+        Ship current = CurrentShip;
+        GoalContribution mine = current != null ? shown.contributions.Find(c => c.shipId == current.Id) : null;
+        if (mine != null && shown.status == GoalStatus.Active)
+            text += $"\nYour crew: {mine.points} pts. Bonus if it's met: {GoalService.Bonus(goals.Template(shown), mine.points):N0} CR";
+        string trip = Session.TripEstimate(current, shown);
+        if (!string.IsNullOrEmpty(trip))
+            text += $"\n{trip}";
         if (!string.IsNullOrEmpty(lastHandIn))
             text += $"\n<color=#7fe3c4>{lastHandIn}</color>";
         goalBoardText.text = text;

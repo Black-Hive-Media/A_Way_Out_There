@@ -50,6 +50,16 @@ public class GoalTemplateDefinition : ContentDefinition
     [Tooltip("Each hand-in pays max(port buy price, base value) times this.")]
     [Min(1)] public float contributionPremium = 1.25f;
 
+    [Header("Bonus when met (step 15b)")]
+    [Tooltip("Every crew that helped gets at least this when the goal is met.")]
+    [Min(0)] public int baseBonus = 200;
+    [Tooltip("Plus this much per point the crew brought.")]
+    [Min(0)] public int perPointBonus = 20;
+    [Tooltip("No crew's bonus goes above this.")]
+    [Min(0)] public int bonusCap = 1500;
+    [Tooltip("NPC traders' hand-ins stop at this share of the target, so players do most of the work.")]
+    [Range(0, 1)] public float npcContributionCap = 0.2f;
+
     /// <summary>The goal's system: its first drop-off port's system.</summary>
     public SolarSystemDefinition System
     {

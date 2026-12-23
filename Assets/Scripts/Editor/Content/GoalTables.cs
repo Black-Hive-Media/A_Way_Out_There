@@ -7,7 +7,8 @@ using UnityEditor;
 /// 25%, 50%, 75%), story_success, story_expired, accepted_item_ids (|), accepted_category_ids (|),
 /// twist (None, Purity, GoodCondition, Salvaged, CollectedHere), min_condition, dropoff_port_ids (|,
 /// all in one system), target_points_local, duration_hours_min, duration_hours_max,
-/// contribution_premium. Story lines may use {system} and {port}.
+/// contribution_premium, base_bonus, per_point_bonus, bonus_cap, npc_contribution_cap. Story lines
+/// may use {system} and {port}. Every goal must be worth a starter ship's trip (GoalTrips.WorthTheTrip).
 /// </summary>
 public sealed class GoalTemplateTable : ContentTable<GoalTemplateDefinition>
 {
@@ -19,6 +20,7 @@ public sealed class GoalTemplateTable : ContentTable<GoalTemplateDefinition>
         "id", "theme", "title", "story_intro", "story_milestones", "story_success", "story_expired",
         "accepted_item_ids", "accepted_category_ids", "twist", "min_condition", "dropoff_port_ids",
         "target_points_local", "duration_hours_min", "duration_hours_max", "contribution_premium",
+        "base_bonus", "per_point_bonus", "bonus_cap", "npc_contribution_cap",
     };
 
     [MenuItem(ContentEditorUtility.MenuRoot + "Import CSV/Goals", priority = 59)]
@@ -89,6 +91,10 @@ public sealed class GoalTemplateTable : ContentTable<GoalTemplateDefinition>
         g.durationHoursMin = TableCells.Float(row, "duration_hours_min", g.durationHoursMin, where, report, FileName);
         g.durationHoursMax = TableCells.Float(row, "duration_hours_max", g.durationHoursMax, where, report, FileName);
         g.contributionPremium = TableCells.Float(row, "contribution_premium", g.contributionPremium, where, report, FileName);
+        g.baseBonus = TableCells.Int(row, "base_bonus", g.baseBonus, where, report);
+        g.perPointBonus = TableCells.Int(row, "per_point_bonus", g.perPointBonus, where, report);
+        g.bonusCap = TableCells.Int(row, "bonus_cap", g.bonusCap, where, report);
+        g.npcContributionCap = TableCells.Float(row, "npc_contribution_cap", g.npcContributionCap, where, report, FileName);
 
         Validate(g, where, report);
     }
@@ -115,6 +121,42 @@ public sealed class GoalTemplateTable : ContentTable<GoalTemplateDefinition>
             report.Error($"{where}: contribution_premium below 1 would pay less than the market.", g);
         if (g.storyMilestones.Count != 0 && g.storyMilestones.Count != 3)
             report.Warn($"{where}: story_milestones has {g.storyMilestones.Count} lines; it uses three (25%, 50%, 75%).", g);
+        if (g.baseBonus < 0 || g.perPointBonus < 0 || g.bonusCap < g.baseBonus)
+            report.Error($"{where}: base_bonus and per_point_bonus can't be negative, and bonus_cap must be at least base_bonus.", g);
+        if (g.npcContributionCap < 0f || g.npcContributionCap > 1f)
+            report.Error($"{where}: npc_contribution_cap is a share of the target, from 0 to 1.", g);
+        if (system != null && (g.acceptedItems.Count > 0 || g.acceptedCategoryIds.Count > 0))
+            CheckWorthTheTrip(g, where, report);
+    }
+
+    /// <summary>Rejects a goal a starter ship can't make a profitable trip for (Docs/DataDesign.md, "Worth the trip").</summary>
+    private static void CheckWorthTheTrip(GoalTemplateDefinition g, string where, ContentImportReport report)
+    {
+        ShipHullDefinition starter = null;
+        foreach (ShipHullDefinition hull in ContentEditorUtility.FindAll<ShipHullDefinition>())
+            if (starter == null || hull.baseCargoUnits < starter.baseCargoUnits)
+                starter = hull;
+        if (starter == null)
+        {
+            report.Warn($"{where}: no ship hull to check the trip with; import ship_hulls.csv first.", g);
+            return;
+        }
+        UpgradeDefinition hyperdrive = starter.StartingPart(UpgradeSlot.Hyperdrive);
+        float jumpRange = hyperdrive != null ? hyperdrive.EffectiveStat(StatKeys.JumpRange, 1f, 0f) : 0f;
+        List<EconomySettings> allSettings = ContentEditorUtility.FindAll<EconomySettings>();
+        EconomySettings settings = allSettings.Count > 0 ? allSettings[0] : EconomySettings.CreateDefaults();
+        List<ItemSpawnDefinition> spawns = ContentEditorUtility.FindAll<ItemSpawnDefinition>();
+        bool CanCollect(CollectibleItem item) =>
+            spawns.Exists(s => s.item == item && s.minLaserTier <= 1 && (s.goal == null || s.goal == g));
+
+        GoalTripCheck check = GoalTrips.WorthTheTrip(g, ContentEditorUtility.FindAll<CollectibleItem>(), starter.baseCargoUnits,
+            ContentEditorUtility.FindAll<JumpRingDefinition>(), jumpRange, settings.fuelPerJumpUnit, settings.fuelPrice, CanCollect);
+        if (check.item == null)
+            report.Error($"{where}: a {starter.Id} can't carry any item this goal accepts.", g);
+        else if (!check.worthIt)
+            report.Error($"{where}: not worth the trip. A {starter.Id} bringing {check.item.Id} from {check.from.Id} earns " +
+                $"{check.pay} + {check.bonus} bonus, but needs {check.Needed} ({GoalTrips.CostMargin}x fuel {check.fuelCost} + supplies {check.supplyCost}). " +
+                "Raise contribution_premium or the bonus, or accept more items.", g);
     }
 
     protected override string[] ToRow(GoalTemplateDefinition g, ContentImportReport report)
@@ -134,7 +176,8 @@ public sealed class GoalTemplateTable : ContentTable<GoalTemplateDefinition>
             JoinList(g.acceptedCategoryIds.ToArray(), g, "accepted_category_ids", report), g.twist.ToString(),
             TableCells.Num(g.minCondition), JoinList(ports.ToArray(), g, "dropoff_port_ids", report),
             TableCells.Num(g.targetPointsLocal), TableCells.Num(g.durationHoursMin), TableCells.Num(g.durationHoursMax),
-            TableCells.Num(g.contributionPremium),
+            TableCells.Num(g.contributionPremium), TableCells.Num(g.baseBonus), TableCells.Num(g.perPointBonus),
+            TableCells.Num(g.bonusCap), TableCells.Num(g.npcContributionCap),
         };
     }
 }
