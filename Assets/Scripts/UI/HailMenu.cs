@@ -247,6 +247,12 @@ public class HailMenu : MonoBehaviour
         title.text = $"Hail {npc.name}";
         rows.Clear();
         rows.Add("Ask to dock and trade", "", null, () => RequestDock(npcDocking.PartyFor(npc), 0f, true));
+        foreach (NpcPassenger passenger in npc.passengers)
+        {
+            ListRow info = rows.Add($"Carrying {passenger.name}", $"to {session.Deliveries.PortName(passenger.destinationPortId)}", null, null);
+            if (info != null)
+                info.Button.interactable = false;
+        }
         foreach (QuickChatDefinition line in Lines(withTips: true))
             rows.Add(line.text, "", commsIcon, () => Send(line));
         rows.Add("Back", "", null, ShowShips);

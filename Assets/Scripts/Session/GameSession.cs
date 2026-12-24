@@ -106,6 +106,8 @@ public class GameSession : MonoBehaviour
         Items.GoalRunning = Goals.IsRunning;
         Economy.GoalPriceMultiplier = GoalDemand;
         Economy.NpcHandIn = NpcHandIn;
+        Economy.BoardOffers = ShuttleOffers;
+        Economy.PassengerDelivered += OnNpcPassengerDelivered;
     }
 
     private void OnEnable()
@@ -130,6 +132,22 @@ public class GameSession : MonoBehaviour
         foreach (Ship ship in ships)
             if (ship != null && ship.Id == item.shipId)
                 Deliveries.EnsureContract(ship, item, ship.SystemId, universe.clock.Now);
+    }
+
+    /// <summary>Board passengers an NPC Shuttle may take: the port's offers, less any a crew is carrying right now.</summary>
+    private IReadOnlyList<DeliveryOffer> ShuttleOffers(SpacePortDefinition port) =>
+        Deliveries.BoardOffers(port).FindAll(o => o.delivery != null && !Deliveries.IsCarried(o.delivery.Id));
+
+    /// <summary>Crews in that port's system hear the Shuttle drop its passenger off, on open comms.</summary>
+    private void OnNpcPassengerDelivered(NpcTraderState npc, NpcPassenger passenger, SpacePortDefinition port)
+    {
+        string systemId = port.system != null ? port.system.Id : "";
+        NpcTraderArchetype archetype = Economy.FindArchetype(npc.archetypeId);
+        string personality = archetype != null ? archetype.personalityKey : "";
+        foreach (Ship ship in ships)
+            if (ship != null && ship.isActiveAndEnabled && ship.SystemId == systemId)
+                ship.Hear(ship.Ask(SpeakerKind.Trader, personality, port.Id), npc.name, DialogTriggers.NpcPassengerDelivered,
+                    ("passenger", passenger.name), ("port", Deliveries.PortName(port.Id)));
     }
 
     /// <summary>Lands the ship's passengers bound for this port, pays them out and writes a ledger row each.</summary>

@@ -361,4 +361,48 @@ public class EconomyTests
         Assert.AreEqual(50, totals[0].totalEarned, "the NPC's sale isn't the crew's");
         Assert.AreEqual(1, ledger.rows.Count);
     }
+
+    // ---------------------------------------------------------------- Shuttles (NPC deliveries)
+
+    [Test]
+    public void Shuttle_CarriesBoardPassengersToTheirPorts_AndNeverTrades()
+    {
+        NpcTraderArchetype shuttle = Archetype(population: 2, credits: 100);
+        shuttle.role = NpcRole.Shuttle;
+        shuttle.cargoUnits = 2;
+        var person = Make<LivingCargo>("itm_test_person");
+        DeliveryDefinition pip = Contract("dlv_test_pip", person, "Pip", 100);
+        DeliveryDefinition mo = Contract("dlv_test_mo", person, "Mo", 60);
+        EconomySimulation sim = Simulation(shuttle, person, pip, mo,
+            Demand(cheapPort, bandages, 0.5f, 40), Demand(dearPort, bandages, 2f, 40));
+        sim.BoardOffers = port => port == cheapPort
+            ? new List<DeliveryOffer> { new DeliveryOffer { delivery = pip, destination = dearPort } }
+            : new List<DeliveryOffer> { new DeliveryOffer { delivery = mo, destination = cheapPort } };
+        var delivered = new List<(string name, string port)>();
+        sim.PassengerDelivered += (npc, passenger, port) => delivered.Add((passenger.name, port.Id));
+
+        for (int i = 0; i < 200; i++)
+        {
+            Ticks(sim, 1);
+            Assert.LessOrEqual(sim.State.npcs.Sum(n => n.passengers.Count(p => p.deliveryId == pip.Id)), 1, "Pip rides one shuttle at a time");
+        }
+
+        Assert.AreEqual(2, sim.State.npcs.Count);
+        Assert.IsTrue(delivered.Contains(("Pip", dearPort.Id)), "Pip gets off at the port they were going to");
+        Assert.IsTrue(delivered.Contains(("Mo", cheapPort.Id)));
+        Assert.IsFalse(delivered.Any(d => (d.name == "Pip" && d.port != dearPort.Id) || (d.name == "Mo" && d.port != cheapPort.Id)));
+        Assert.IsEmpty(universe.ledger.rows, "a shuttle never buys or sells goods");
+        Assert.IsTrue(sim.State.npcs.All(n => n.cargo.Count == 0));
+        Assert.Greater(sim.State.npcs.Sum(n => n.credits), 200, "paid each passenger's base reward");
+    }
+
+    private DeliveryDefinition Contract(string id, CollectibleItem item, string name, int reward)
+    {
+        var d = Make<DeliveryDefinition>(id);
+        d.item = item;
+        d.source = DeliveryDefinition.Source.Board;
+        d.passengerName = name;
+        d.baseReward = reward;
+        return d;
+    }
 }

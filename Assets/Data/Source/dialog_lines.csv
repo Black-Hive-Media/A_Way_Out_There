@@ -131,6 +131,9 @@ dlg_trader_scrapper_cantcarry,CantCarry,Trader,scrapper_cheeky,OpenComms,Any,"{i
 dlg_trader_scrapper_giftthanks,GiftThanks,Trader,scrapper_cheeky,OpenComms,Any,A present? For me? You shouldn't have! | Ooh! I'm keeping this one.,1,0,,,
 dlg_trader_scrapper_chat,Chat,Trader,scrapper_cheeky,OpenComms,Any,"Heh. Hiya, pal! | Oh, it's you again! Hi!",1,0,,,
 dlg_trader_scrapper_bye,Bye,Trader,scrapper_cheeky,OpenComms,Any,"Laters, pal! | Off you pop! Bye!",1,0,,,
+dlg_trader_default_passenger_delivered,NpcPassengerDelivered,Trader,,OpenComms,Any,Dropped {passenger} off at {port}. Safe and sound! | {passenger} is home at {port}. Another happy passenger!,1,180,,,An NPC Shuttle landed a board passenger. Tokens: {passenger} {port}
+dlg_trader_shuttle_passenger_delivered,NpcPassengerDelivered,Trader,shuttle_friendly,OpenComms,Any,"Ding ding! {passenger}, this is your stop: {port}! | Next stop, {port}! Mind the gap, {passenger}. | {passenger} made it to {port}. Thanks for riding the Space Bus!",1,180,,,
+dlg_trader_shuttle_notip,NoTip,Trader,shuttle_friendly,OpenComms,Any,"I just drive the bus, friend. Ask a trader about prices! | No tips from me, only seats. Need a lift? Ha!",1,0,,,
 dlg_port_default_welcome,PortWelcome,PortControl,,PortComms,Any,"Welcome to {port}, {ship}! Bay doors opening. | {port} Control here. Come on in, {ship}!",1,0,,,Tokens: {port} {ship}
 dlg_port_default_farewell,PortFarewell,PortControl,,PortComms,Any,"Fly safe, {ship}! | Clear skies out there, {ship}. Come back soon!",1,0,,,
 dlg_port_city_welcome,PortWelcome,PortControl,city_friendly,PortComms,Any,"Welcome to {port}! Lovely to see you, {ship}! | Hello, {ship}! The whole city waves hello.",1,0,,,

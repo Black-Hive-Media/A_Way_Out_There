@@ -134,6 +134,27 @@ public class DeliveryService
         return port == null ? portId : string.IsNullOrWhiteSpace(port.displayName) ? port.name : port.displayName;
     }
 
+    /// <summary>What a contract's passenger is called: its passenger_name, else the Living Cargo's name, else the item's.</summary>
+    public static string PassengerName(DeliveryDefinition d)
+    {
+        if (d == null)
+            return "";
+        if (!string.IsNullOrWhiteSpace(d.passengerName))
+            return d.passengerName;
+        if (d.item is LivingCargo living && !string.IsNullOrWhiteSpace(living.passengerName))
+            return living.passengerName;
+        return d.item == null ? "" : string.IsNullOrWhiteSpace(d.item.itemName) ? d.item.name : d.item.itemName;
+    }
+
+    /// <summary>True while a crew carries a passenger from this contract.</summary>
+    public bool IsCarried(string deliveryId)
+    {
+        foreach (DeliveryState s in States)
+            if (s.status == DeliveryStatus.Carrying && s.deliveryId == deliveryId)
+                return true;
+        return false;
+    }
+
     /// <summary>The passenger's name (Fuego), else the item's name.</summary>
     public string NameOf(DeliveryState s)
     {
