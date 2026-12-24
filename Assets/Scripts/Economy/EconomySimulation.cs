@@ -7,7 +7,8 @@ using UnityEngine;
 /// separate from frame rate, and pauses with the game. Each tick, in order:
 ///   0. start and end market events (seeded random schedule);
 ///   1. production and consumption for every port market, clamped to 0..max_stock;
-///   2. NPC traders: spawn up to their population; arrivals sell, buy and pick the next port;
+///   2. NPC traders: spawn up to their population; arrivals sell, buy and pick the next port
+///      (Shuttles drop off and board passengers instead);
 ///   3. step every shown price toward the stock-based price by at most max_price_step;
 ///   4. perishables in NPC cargo go off (crews' cargo goes off via the Ticked event).
 /// NPCs are timers only here: no physics or sprites (visible NPC ships are step 7b).
@@ -38,6 +39,12 @@ public class EconomySimulation
     /// a community goal instead, or -1 to sell it to the market as usual. Null = NPCs never hand in.
     /// </summary>
     public Func<NpcTraderState, SpacePortDefinition, ItemInstance, int> NpcHandIn { get; set; }
+
+    /// <summary>The passengers waiting on a port's delivery board for a Shuttle. Null = Shuttles carry no one.</summary>
+    public Func<SpacePortDefinition, IReadOnlyList<DeliveryOffer>> BoardOffers { get; set; }
+
+    /// <summary>A Shuttle dropped a passenger off at a port.</summary>
+    public event Action<NpcTraderState, NpcPassenger, SpacePortDefinition> PassengerDelivered;
 
     private List<SpacePortDefinition> ports;
     private List<NpcTraderArchetype> archetypes;
@@ -357,6 +364,11 @@ public class EconomySimulation
             State.npcs.Remove(npc);
             return;
         }
+        if (archetype.role == NpcRole.Shuttle)
+        {
+            Depart(npc, archetype, port, ShuttleAt(npc, archetype, port, now, rng) ?? port, now);
+            return;
+        }
 
         SpacePortDefinition boughtFor = null;
         if (TimedEntry.Get(npc.cooldowns, port.Id) <= now)
@@ -369,6 +381,70 @@ public class EconomySimulation
 
         SpacePortDefinition next = boughtFor ?? BestPortForCargo(npc, port) ?? RandomOtherPort(port, rng);
         Depart(npc, archetype, port, next ?? port, now);
+    }
+
+    /// <summary>
+    /// A Shuttle's stop: passengers bound here get off (it's paid each contract's base reward), free
+    /// seats fill from this port's delivery board, and it heads for its longest-waiting passenger's
+    /// port, or, when empty, a port with passengers waiting.
+    /// </summary>
+    private SpacePortDefinition ShuttleAt(NpcTraderState npc, NpcTraderArchetype archetype, SpacePortDefinition port, double now, System.Random rng)
+    {
+        foreach (NpcPassenger p in npc.passengers.ToArray())
+        {
+            if (p.destinationPortId != port.Id && Port(p.destinationPortId) != null)
+                continue; // a passenger whose port is gone gets off here
+            npc.passengers.Remove(p);
+            npc.credits = Math.Min(npc.credits + p.reward, MaxCredits(archetype));
+            PassengerDelivered?.Invoke(npc, p, port);
+        }
+
+        int seats = archetype.cargoUnits - npc.passengers.Count;
+        if (seats > 0 && BoardOffers != null)
+        {
+            var offers = new List<DeliveryOffer>(BoardOffers(port));
+            while (seats > 0 && offers.Count > 0)
+            {
+                int pick = rng.Next(offers.Count);
+                DeliveryOffer offer = offers[pick];
+                offers.RemoveAt(pick);
+                if (offer.delivery == null || offer.destination == null || offer.destination == port || NpcCarries(offer.delivery.Id))
+                    continue;
+                npc.passengers.Add(new NpcPassenger
+                {
+                    deliveryId = offer.delivery.Id,
+                    name = DeliveryService.PassengerName(offer.delivery),
+                    destinationPortId = offer.destination.Id,
+                    reward = offer.delivery.baseReward,
+                    boardedAt = now,
+                });
+                seats--;
+            }
+        }
+
+        NpcPassenger first = null;
+        foreach (NpcPassenger p in npc.passengers)
+            if (first == null || p.boardedAt < first.boardedAt)
+                first = p;
+        if (first != null)
+            return Port(first.destinationPortId);
+
+        var waiting = new List<SpacePortDefinition>();
+        if (BoardOffers != null)
+            foreach (SpacePortDefinition other in Ports)
+                if (other != port && CanEnter(npc, other) && BoardOffers(other).Count > 0)
+                    waiting.Add(other);
+        return waiting.Count > 0 ? waiting[rng.Next(waiting.Count)] : RandomOtherPort(port, rng);
+    }
+
+    /// <summary>True while any NPC Shuttle carries a passenger from this contract.</summary>
+    public bool NpcCarries(string deliveryId)
+    {
+        foreach (NpcTraderState npc in State.npcs)
+            foreach (NpcPassenger p in npc.passengers)
+                if (p.deliveryId == deliveryId)
+                    return true;
+        return false;
     }
 
     private void SellAt(NpcTraderState npc, NpcTraderArchetype archetype, SpacePortDefinition port, double now)

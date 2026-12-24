@@ -40,6 +40,8 @@ public class NpcTraderState
     public double arriveAt;
     /// <summary>When it may trade at each port again.</summary>
     public List<TimedEntry> cooldowns = new List<TimedEntry>();
+    /// <summary>A Shuttle's passengers (kept apart from cargo, so they're never sold or traded).</summary>
+    public List<NpcPassenger> passengers = new List<NpcPassenger>();
 
     public int CargoUnitsUsed
     {
@@ -58,6 +60,20 @@ public class NpcTraderState
         arriveAt <= departedAt ? 1f : (float)Math.Max(0, Math.Min(1, (now - departedAt) / (arriveAt - departedAt)));
 
     public override string ToString() => $"{id} '{name}' ({archetypeId})";
+}
+
+/// <summary>A passenger an NPC Shuttle took from a port's delivery board.</summary>
+[Serializable]
+public class NpcPassenger
+{
+    /// <summary>The board contract (deliveries.csv row) they came from.</summary>
+    public string deliveryId = "";
+    public string name = "";
+    public string destinationPortId = "";
+    /// <summary>What the Shuttle is paid on arrival (the contract's base reward).</summary>
+    public int reward;
+    /// <summary>Sim time they came aboard.</summary>
+    public double boardedAt;
 }
 
 [Serializable]

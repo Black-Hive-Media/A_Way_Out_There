@@ -46,7 +46,7 @@ internal static class TableCells
 }
 
 /// <summary>
-/// npc_archetypes.csv. Columns: id, name, name_pool (|-separated), cargo_units, speed,
+/// npc_archetypes.csv. Columns: id, name, role (Trader or Shuttle; empty = Trader), name_pool (|-separated), cargo_units, speed,
 /// allowed_categories (|), home_system_ids (|), min_profit_margin, max_credits, starting_credits,
 /// population, personality_key, ship_sprite (asset path, e.g. Assets/Art/NPCShips/npc_ship_hauler.png),
 /// ship_scale. Empty number cells keep the asset's value; an empty ship_sprite clears it.
@@ -57,7 +57,7 @@ public sealed class NpcArchetypeTable : ContentTable<NpcTraderArchetype>
     public override string ContentFolder => "NpcArchetypes";
     public override string[] Columns => new[]
     {
-        "id", "name", "name_pool", "cargo_units", "speed", "allowed_categories", "home_system_ids",
+        "id", "name", "role", "name_pool", "cargo_units", "speed", "allowed_categories", "home_system_ids",
         "min_profit_margin", "max_credits", "starting_credits", "population", "personality_key",
         "ship_sprite", "ship_scale",
     };
@@ -72,6 +72,16 @@ public sealed class NpcArchetypeTable : ContentTable<NpcTraderArchetype>
     {
         string where = $"{FileName} row {row.RowNumber}";
         if (row.Has("name")) a.displayName = row.Text("name").Trim();
+        if (row.Has("role"))
+        {
+            string text = row.Text("role").Trim();
+            if (text.Length == 0)
+                a.role = NpcRole.Trader;
+            else if (System.Enum.TryParse(text, true, out NpcRole role) && System.Enum.IsDefined(typeof(NpcRole), role))
+                a.role = role;
+            else
+                report.Error($"{where}: role '{text}' isn't Trader or Shuttle.", a);
+        }
         if (row.Has("name_pool")) a.namePool = row.List("name_pool");
         if (row.Has("allowed_categories")) a.allowedCategories = row.List("allowed_categories");
         if (row.Has("personality_key")) a.personalityKey = row.Text("personality_key").Trim();
@@ -117,6 +127,7 @@ public sealed class NpcArchetypeTable : ContentTable<NpcTraderArchetype>
     {
         a.Id,
         a.displayName,
+        a.role.ToString(),
         JoinList(a.namePool, a, "name_pool", report),
         TableCells.Num(a.cargoUnits),
         TableCells.Num(a.speed),

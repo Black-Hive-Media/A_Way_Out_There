@@ -244,5 +244,7 @@ public static class DialogTriggers
     public const string GoalHandedIn = "GoalHandedIn";
     /// <summary>A crew collected community goal bonuses on docking. Token: {credits}.</summary>
     public const string GoalBonusClaimed = "GoalBonusClaimed";
+    /// <summary>An NPC Shuttle dropped a passenger off at a port in the crew's system. Tokens: {passenger}, {port}.</summary>
+    public const string NpcPassengerDelivered = "NpcPassengerDelivered";
     public const string RefuelCantAfford = "RefuelCantAfford";
 }

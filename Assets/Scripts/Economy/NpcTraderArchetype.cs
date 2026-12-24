@@ -1,5 +1,14 @@
 using UnityEngine;
 
+/// <summary>What an NPC does at each port.</summary>
+public enum NpcRole
+{
+    /// <summary>Sells and buys goods for a profit.</summary>
+    Trader,
+    /// <summary>Carries passengers from port delivery boards; never trades goods.</summary>
+    Shuttle,
+}
+
 /// <summary>
 /// A kind of NPC trader (a row of npc_archetypes.csv). The economy tick keeps Population of each
 /// alive, within Economy Settings' caps. Their live state is NpcTraderState in the save.
@@ -9,9 +18,13 @@ public class NpcTraderArchetype : ContentDefinition
 {
     public string displayName;
 
+    [Tooltip("Trader: buys and sells goods. Shuttle: carries passengers from port delivery boards and never trades.")]
+    public NpcRole role = NpcRole.Trader;
+
     [Tooltip("Names given to traders of this kind; each new trader takes one not already in use if it can.")]
     public string[] namePool = new string[0];
 
+    [Tooltip("Hold size; for a Shuttle, its passenger seats.")]
     [Min(1)] public int cargoUnits = 8;
 
     [Tooltip("World units per sim second. Trip time = distance ÷ speed.")]
