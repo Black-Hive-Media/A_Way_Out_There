@@ -20,3 +20,4 @@ MonoBehaviour:
   services: 77
   personalityKey: city_friendly
   dockingCapacity: 4
+  retiredInto: {fileID: 11400000, guid: e6f97ed911693b0499a43ed67d4aae20, type: 2}

@@ -30,6 +30,8 @@ public class UniverseState
     public List<DeliveryState> deliveries = new List<DeliveryState>();
     /// <summary>Community goals, running and finished, and the goal clock (step 15).</summary>
     public GoalBoardState goals = new GoalBoardState();
+    /// <summary>Systems any crew in this save has been to; the galaxy map shows the rest as "?".</summary>
+    public List<string> visitedSystemIds = new List<string>();
 }
 
 /// <summary>One item and variant found in this universe (design table Codex). Shared by every crew.</summary>

@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MarketEventDefinition
   id: evt_settlement_flu_season
   displayName: Flu Season
-  description: Sniffles all round! The Settlement needs medical supplies.
-  port: {fileID: 11400000, guid: cdf6201b4b6bfee49b1f5d042aa06d30, type: 2}
+  description: Sniffles all round! Green Meadow Station needs medical supplies.
+  port: {fileID: 11400000, guid: 46f87ceb9502b084e83f03bf28b0342e, type: 2}
   system: {fileID: 0}
   item: {fileID: 0}
   categoryId: cat_medical

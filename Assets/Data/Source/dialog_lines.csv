@@ -5,7 +5,7 @@ dlg_ai_idle_conversation_helpful,IdleConversation,ShipAI,,ShipAI,Helpful,"If I h
 dlg_ai_idle_conversation_cheeky,IdleConversation,ShipAI,,ShipAI,Cheeky,"I was designed for navigation, not companionship… yet here we are. | Fun fact: Space is mostly nothing. Much like this moment.",1,0,,,
 dlg_ai_picked_up_dirt_helpful,PickedUpDirt,ShipAI,,ShipAI,Helpful,More rocks? I'll set the coordinates for the Refinery Port.,1,0,,,
 dlg_ai_picked_up_dirt_cheeky,PickedUpDirt,ShipAI,,ShipAI,Cheeky,More rocks? My cargo bay is a glorified gravel pit.,1,0,,,
-dlg_ai_picked_up_outlaw_helpful,PickedUpOutlaw,ShipAI,,ShipAI,Helpful,"Great, another outlaw on board. Guess we're going to the Bounty Port.",1,0,,,
+dlg_ai_picked_up_outlaw_helpful,PickedUpOutlaw,ShipAI,,ShipAI,Helpful,"Great, another outlaw on board. Guess we're off to Star Beacon.",1,0,,,
 dlg_ai_picked_up_outlaw_cheeky,PickedUpOutlaw,ShipAI,,ShipAI,Cheeky,An outlaw aboard? I'll lock the snack cupboard.,1,0,,,
 dlg_ai_leaving_mission_area,LeavingMissionArea,ShipAI,,ShipAI,Any,"Unless you plan on flying into a star, I suggest turning around.",1,0,,,
 dlg_ai_asteroid_destroyed_helpful,AsteroidDestroyed,ShipAI,,ShipAI,Helpful,Success!,1,0,,,

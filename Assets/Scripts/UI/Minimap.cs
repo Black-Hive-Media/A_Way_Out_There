@@ -30,6 +30,7 @@ public class Minimap : MonoBehaviour
     [SerializeField, Required] private MinimapIcon arrowTemplate;
     [Tooltip("The system's edge, drawn as an outline in System zoom.")]
     [SerializeField, Required] private RectTransform boundaryOutline;
+    [Tooltip("Top line: the system you're in and its type, then the zoom.")]
     [SerializeField, Required] private TextMeshProUGUI zoomLabel;
 
     [Header("Feel")]
@@ -50,6 +51,7 @@ public class Minimap : MonoBehaviour
     private InputAction map;
     private float pressedAt = -1f, nextRefresh;
     private bool held, started;
+    private string systemTitle = "";
 
     public Zoom CurrentZoom => zoom;
     /// <summary>The big map is open (the HUD shows the minimap even in Hidden mode).</summary>
@@ -90,6 +92,12 @@ public class Minimap : MonoBehaviour
         if (Time.unscaledTime >= nextRefresh)
         {
             nextRefresh = Time.unscaledTime + refreshSeconds;
+            string title = minimap.SystemTitle(ship);
+            if (title != systemTitle)
+            {
+                systemTitle = title;
+                ApplySize();
+            }
             Refresh();
         }
         Pulse();
@@ -129,7 +137,8 @@ public class Minimap : MonoBehaviour
     private void ApplySize()
     {
         frame.sizeDelta = held ? bigSize : smallSize;
-        zoomLabel.text = held ? "System map" : zoom == Zoom.Local ? "Local" : "System";
+        string mode = held ? "System map" : zoom == Zoom.Local ? "Local" : "System";
+        zoomLabel.text = string.IsNullOrEmpty(systemTitle) ? mode : $"<b>{systemTitle}</b>\n<size=80%><alpha=#B0>{mode}</size>";
     }
 
     private bool ShowingSystem => held || zoom == Zoom.System;

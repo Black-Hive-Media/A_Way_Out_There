@@ -26,6 +26,9 @@ public class ShipState
     /// <summary>One entry per physical item aboard.</summary>
     public List<ItemInstance> cargo = new List<ItemInstance>();
 
+    /// <summary>The system the crew picked on the galaxy map; empty when none (cleared on arrival).</summary>
+    public string mapDestinationSystemId = "";
+
     public int CargoUnitsUsed
     {
         get

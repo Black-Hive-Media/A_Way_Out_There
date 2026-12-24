@@ -28,9 +28,12 @@ MonoBehaviour:
   twist: 2
   minCondition: 0.8
   dropoffPorts:
-  - {fileID: 11400000, guid: 97e36191a89440248a4a1c970f01537f, type: 2}
-  - {fileID: 11400000, guid: cdf6201b4b6bfee49b1f5d042aa06d30, type: 2}
+  - {fileID: 11400000, guid: 4953cf025db95634dae4782409e08eb5, type: 2}
   targetPointsLocal: 18
   durationHoursMin: 2
   durationHoursMax: 4
   contributionPremium: 1.25
+  baseBonus: 200
+  perPointBonus: 20
+  bonusCap: 1500
+  npcContributionCap: 0.2

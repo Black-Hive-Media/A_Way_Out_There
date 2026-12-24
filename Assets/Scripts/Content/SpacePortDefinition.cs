@@ -7,7 +7,8 @@ using UnityEngine;
 [CreateAssetMenu(fileName = "port_new", menuName = "Content/Space Port")]
 public class SpacePortDefinition : ContentDefinition
 {
-    public enum PortType { Bounty, Settlement, Refinery, City }
+    /// <summary>Also the type of the system the port is in (one port type per system). Add new types at the end.</summary>
+    public enum PortType { Bounty, Settlement, Refinery, City, Shipyard }
 
     [Flags]
     public enum PortServices
@@ -35,4 +36,10 @@ public class SpacePortDefinition : ContentDefinition
     public string personalityKey;
 
     [Min(1)] public int dockingCapacity = 4;
+
+    [Tooltip("Set when this port no longer exists in the game: the port that took its place. "
+             + "Kept so old saves and the ID still resolve; nothing is simulated or offered here.")]
+    public SpacePortDefinition retiredInto;
+
+    public bool Retired => retiredInto != null;
 }

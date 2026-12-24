@@ -127,6 +127,28 @@ public class SaveSystemTests
     }
 
     [Test]
+    public void Migrator_SendsTripsToRetiredSolPortsToTheirMatches()
+    {
+        var file = JObject.Parse(@"{""schemaVersion"": 1, ""universe"": {
+            ""deliveries"": [ { ""destinationPortId"": ""port_city"" }, { ""destinationPortId"": ""port_refinery"" } ],
+            ""economy"": { ""npcs"": [ { ""systemId"": ""sys_sol"", ""originPortId"": ""port_bounty"", ""destinationPortId"": ""port_settlement"",
+                ""passengers"": [ { ""destinationPortId"": ""port_bounty"" } ] } ] },
+            ""serviceLog"": [ { ""portId"": ""port_city"" } ] } }");
+
+        Assert.AreEqual(SaveMigrator.CurrentVersion, SaveMigrator.Migrate(file));
+
+        JToken u = file["universe"];
+        Assert.AreEqual("port_blue_harbor", (string)u["deliveries"][0]["destinationPortId"]);
+        Assert.AreEqual("port_refinery", (string)u["deliveries"][1]["destinationPortId"], "ports that still exist are left alone");
+        JToken npc = u["economy"]["npcs"][0];
+        Assert.AreEqual("port_star_beacon", (string)npc["originPortId"]);
+        Assert.AreEqual("port_green_meadow", (string)npc["destinationPortId"]);
+        Assert.AreEqual("sys_green", (string)npc["systemId"], "an NPC flying to a retired port moves to its match's system");
+        Assert.AreEqual("port_star_beacon", (string)npc["passengers"][0]["destinationPortId"]);
+        Assert.AreEqual("port_city", (string)u["serviceLog"][0]["portId"], "history keeps the old id");
+    }
+
+    [Test]
     public void Migrator_RunsStepsInOrder_AndRefusesNewerFiles()
     {
         // The real chain: a file without schemaVersion is version 0 and ends at CurrentVersion.

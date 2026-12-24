@@ -3,3 +3,4 @@ rep_refinery,Refinery,1,Cost per percent = list value x repair rate (Economy Set
 rep_settlement,Settlement,0.9,
 rep_bounty,Bounty,1.1,
 rep_city,City,1.2,
+rep_shipyard,Shipyard,0.8,Shipyards repair for less

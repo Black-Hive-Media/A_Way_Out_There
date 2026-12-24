@@ -174,6 +174,8 @@ public sealed class MarketEventTable : ContentTable<MarketEventDefinition>
         if (row.Has("category_id")) e.categoryId = row.Text("category_id").Trim();
 
         e.port = TableCells.Ref(row, "port_id", e.port, ContentEditorUtility.IndexById(ContentEditorUtility.FindAll<SpacePortDefinition>()), where, report);
+        if (e.port != null && e.port.Retired)
+            report.Error($"{where}: port_id '{e.port.Id}' is retired; use '{e.port.retiredInto.Id}'.", e);
         e.system = TableCells.Ref(row, "system_id", e.system, ContentEditorUtility.IndexById(ContentEditorUtility.FindAll<SolarSystemDefinition>()), where, report);
         e.item = TableCells.Ref(row, "item_id", e.item, ContentEditorUtility.IndexById(ContentEditorUtility.FindAll<CollectibleItem>()), where, report);
         if (e.port != null && e.system != null && e.port.system != e.system)

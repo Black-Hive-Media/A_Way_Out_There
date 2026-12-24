@@ -21,7 +21,7 @@ public struct MapBlip
     public Sprite icon;
     public string label;
     public Color color;
-    /// <summary>Pulses: a delivery destination, a community goal drop-off port, or a crew with a dock request pending.</summary>
+    /// <summary>Pulses: a delivery destination, a community goal drop-off port, the Jump Ring on the crew's planned route, or a crew with a dock request pending.</summary>
     public bool highlight;
 
     /// <summary>Ports and Jump Rings get an edge arrow when they're off the map.</summary>
@@ -61,6 +61,9 @@ public class MinimapService : MonoBehaviour
         StarSystemRegion region = viewer != null ? session.Galaxy.RegionAt(viewer.Position) : null;
         return region != null ? region.Bounds : boundary.bounds;
     }
+
+    /// <summary>"Sol System · Refinery": where this ship is and what kind of system it is.</summary>
+    public string SystemTitle(Ship viewer) => session.SystemTitle(viewer != null ? viewer.StarSystem : null);
 
     private void Awake() => Wiring.Check(this);
 
@@ -116,6 +119,9 @@ public class MinimapService : MonoBehaviour
                         if (port != null)
                             destinations.Add(port.Id);
 
+        // The ring that starts the trip picked on the galaxy map pulses too
+        SolarSystemDefinition nextStop = session.PlannedRoute(viewer)?.NextStop;
+
         foreach (MinimapMarker m in markers)
             if (m != null && m.isActiveAndEnabled && Here(m.transform.position))
                 into.Add(new MapBlip
@@ -125,7 +131,7 @@ public class MinimapService : MonoBehaviour
                     icon = m.Icon,
                     label = m.Label,
                     color = m.Ring != null && !AnyLinkInRange(m.Ring, viewer) ? ringOutOfRangeColor : m.Tint,
-                    highlight = destinations.Contains(m.Id),
+                    highlight = destinations.Contains(m.Id) || (nextStop != null && m.Ring != null && m.Ring.Ring.links.Contains(nextStop)),
                 });
     }
 

@@ -81,7 +81,9 @@ public sealed class GoalTemplateTable : ContentTable<GoalTemplateDefinition>
             g.dropoffPorts.Clear();
             foreach (string id in row.List("dropoff_port_ids"))
             {
-                if (ports.TryGetValue(id, out SpacePortDefinition port) && port != null)
+                if (ports.TryGetValue(id, out SpacePortDefinition port) && port != null && port.Retired)
+                    report.Error($"{where}: dropoff_port_ids has '{id}', which is retired; use '{port.retiredInto.Id}'.", g);
+                else if (port != null)
                     g.dropoffPorts.Add(port);
                 else
                     report.Error($"{where}: dropoff_port_ids has '{id}', which isn't a port id.", g);
