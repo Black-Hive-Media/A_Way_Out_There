@@ -188,8 +188,65 @@ public class GameSession : MonoBehaviour
         {
             nextGoalUpdate = Time.unscaledTime + 1f; // goals run on the real clock, even while paused
             Goals.Update();
+            NoteVisits();
         }
     }
+
+    /// <summary>
+    /// Marks the systems crews are in as visited (the galaxy map names them), and clears a crew's
+    /// picked destination once they've arrived.
+    /// </summary>
+    private void NoteVisits()
+    {
+        foreach (Ship ship in ships)
+        {
+            if (ship == null || !ship.isActiveAndEnabled)
+                continue;
+            string systemId = ship.SystemId;
+            if (systemId.Length == 0)
+                continue;
+            if (!universe.visitedSystemIds.Contains(systemId))
+                universe.visitedSystemIds.Add(systemId);
+            if (ship.MapDestinationId == systemId)
+                ship.MapDestinationId = "";
+        }
+    }
+
+    /// <summary>
+    /// The crew's route to the system they picked on the galaxy map, with their Hyperdrive's range.
+    /// Null when they haven't picked one (or are there already).
+    /// </summary>
+    public GalaxyRoute PlannedRoute(Ship ship)
+    {
+        if (ship == null || ship.MapDestinationId.Length == 0 || ship.MapDestinationId == ship.SystemId)
+            return null;
+        if (!content.TryGet(ship.MapDestinationId, out SolarSystemDefinition destination))
+            return null;
+        return GalaxyRoutes.Find(content.All<JumpRingDefinition>(), ship.StarSystem, destination, ship.JumpRange, Markets.Settings.fuelPerJumpUnit);
+    }
+
+    /// <summary>True once any crew in this save has been to this system.</summary>
+    /// <summary>A system's type: the type of its port (each system has one port type). Null if it has no port.</summary>
+    public SpacePortDefinition.PortType? SystemType(SolarSystemDefinition system)
+    {
+        if (system != null && content != null)
+            foreach (SpacePortDefinition port in content.All<SpacePortDefinition>())
+                if (port.system == system && !port.Retired)
+                    return port.portType;
+        return null;
+    }
+
+    /// <summary>"Blue System · City": a system's name and type.</summary>
+    public string SystemTitle(SolarSystemDefinition system)
+    {
+        if (system == null)
+            return "";
+        string name = string.IsNullOrWhiteSpace(system.displayName) ? system.Id : system.displayName;
+        SpacePortDefinition.PortType? type = SystemType(system);
+        return type.HasValue ? $"{name} · {type.Value}" : name;
+    }
+
+    public bool HasVisited(string systemId) => universe.visitedSystemIds.Contains(systemId);
 
     /// <summary>Replaces the universe (load / new game).</summary>
     public void SetUniverse(UniverseState state)
@@ -255,7 +312,7 @@ public class GameSession : MonoBehaviour
         int best = 0;
         SolarSystemDefinition system = SystemAt(where);
         foreach (SpacePortDefinition port in content.All<SpacePortDefinition>())
-            if (port.system == system && Markets.SellsItem(port.Id, definition))
+            if (port.system == system && !port.Retired && Markets.SellsItem(port.Id, definition))
                 best = Mathf.Max(best, Markets.QuoteSale(port.Id, item));
         return best > 0 ? best : Mathf.Max(1, definition.baseValue);
     }
@@ -283,7 +340,7 @@ public class GameSession : MonoBehaviour
     private IEnumerable<SpacePortDefinition> PortsSelling(CollectibleItem item)
     {
         foreach (SpacePortDefinition port in content.All<SpacePortDefinition>())
-            if ((port.services & SpacePortDefinition.PortServices.Buy) != 0 && Markets.SellsItem(port.Id, item))
+            if (!port.Retired && (port.services & SpacePortDefinition.PortServices.Buy) != 0 && Markets.SellsItem(port.Id, item))
                 yield return port;
     }
 

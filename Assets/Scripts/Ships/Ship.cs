@@ -93,6 +93,13 @@ public class Ship : MonoBehaviour, ITradeParty
     public string SystemId => StarSystem != null ? StarSystem.Id : "";
     public bool IsNpc => false;
 
+    /// <summary>The system picked on the galaxy map as where the crew is headed; empty for none.</summary>
+    public string MapDestinationId
+    {
+        get => State.mapDestinationSystemId ?? "";
+        set => State.mapDestinationSystemId = value ?? "";
+    }
+
     public ShipHullDefinition Hull => hull;
     public int BaseCargoUnits => hull != null ? hull.baseCargoUnits : 0;
     public GameSession Session => session;

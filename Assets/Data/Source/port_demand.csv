@@ -2,15 +2,16 @@ id,port_id,item_id,category_id,price_multiplier,target_stock,max_stock,productio
 dem_refinery_gold,port_refinery,itm_gold,,1.25,30,,0,20,Refineries pay well for ore and use it up
 dem_refinery_tritanium,port_refinery,itm_tritanium,,1.25,30,,0,20,Refineries pay well for ore and use it up
 dem_refinery_medical,port_refinery,,cat_medical,1.1,10,,6,0,Small stock of medical supplies for sale
-dem_city_medical,port_city,,cat_medical,0.9,25,,20,0,Cities make medical supplies cheaply
-dem_city_gold,port_city,itm_gold,,1,15,,4,0,A little gold from the city's own mines
-dem_settlement_medical,port_settlement,,cat_medical,1.3,8,,0,10,Settlements are short of medicine
-dem_bounty_ship_parts,port_bounty,,cat_ship_part,1.2,10,,2,2,Bounty ports trade in ship parts
+dem_city_medical,port_city,,cat_medical,0.9,25,,20,0,Retired port (kept so old saves still load); not simulated
+dem_city_gold,port_city,itm_gold,,1,15,,4,0,Retired port (kept so old saves still load); not simulated
+dem_settlement_medical,port_settlement,,cat_medical,1.3,8,,0,10,Retired port (kept so old saves still load); not simulated
+dem_bounty_ship_parts,port_bounty,,cat_ship_part,1.2,10,,2,2,Retired port (kept so old saves still load); not simulated
 dem_blue_harbor_medical,port_blue_harbor,,cat_medical,0.9,25,,20,0,A city port: makes medical supplies cheaply
 dem_blue_harbor_gold,port_blue_harbor,itm_gold,,1.1,15,,0,8,Buys a little gold
 dem_green_meadow_medical,port_green_meadow,,cat_medical,1.3,8,,0,10,A settlement: short of medicine
-dem_red_forge_gold,port_red_forge,itm_gold,,1.3,30,,0,20,A refinery: pays well for ore
-dem_red_forge_tritanium,port_red_forge,itm_tritanium,,1.3,30,,0,20,A refinery: pays well for ore
+dem_red_forge_gold,port_red_forge,itm_gold,,1.3,30,,0,20,A shipyard: pays well for metal for its hulls
+dem_red_forge_tritanium,port_red_forge,itm_tritanium,,1.3,30,,0,20,A shipyard: pays well for metal for its hulls
 dem_star_beacon_ship_parts,port_star_beacon,,cat_ship_part,1.2,10,,2,2,A bounty port: trades in ship parts
 dem_refinery_space_junk,port_refinery,,cat_space_junk,0.6,1,,0,30,Refineries recycle space junk cheaply
-dem_red_forge_space_junk,port_red_forge,,cat_space_junk,0.6,1,,0,30,Refineries recycle space junk cheaply
+dem_red_forge_space_junk,port_red_forge,,cat_space_junk,0.6,1,,0,30,A shipyard recycles space junk cheaply
+dem_red_forge_ship_parts,port_red_forge,,cat_ship_part,1.3,15,,0,6,A shipyard: buys ship parts for its builds

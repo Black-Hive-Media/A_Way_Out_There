@@ -15,8 +15,9 @@ MonoBehaviour:
   id: port_red_forge
   system: {fileID: 11400000, guid: 6a4b014c96aff5a40ba5e8e9a26cd6a3, type: 2}
   displayName: Red Forge
-  portType: 2
+  portType: 4
   position: {x: 0, y: -21}
   services: 31
   personalityKey: refinery_busy
   dockingCapacity: 4
+  retiredInto: {fileID: 0}

@@ -20,3 +20,4 @@ MonoBehaviour:
   services: 13
   personalityKey: bounty_brisk
   dockingCapacity: 4
+  retiredInto: {fileID: 11400000, guid: bb909d8ced0ec034282b13c669d5d200, type: 2}

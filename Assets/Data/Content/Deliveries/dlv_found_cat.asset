@@ -16,11 +16,11 @@ MonoBehaviour:
   item: {fileID: 11400000, guid: c17919898baf23b448bcf9174fd1105e, type: 2}
   originSystem: {fileID: 11400000, guid: e5c424d799bc78e4bb33b7a8f531f2eb, type: 2}
   source: 0
-  destinationPort: {fileID: 11400000, guid: 97e36191a89440248a4a1c970f01537f, type: 2}
+  destinationPort: {fileID: 11400000, guid: e6f97ed911693b0499a43ed67d4aae20, type: 2}
   anyPortOfType: 0
   destinationPortType: 0
   baseReward: 200
   bonusReward: 100
-  bonusWindowSeconds: 180
+  bonusWindowSeconds: 420
   passengerName: 
   dialogKey: psg_cat

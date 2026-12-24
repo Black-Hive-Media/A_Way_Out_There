@@ -188,7 +188,7 @@ public class DeliveryService
         if (!d.anyPortOfType)
             return null;
         foreach (SpacePortDefinition port in All<SpacePortDefinition>())
-            if (port != from && port.portType == d.destinationPortType && (d.originSystem == null || port.system == d.originSystem))
+            if (port != from && !port.Retired && port.portType == d.destinationPortType && (d.originSystem == null || port.system == d.originSystem))
                 return port;
         return null;
     }

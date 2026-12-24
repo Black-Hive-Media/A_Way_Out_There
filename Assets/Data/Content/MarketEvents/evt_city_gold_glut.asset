@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MarketEventDefinition
   id: evt_city_gold_glut
   displayName: Gold Glut
-  description: The City's vaults are overflowing with gold.
-  port: {fileID: 11400000, guid: 97e36191a89440248a4a1c970f01537f, type: 2}
+  description: Blue Harbor's vaults are overflowing with gold.
+  port: {fileID: 11400000, guid: e6f97ed911693b0499a43ed67d4aae20, type: 2}
   system: {fileID: 0}
   item: {fileID: 11400000, guid: e3fe409c9cedc7d469d0cede6153394e, type: 2}
   categoryId: 

@@ -70,7 +70,8 @@ public class EconomySimulation
         }
     }
 
-    public IReadOnlyList<SpacePortDefinition> Ports => ports ??= Load<SpacePortDefinition>();
+    /// <summary>Ports that exist in the game (retired ones are left out).</summary>
+    public IReadOnlyList<SpacePortDefinition> Ports => ports ??= Load<SpacePortDefinition>().FindAll(p => !p.Retired);
     public IReadOnlyList<NpcTraderArchetype> Archetypes => archetypes ??= Load<NpcTraderArchetype>();
     public IReadOnlyList<MarketEventDefinition> Events => events ??= Load<MarketEventDefinition>();
     private IReadOnlyList<CollectibleItem> Items => items ??= Load<CollectibleItem>();

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DeliveryDefinition
   id: dlv_board_cat
   item: {fileID: 11400000, guid: c17919898baf23b448bcf9174fd1105e, type: 2}
-  originSystem: {fileID: 11400000, guid: e5c424d799bc78e4bb33b7a8f531f2eb, type: 2}
+  originSystem: {fileID: 0}
   source: 1
   destinationPort: {fileID: 0}
   anyPortOfType: 1

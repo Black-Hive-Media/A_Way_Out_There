@@ -19,7 +19,7 @@ MonoBehaviour:
   channel: 0
   tone: 1
   lines:
-  - Great, another outlaw on board. Guess we're going to the Bounty Port.
+  - Great, another outlaw on board. Guess we're off to Star Beacon.
   weight: 1
   cooldownSeconds: 0
   systemId: 

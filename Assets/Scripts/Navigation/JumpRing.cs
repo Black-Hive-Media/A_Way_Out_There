@@ -56,11 +56,16 @@ public class JumpRing : MonoBehaviour
     private void Offer(Ship ship)
     {
         List<JumpOption> options = JumpRules.Options(ring, ship.JumpRange, ship.Fuel, FuelPerUnit);
+        SolarSystemDefinition nextStop = session.PlannedRoute(ship)?.NextStop;
         var replies = new List<(string label, System.Action pick)>();
         foreach (JumpOption option in options)
         {
             JumpOption o = option;
-            replies.Add((LabelFor(o), () => Picked(ship, o)));
+            string label = o.destination == nextStop ? $"{LabelFor(o)}, on your route" : LabelFor(o);
+            if (o.destination == nextStop)
+                replies.Insert(0, (label, () => Picked(ship, o)));
+            else
+                replies.Add((label, () => Picked(ship, o)));
         }
         replies.Add(("Stay here", () => Stay(ship)));
 
@@ -71,9 +76,9 @@ public class JumpRing : MonoBehaviour
         StartCoroutine(Hold(ship));
     }
 
-    private static string LabelFor(JumpOption o)
+    private string LabelFor(JumpOption o)
     {
-        string name = NameOf(o.destination);
+        string name = session.SystemTitle(o.destination);
         return o.block switch
         {
             JumpBlock.OutOfRange => $"{name} (too far for this Hyperdrive)",

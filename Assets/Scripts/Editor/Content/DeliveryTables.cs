@@ -41,6 +41,8 @@ public sealed class DeliveryTable : ContentTable<DeliveryDefinition>
                 report.Error($"{where}: source '{text}' isn't Found or Board; kept {d.source}.", d);
         }
         d.destinationPort = TableCells.Ref(row, "destination_port_id", d.destinationPort, ContentEditorUtility.IndexById(ContentEditorUtility.FindAll<SpacePortDefinition>()), where, report);
+        if (d.destinationPort != null && d.destinationPort.Retired)
+            report.Error($"{where}: destination_port_id '{d.destinationPort.Id}' is retired; use '{d.destinationPort.retiredInto.Id}'.", d);
         string type = row.Has("destination_port_type") ? row.Text("destination_port_type").Trim() : "";
         d.anyPortOfType = type.Length > 0;
         if (d.anyPortOfType)
