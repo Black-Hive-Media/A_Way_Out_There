@@ -72,6 +72,8 @@ public class EconomySettings : ContentDefinition
     [Min(0)] public float goalStaggerMinutes = 30f;
     [Tooltip("A goal met early shows its success story for this many minutes, then frees its slot.")]
     [Min(0)] public float goalShowcaseMinutes = 10f;
+    [Tooltip("A met goal's system perk (cheaper repairs, fuel...) lasts this many real hours.")]
+    [Min(0)] public float goalPerkHours = 2f;
     [Tooltip("While a goal runs, its drop-off ports pay this many times the price for the goal's items, so NPC traders bring some.")]
     [Min(1)] public float goalDemandMultiplier = 1.5f;
 

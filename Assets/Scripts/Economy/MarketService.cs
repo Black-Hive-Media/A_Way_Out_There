@@ -29,6 +29,9 @@ public class MarketService
     /// <summary>Price multiplier for an instance's variant (Glittering Gold pays more). Null = 1.</summary>
     public Func<ItemInstance, float> VariantMultiplier { get; set; }
 
+    /// <summary>Extra a port pays for an item when it buys (a community goal's SellBonus perk). Null = 1.</summary>
+    public Func<string, CollectibleItem, float> SaleBonus { get; set; }
+
     public MarketService(Func<UniverseState> universe, ContentDatabase content, EconomySettings settings)
     {
         this.universe = universe ?? throw new ArgumentNullException(nameof(universe));
@@ -216,6 +219,9 @@ public class MarketService
         float variant = VariantMultiplier != null ? VariantMultiplier(instance) : 1f;
         if (!Mathf.Approximately(variant, 1f))
             price = Mathf.Max(1, Mathf.RoundToInt(price * variant));
+        float bonus = SaleBonus != null ? SaleBonus(portId, item) : 1f;
+        if (!Mathf.Approximately(bonus, 1f))
+            price = Mathf.Max(1, Mathf.RoundToInt(price * bonus));
         if (IsBuyback(portId, instance))
             price = MarketMath.BuybackPrice(price, instance.purchasePrice, Settings.buybackDiscount);
         return price;

@@ -15,3 +15,8 @@ dem_star_beacon_ship_parts,port_star_beacon,,cat_ship_part,1.2,10,,2,2,A bounty 
 dem_refinery_space_junk,port_refinery,,cat_space_junk,0.6,1,,0,30,Refineries recycle space junk cheaply
 dem_red_forge_space_junk,port_red_forge,,cat_space_junk,0.6,1,,0,30,A shipyard recycles space junk cheaply
 dem_red_forge_ship_parts,port_red_forge,,cat_ship_part,1.3,15,,0,6,A shipyard: buys ship parts for its builds
+dem_blue_harbor_food,port_blue_harbor,,cat_food_drink,0.9,25,,16,0,A city port: sells groceries cheaply
+dem_red_forge_tech,port_red_forge,,cat_tech,0.9,20,,12,0,A shipyard: makes circuit boards and power cells
+dem_green_meadow_food,port_green_meadow,,cat_food_drink,1.3,10,,0,10,A settlement: always glad of food
+dem_star_beacon_food,port_star_beacon,,cat_food_drink,1.2,10,,0,6,A bounty port: buys food for the crews
+dem_star_beacon_tech,port_star_beacon,,cat_tech,1.2,10,,0,6,A bounty port: buys gadgets

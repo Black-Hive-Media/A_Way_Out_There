@@ -62,3 +62,12 @@ spn_star_large_gold,sys_star,itm_gold,AsteroidLarge,80,1,,From the old Large ast
 spn_blue_debris_dented_hatch,sys_blue,itm_dented_hatch,DebrisField,40,1,goal_debris_cleanup,Space junk: only floats while Debris cleanup runs
 spn_blue_debris_broken_panels,sys_blue,itm_broken_panels,DebrisField,40,1,goal_debris_cleanup,Space junk: only floats while Debris cleanup runs
 spn_blue_debris_junk_bundle,sys_blue,itm_junk_bundle,DebrisField,40,1,goal_debris_cleanup,Space junk: only floats while Debris cleanup runs
+spn_sol_debris_space_spuds,sys_sol,itm_space_spuds,DebrisField,8,1,,Step 15c food and tech
+spn_sol_debris_comet_cocoa,sys_sol,itm_comet_cocoa,DebrisField,8,1,,
+spn_blue_debris_space_spuds,sys_blue,itm_space_spuds,DebrisField,8,1,,
+spn_blue_debris_comet_cocoa,sys_blue,itm_comet_cocoa,DebrisField,8,1,,
+spn_green_debris_star_fruit,sys_green,itm_star_fruit,DebrisField,8,1,,
+spn_star_debris_star_fruit,sys_star,itm_star_fruit,DebrisField,8,1,,
+spn_star_debris_power_cell,sys_star,itm_power_cell,DebrisField,8,1,,
+spn_red_debris_circuit_board,sys_red,itm_circuit_board,DebrisField,8,1,,
+spn_red_debris_power_cell,sys_red,itm_power_cell,DebrisField,8,1,,

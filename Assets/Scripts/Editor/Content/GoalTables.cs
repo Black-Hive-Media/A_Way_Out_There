@@ -5,10 +5,12 @@ using UnityEditor;
 /// <summary>
 /// goals.csv (step 15). Columns: id, theme, title, story_intro, story_milestones (| three lines for
 /// 25%, 50%, 75%), story_success, story_expired, accepted_item_ids (|), accepted_category_ids (|),
-/// twist (None, Purity, GoodCondition, Salvaged, CollectedHere), min_condition, dropoff_port_ids (|,
-/// all in one system), target_points_local, duration_hours_min, duration_hours_max,
-/// contribution_premium, base_bonus, per_point_bonus, bonus_cap, npc_contribution_cap. Story lines
-/// may use {system} and {port}. Every goal must be worth a starter ship's trip (GoalTrips.WorthTheTrip).
+/// twist (None, Purity, GoodCondition, Salvaged, CollectedHere, RareFinds, DeliveredHere),
+/// min_condition, dropoff_port_ids (|, all in one system), target_points_local, duration_hours_min,
+/// duration_hours_max, contribution_premium, base_bonus, per_point_bonus, bonus_cap,
+/// npc_contribution_cap, perk (None, RepairDiscount, FuelDiscount, UpgradeDiscount, SellBonus),
+/// perk_amount. Story lines may use {system} and {port}. Every hand-in goal must be worth a starter
+/// ship's trip (GoalTrips.WorthTheTrip); DeliveredHere goals are paid by passenger fares instead.
 /// </summary>
 public sealed class GoalTemplateTable : ContentTable<GoalTemplateDefinition>
 {
@@ -20,7 +22,7 @@ public sealed class GoalTemplateTable : ContentTable<GoalTemplateDefinition>
         "id", "theme", "title", "story_intro", "story_milestones", "story_success", "story_expired",
         "accepted_item_ids", "accepted_category_ids", "twist", "min_condition", "dropoff_port_ids",
         "target_points_local", "duration_hours_min", "duration_hours_max", "contribution_premium",
-        "base_bonus", "per_point_bonus", "bonus_cap", "npc_contribution_cap",
+        "base_bonus", "per_point_bonus", "bonus_cap", "npc_contribution_cap", "perk", "perk_amount",
     };
 
     [MenuItem(ContentEditorUtility.MenuRoot + "Import CSV/Goals", priority = 59)]
@@ -97,6 +99,17 @@ public sealed class GoalTemplateTable : ContentTable<GoalTemplateDefinition>
         g.perPointBonus = TableCells.Int(row, "per_point_bonus", g.perPointBonus, where, report);
         g.bonusCap = TableCells.Int(row, "bonus_cap", g.bonusCap, where, report);
         g.npcContributionCap = TableCells.Float(row, "npc_contribution_cap", g.npcContributionCap, where, report, FileName);
+        if (row.Has("perk"))
+        {
+            string text = row.Text("perk").Trim();
+            if (text.Length == 0)
+                g.perk = GoalPerk.None;
+            else if (Enum.TryParse(text, true, out GoalPerk perk) && Enum.IsDefined(typeof(GoalPerk), perk))
+                g.perk = perk;
+            else
+                report.Error($"{where}: perk '{text}' isn't one of {string.Join(", ", Enum.GetNames(typeof(GoalPerk)))}.", g);
+        }
+        g.perkAmount = TableCells.Float(row, "perk_amount", g.perkAmount, where, report, FileName);
 
         Validate(g, where, report);
     }
@@ -127,7 +140,9 @@ public sealed class GoalTemplateTable : ContentTable<GoalTemplateDefinition>
             report.Error($"{where}: base_bonus and per_point_bonus can't be negative, and bonus_cap must be at least base_bonus.", g);
         if (g.npcContributionCap < 0f || g.npcContributionCap > 1f)
             report.Error($"{where}: npc_contribution_cap is a share of the target, from 0 to 1.", g);
-        if (system != null && (g.acceptedItems.Count > 0 || g.acceptedCategoryIds.Count > 0))
+        if (g.perk != GoalPerk.None && (g.perkAmount <= 0f || g.perkAmount > 0.5f))
+            report.Error($"{where}: perk_amount is a share from above 0 to 0.5 (0.1 = 10%).", g);
+        if (system != null && g.twist != GoalTwist.DeliveredHere && (g.acceptedItems.Count > 0 || g.acceptedCategoryIds.Count > 0))
             CheckWorthTheTrip(g, where, report);
     }
 
@@ -179,7 +194,7 @@ public sealed class GoalTemplateTable : ContentTable<GoalTemplateDefinition>
             TableCells.Num(g.minCondition), JoinList(ports.ToArray(), g, "dropoff_port_ids", report),
             TableCells.Num(g.targetPointsLocal), TableCells.Num(g.durationHoursMin), TableCells.Num(g.durationHoursMax),
             TableCells.Num(g.contributionPremium), TableCells.Num(g.baseBonus), TableCells.Num(g.perPointBonus),
-            TableCells.Num(g.bonusCap), TableCells.Num(g.npcContributionCap),
+            TableCells.Num(g.bonusCap), TableCells.Num(g.npcContributionCap), g.perk.ToString(), TableCells.Num(g.perkAmount),
         };
     }
 }

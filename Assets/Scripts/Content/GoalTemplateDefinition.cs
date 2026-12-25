@@ -13,6 +13,27 @@ public enum GoalTwist
     Salvaged,
     /// <summary>Only items collected or mined in the goal's own system count.</summary>
     CollectedHere,
+    /// <summary>Only rarer variants count (Glittering, Pure, Pristine...); the rarer, the more points.</summary>
+    RareFinds,
+    /// <summary>
+    /// Passengers count when they're delivered: while the goal runs, any port in its system is a fine
+    /// place for a passenger's trip to end.
+    /// </summary>
+    DeliveredHere,
+}
+
+/// <summary>What a met goal gives its system for a while (goal_perk_hours in Economy Settings).</summary>
+public enum GoalPerk
+{
+    None,
+    /// <summary>Repairs cost perk_amount less (0.1 = 10% off).</summary>
+    RepairDiscount,
+    /// <summary>Fuel costs perk_amount less.</summary>
+    FuelDiscount,
+    /// <summary>Upgrades cost perk_amount less.</summary>
+    UpgradeDiscount,
+    /// <summary>Ports pay perk_amount more for the goal's items.</summary>
+    SellBonus,
 }
 
 /// <summary>
@@ -59,6 +80,11 @@ public class GoalTemplateDefinition : ContentDefinition
     [Min(0)] public int bonusCap = 1500;
     [Tooltip("NPC traders' hand-ins stop at this share of the target, so players do most of the work.")]
     [Range(0, 1)] public float npcContributionCap = 0.2f;
+
+    [Header("System perk when met (step 15c)")]
+    public GoalPerk perk = GoalPerk.None;
+    [Tooltip("The perk's size: 0.1 = 10% off, or 10% more for the goal's items.")]
+    [Range(0, 1)] public float perkAmount = 0.1f;
 
     /// <summary>The goal's system: its first drop-off port's system.</summary>
     public SolarSystemDefinition System

@@ -252,11 +252,12 @@ public class SpacePortManager : MonoBehaviour
 
     /// <summary>The Upgrades list for a ship at this port (see UpgradeShop).</summary>
     public List<UpgradeOffer> CurrentOffers(Ship ship) =>
-        ship != null ? UpgradeShop.Offers(session.Upgrades, port, UpgradeShop.LookupFor(ship)) : new List<UpgradeOffer>();
+        ship != null ? UpgradeShop.Offers(session.Upgrades, port, UpgradeShop.LookupFor(ship), session.PerkFactor(port, GoalPerk.UpgradeDiscount))
+            : new List<UpgradeOffer>();
 
     // ---------------------------------------------------------------- Fuel (step 16b)
 
-    private float FuelPrice => session.Markets != null ? session.Markets.Settings.fuelPrice : 1f;
+    private float FuelPrice => (session.Markets != null ? session.Markets.Settings.fuelPrice : 1f) * session.PerkFactor(port, GoalPerk.FuelDiscount);
 
     /// <summary>Fuel a refill would put in now, and what it costs (all the crew can afford, up to full).</summary>
     public (int units, int cost) RefuelQuote(Ship ship)
@@ -285,7 +286,7 @@ public class SpacePortManager : MonoBehaviour
 
     // ---------------------------------------------------------------- Repairs and salvage
 
-    private float RepairRate => session.Markets != null ? session.Markets.Settings.repairRate : 0.3f;
+    private float RepairRate => (session.Markets != null ? session.Markets.Settings.repairRate : 0.3f) * session.PerkFactor(port, GoalPerk.RepairDiscount);
     private float SalvageBasisRate => session.Markets != null ? session.Markets.Settings.salvageBasisRate : 0.3f;
 
     /// <summary>The Repairs list for a ship here (hull, then parts).</summary>
@@ -358,7 +359,8 @@ public class SpacePortManager : MonoBehaviour
         if (ship == null || upgrade == null)
             return UpgradePurchaseResult.Invalid;
 
-        UpgradePurchaseResult result = UpgradeShop.Purchase(ship, upgrade, port, session.Universe.serviceLog, session.Clock.Now);
+        UpgradePurchaseResult result = UpgradeShop.Purchase(ship, upgrade, port, session.Universe.serviceLog, session.Clock.Now,
+            session.PerkFactor(port, GoalPerk.UpgradeDiscount));
         switch (result)
         {
             case UpgradePurchaseResult.Installed:

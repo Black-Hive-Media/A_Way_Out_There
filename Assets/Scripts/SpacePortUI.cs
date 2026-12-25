@@ -1132,6 +1132,7 @@ public class SpacePortUI : MonoBehaviour
         GoalRefusal.BoughtHere => "Bought here, so it can't count",
         GoalRefusal.NotFromHere => "Must be collected in this system",
         GoalRefusal.OnDelivery => "On a delivery",
+        GoalRefusal.NotRare => "Only rarer finds count",
         _ => "Not needed for this goal",
     };
 
@@ -1175,6 +1176,9 @@ public class SpacePortUI : MonoBehaviour
             text += $"\n{trip}";
         if (!string.IsNullOrEmpty(lastHandIn))
             text += $"\n<color=#7fe3c4>{lastHandIn}</color>";
+        string perk = CurrentPort != null ? Session.PerkLine(CurrentPort.system) : "";
+        if (perk.Length > 0)
+            text = $"<color=#7fe3c4>Thank-you perk here: {perk}</color>\n" + text;
         goalBoardText.text = text;
     }
 

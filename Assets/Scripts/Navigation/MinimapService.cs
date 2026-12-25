@@ -65,6 +65,9 @@ public class MinimapService : MonoBehaviour
     /// <summary>"Sol System · Refinery": where this ship is and what kind of system it is.</summary>
     public string SystemTitle(Ship viewer) => session.SystemTitle(viewer != null ? viewer.StarSystem : null);
 
+    /// <summary>The community goal perk running in the viewer's system ("20% off fuel"), or "".</summary>
+    public string PerkLabel(Ship viewer) => session.PerkLabel(viewer != null ? viewer.StarSystem : null);
+
     private void Awake() => Wiring.Check(this);
 
     public void Register(MinimapMarker marker)
