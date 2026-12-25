@@ -2,4 +2,4 @@ id,name,role,name_pool,cargo_units,speed,allowed_categories,home_system_ids,min_
 npc_hauler,Hauler,Trader,Big Bertha|Slow Moe|Rusty Rita|Dusty Dan,10,4,cat_refinable|cat_medical,sys_sol,,,600,3,hauler_gruff,Slow and roomy; moves ore and supplies,Assets/Art/NPCShips/npc_ship_hauler.png,1.1
 npc_medic_runner,Medic Runner,Trader,Doc Dash|Nurse Nova|Patch|Bandit Bandage,6,7,cat_medical,sys_sol,0.2,,400,2,medic_cheerful,Quick; only carries medical supplies,Assets/Art/NPCShips/npc_ship_medic_runner.png,0.85
 npc_scrapper,Scrapper,Trader,Wrench|Sprocket|Bolt,8,5,cat_ship_part,sys_sol,,,500,1,scrapper_cheeky,Deals in ship parts,Assets/Art/NPCShips/npc_ship_scrapper.png,0.95
-npc_shuttle,Shuttle,Shuttle,Shuttle Sam|Bus Betty|Ferry Fran|Lift Larry,4,6,cat_living_cargo,sys_sol,,,200,1,shuttle_friendly,Carries passengers from port delivery boards; never trades goods,Assets/Art/NPCShips/npc_ship_medic_runner.png,0.9
+npc_shuttle,Shuttle,Shuttle,Shuttle Sam|Bus Betty|Ferry Fran|Lift Larry,4,6,cat_living_cargo,sys_sol,,,200,1,shuttle_friendly,Carries passengers from port delivery boards; never trades goods,Assets/Art/NPCShips/npc_ship_shuttle.png,0.9

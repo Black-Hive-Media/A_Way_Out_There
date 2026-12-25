@@ -31,5 +31,5 @@ MonoBehaviour:
   startingCredits: 200
   population: 1
   personalityKey: shuttle_friendly
-  shipSprite: {fileID: 21300000, guid: a94dab008509c7748b131991c8ed9134, type: 3}
+  shipSprite: {fileID: 21300000, guid: 34e07137664f1da43bc32a03579fb19a, type: 3}
   shipScale: 0.9
