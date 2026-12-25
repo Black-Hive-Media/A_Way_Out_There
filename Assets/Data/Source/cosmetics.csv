@@ -1,0 +1,9 @@
+id,kind,name,flame,fade,notes
+cos_trail_molten,Trail,Molten Gold,#E0A030,#8A4A10,Station construction
+cos_trail_minty,Trail,Minty Fresh,#5CE0B0,#1F7A6A,Sniffle season
+cos_trail_beacon,Trail,Beacon Blue,#4AA8FF,#1A3C8A,Beacon repair
+cos_trail_sparkle,Trail,Sparkle Clean,#E8F4FF,#7A8CA8,Debris clean-up
+cos_trail_harvest,Trail,Harvest Green,#9AE04A,#3C7A1A,Food shortage
+cos_trail_starfall,Trail,Starfall Pink,#FF6EC0,#8A1F6A,Starfall festival
+cos_trail_nebula,Trail,Nebula Purple,#A87CFF,#4A2A8A,Science expedition
+cos_trail_sunrise,Trail,Sunrise,#FFD040,#C04A10,The big move

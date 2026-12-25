@@ -86,6 +86,10 @@ public class GoalTemplateDefinition : ContentDefinition
     [Tooltip("The perk's size: 0.1 = 10% off, or 10% more for the goal's items.")]
     [Range(0, 1)] public float perkAmount = 0.1f;
 
+    [Header("Crew reward when met (step 15d)")]
+    [Tooltip("The engine trail every helping crew unlocks, with the goal's badge.")]
+    public CosmeticDefinition cosmetic;
+
     /// <summary>The goal's system: its first drop-off port's system.</summary>
     public SolarSystemDefinition System
     {

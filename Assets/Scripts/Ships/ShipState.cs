@@ -29,6 +29,13 @@ public class ShipState
     /// <summary>The system the crew picked on the galaxy map; empty when none (cleared on arrival).</summary>
     public string mapDestinationSystemId = "";
 
+    /// <summary>The engine trail fitted (a cosmetics.csv id); empty = the standard flame (step 15d).</summary>
+    public string trailId = "";
+    /// <summary>Cosmetics the crew has unlocked by helping community goals.</summary>
+    public List<string> cosmeticIds = new List<string>();
+    /// <summary>One per community goal the crew helped meet, oldest first.</summary>
+    public List<Badge> badges = new List<Badge>();
+
     public int CargoUnitsUsed
     {
         get
@@ -46,4 +53,15 @@ public class ShipState
 
     public ItemInstance FindCargo(string instanceId) =>
         string.IsNullOrEmpty(instanceId) ? null : cargo.Find(i => i != null && i.instanceId == instanceId);
+}
+
+/// <summary>A crew helped meet a community goal (step 15d). Shown on the Crew tab at ports.</summary>
+[Serializable]
+public class Badge
+{
+    public string goalId = "";
+    public string templateId = "";
+    public string systemId = "";
+    /// <summary>Unix seconds (UTC) the crew collected it.</summary>
+    public double earnedAtUtc;
 }

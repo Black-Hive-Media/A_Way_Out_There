@@ -17,6 +17,8 @@ MonoBehaviour:
   displayName: Blue Harbor
   portType: 3
   position: {x: 0, y: -21}
-  services: 95
+  services: 127
   personalityKey: city_friendly
   dockingCapacity: 4
+  tradeInMultiplier: 1
+  retiredInto: {fileID: 0}

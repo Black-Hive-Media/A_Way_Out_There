@@ -58,6 +58,14 @@ _Avoid_: Scrap part, loot
 The credits refunded for the **Part** an **Upgrade** replaces, scaled by its **Condition**.
 _Avoid_: Resale, refund
 
+**Engine trail**:
+The colour of a ship's engine flame. A **Crew** unlocks trails by helping community goals and fits them free at a port with a paint shop. It changes how the ship looks, never how it flies.
+_Avoid_: Skin, paint job, exhaust
+
+**Badge**:
+A **Crew**'s keepsake for helping meet one community goal, listed on the Crew tab at any port.
+_Avoid_: Achievement, trophy, medal
+
 ## Wear and repair
 
 **Condition**:

@@ -17,7 +17,7 @@ MonoBehaviour:
   displayName: Red Forge
   portType: 4
   position: {x: 0, y: -21}
-  services: 31
+  services: 63
   personalityKey: shipyard_proud
   dockingCapacity: 4
   tradeInMultiplier: 1.25

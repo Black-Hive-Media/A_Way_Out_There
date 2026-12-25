@@ -32,6 +32,8 @@ public class GoalReward
 {
     public string shipId = "";
     public int bonusCredits;
+    /// <summary>The engine trail the crew unlocks (a cosmetics.csv id); empty = only the badge.</summary>
+    public string cosmeticId = "";
     /// <summary>Unix seconds (UTC); 0 = not claimed yet.</summary>
     public double claimedAtUtc;
 
@@ -399,8 +401,10 @@ public class GoalService
                 Board.lastTheme = g.theme;
                 foreach (GoalContribution helper in g.contributions)
                     if (!helper.IsNpc)
-                        g.rewards.Add(new GoalReward { shipId = helper.shipId, bonusCredits = Bonus(t, helper.points) });
-                string collect = g.rewards.Count > 0 ? " Every crew that helped can collect a bonus at any port." : "";
+                        g.rewards.Add(new GoalReward { shipId = helper.shipId, bonusCredits = Bonus(t, helper.points), cosmeticId = t != null && t.cosmetic != null ? t.cosmetic.Id : "" });
+                string collect = g.rewards.Count == 0 ? ""
+                    : t != null && t.cosmetic != null ? $" Every crew that helped can collect a bonus, a badge and the {t.cosmetic.displayName} engine trail at any port."
+                    : " Every crew that helped can collect a bonus and a badge at any port.";
                 Announce(GoalNewsKind.Met, g, t, 100, $"{Title(t, g)}: we did it! {Fill(t != null ? t.storySuccess : "", t)}{collect}{PerkNews(t)}".Trim());
             }
         }
@@ -423,6 +427,17 @@ public class GoalService
                     claimed.Add((g, r));
                 }
         return claimed;
+    }
+
+    /// <summary>Every reward this crew has from goals still on the board, claimed or not (oldest first).</summary>
+    public List<(GoalState goal, GoalReward reward)> RewardsFor(string shipId)
+    {
+        var all = new List<(GoalState, GoalReward)>();
+        foreach (GoalState g in Board.goals)
+            foreach (GoalReward r in g.rewards)
+                if (r.shipId == shipId)
+                    all.Add((g, r));
+        return all;
     }
 
     // ---------------------------------------------------------------- Scheduler

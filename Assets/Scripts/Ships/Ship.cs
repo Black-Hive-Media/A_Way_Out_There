@@ -68,6 +68,8 @@ public class Ship : MonoBehaviour, ITradeParty
     public event Action ConditionChanged;
     /// <summary>The ship took wear; the argument is the lowest warning level passed (0.25, 0.5) or 0.</summary>
     public event Action<float> Worn;
+    /// <summary>A different engine trail was fitted (step 15d).</summary>
+    public event Action TrailChanged;
 
     public ShipState State
     {
@@ -642,6 +644,9 @@ public class Ship : MonoBehaviour, ITradeParty
             hullCondition = Mathf.Clamp01(saved.hullCondition),
             cargoUnitsMax = BaseCargoUnits,
             cargo = SaveRestore.ResolveCargo(saved.cargo, content, shipId),
+            trailId = saved.trailId ?? "",
+            cosmeticIds = saved.cosmeticIds ?? new List<string>(),
+            badges = saved.badges ?? new List<Badge>(),
         };
 
         if (save != null && save.upgrades != null)
@@ -662,6 +667,20 @@ public class Ship : MonoBehaviour, ITradeParty
             PlaceAt(new Vector2(save.position.x, save.position.y), save.rotation);
 
         StateReplaced?.Invoke();
+    }
+
+    /// <summary>Fits an engine trail the crew owns (empty = the standard flame). False if they haven't unlocked it.</summary>
+    public bool FitTrail(string cosmeticId)
+    {
+        cosmeticId ??= "";
+        if (!CrewRewards.Owns(State, cosmeticId))
+            return false;
+        if (State.trailId != cosmeticId)
+        {
+            State.trailId = cosmeticId;
+            TrailChanged?.Invoke();
+        }
+        return true;
     }
 
     /// <summary>Back to the Inspector's starting values (new game). Position is left as it is.</summary>
