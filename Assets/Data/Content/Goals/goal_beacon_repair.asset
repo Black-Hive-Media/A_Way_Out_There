@@ -39,3 +39,4 @@ MonoBehaviour:
   npcContributionCap: 0.2
   perk: 2
   perkAmount: 0.2
+  cosmetic: {fileID: 11400000, guid: eaebe5ee7b969784c8c90fc4c21e13f8, type: 2}

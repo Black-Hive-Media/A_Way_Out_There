@@ -98,6 +98,18 @@ public class SpacePortUI : MonoBehaviour
     [SerializeField] private TMPro.TextMeshProUGUI goalBoardText;
     [SerializeField] private Sprite goalIcon;
 
+    [Header("Crew page (step 15d)")]
+    [Tooltip("Objects shown on the Crew page: the badge text and the engine trail list.")]
+    [SerializeField] private GameObject[] crewPage = new GameObject[0];
+    [Tooltip("Tab button that opens the Crew page (shown at every port).")]
+    [SerializeField] private Button crewTab;
+    [Tooltip("Parent of the engine trail rows (a scroll view's Content).")]
+    [SerializeField] private Transform crewContentParent;
+    [Tooltip("The crew's badges from community goals they helped meet.")]
+    [SerializeField] private TMPro.TextMeshProUGUI crewBadgesText;
+    [Tooltip("Icon on the engine trail rows, tinted with each trail's colour.")]
+    [SerializeField] private Sprite trailIcon;
+
     [Header("Controller and icons")]
     [Tooltip("The scene's EventSystem: a gamepad starts on the first row of each page.")]
     [SerializeField, Required] private UnityEngine.EventSystems.EventSystem eventSystem;
@@ -122,7 +134,7 @@ public class SpacePortUI : MonoBehaviour
 
     private EconomySimulation subscribedEconomy;
 
-    private enum Page { Sell, Upgrades, Buy, Repairs, Deliveries, Goals }
+    private enum Page { Sell, Upgrades, Buy, Repairs, Deliveries, Goals, Crew }
     private Page page = Page.Sell;
 
     /// <summary>The sell row for each cargo instance, by instanceId.</summary>
@@ -192,6 +204,7 @@ public class SpacePortUI : MonoBehaviour
         if (HasServicePage) pages.Add(Page.Repairs);
         if (HasDeliveriesTab) pages.Add(Page.Deliveries);
         if (goalsTab != null) pages.Add(Page.Goals);
+        if (crewTab != null) pages.Add(Page.Crew);
         int index = Mathf.Max(0, pages.IndexOf(page));
         ShowPage(pages[(index + step + pages.Count) % pages.Count]);
     }
@@ -208,6 +221,7 @@ public class SpacePortUI : MonoBehaviour
             Page.Repairs => repairsContentParent,
             Page.Deliveries => deliveriesContentParent,
             Page.Goals => goalsContentParent,
+            Page.Crew => crewContentParent,
             _ => contentParent,
         };
         Selectable target = null;
@@ -279,6 +293,8 @@ public class SpacePortUI : MonoBehaviour
             deliveriesTab.gameObject.SetActive(HasDeliveriesTab);
         if (goalsTab != null)
             goalsTab.gameObject.SetActive(true);
+        if (crewTab != null)
+            crewTab.gameObject.SetActive(true);
         lastHandIn = "";
         int bonus = Session.ClaimGoalBonuses(CurrentShip);
         if (bonus > 0)
@@ -328,6 +344,9 @@ public class SpacePortUI : MonoBehaviour
     /// <summary>Shows the community goal board and hand-ins. Hook the Goals tab here.</summary>
     public void ShowGoalsPage() => ShowPage(Page.Goals);
 
+    /// <summary>Shows the crew's badges and engine trails. Hook the Crew tab here.</summary>
+    public void ShowCrewPage() => ShowPage(Page.Crew);
+
     /// <summary>Shows what the port sells. Hook the Buy tab here.</summary>
     public void ShowBuyPage() => ShowPage(Page.Buy);
 
@@ -343,6 +362,8 @@ public class SpacePortUI : MonoBehaviour
             newPage = Page.Sell;
         if (newPage == Page.Goals && goalsTab == null)
             newPage = Page.Sell;
+        if (newPage == Page.Crew && crewTab == null)
+            newPage = Page.Sell;
         page = newPage;
 
         foreach (GameObject go in sellPage)
@@ -357,7 +378,10 @@ public class SpacePortUI : MonoBehaviour
             if (go != null) go.SetActive(page == Page.Deliveries);
         foreach (GameObject go in goalsPage)
             if (go != null) go.SetActive(page == Page.Goals);
+        foreach (GameObject go in crewPage)
+            if (go != null) go.SetActive(page == Page.Crew);
         if (goalsTab != null) goalsTab.interactable = page != Page.Goals;
+        if (crewTab != null) crewTab.interactable = page != Page.Crew;
         if (deliveriesTab != null) deliveriesTab.interactable = page != Page.Deliveries;
         if (repairsTab != null) repairsTab.interactable = page != Page.Repairs;
         if (sellTab != null) sellTab.interactable = page != Page.Sell;
@@ -374,6 +398,8 @@ public class SpacePortUI : MonoBehaviour
             RefreshDeliveries();
         if (page == Page.Goals)
             RefreshGoals();
+        if (page == Page.Crew)
+            RefreshCrew();
         UpdateCargoText();
         SelectFirst();
         UpdateSellControls();
@@ -1098,6 +1124,89 @@ public class SpacePortUI : MonoBehaviour
         }
         if (rows.Count == 0)
             AddInfoRow(template, "Your hold is empty. Bring items the goal needs!");
+    }
+
+    /// <summary>
+    /// The Crew page: badges from community goals, and every engine trail. Owned trails can be
+    /// fitted free here when the port has a paint shop (the Cosmetics service); locked ones say
+    /// which goal unlocks them.
+    /// </summary>
+    public void RefreshCrew()
+    {
+        Ship current = CurrentShip;
+        if (current == null)
+            return;
+        if (crewBadgesText != null)
+            crewBadgesText.text = BadgesText(current.State);
+        if (crewContentParent == null)
+            return;
+        ClearRows(crewContentParent);
+        GameObject template = buyItemPrefab != null ? buyItemPrefab : soldItemPrefab;
+        if (template == null)
+            return;
+
+        bool paintShop = PortOffers(SpacePortDefinition.PortServices.Cosmetics);
+        AddTrailRow(template, current, null, paintShop);
+        foreach (CosmeticDefinition c in Session.Content.All<CosmeticDefinition>())
+            if (c != null && c.kind == CosmeticKind.Trail)
+                AddTrailRow(template, current, c, paintShop);
+    }
+
+    private void AddTrailRow(GameObject template, Ship current, CosmeticDefinition trail, bool paintShop)
+    {
+        string id = trail != null ? trail.Id : "";
+        bool owned = CrewRewards.Owns(current.State, id);
+        bool fitted = (current.State.trailId ?? "") == id;
+        GameObject row = Instantiate(template, crewContentParent);
+        row.name = $"Trail {(trail != null ? id : "standard")}";
+        Button button = RowButton(row);
+        button.interactable = owned && paintShop && !fitted;
+        if (button.interactable)
+            button.onClick.AddListener(() => FitTrail(id));
+
+        string value;
+        if (fitted)
+            value = "On your ship";
+        else if (!owned)
+        {
+            GoalTemplateDefinition goal = Session.GoalUnlocking(trail);
+            value = goal != null ? $"Help \"{goal.title}\" to unlock" : "Locked";
+        }
+        else
+            value = paintShop ? "Fit for free" : "Fit at a paint shop";
+        string name = trail != null ? $"{trail.displayName} trail" : "Standard flame";
+        SetRowText(row, owned ? name : $"<alpha=#80>{name}", value);
+        SetRowIcon(row, trailIcon != null ? trailIcon : thrustersIcon);
+        if (row.TryGetComponent(out ListRow listRow))
+            listRow.SetIconColor(trail == null ? Color.white : owned ? trail.flame : Color.Lerp(trail.flame, Color.gray, 0.7f));
+    }
+
+    /// <summary>Fits an owned engine trail (Crew page row). Free at ports with a paint shop.</summary>
+    public void FitTrail(string cosmeticId)
+    {
+        if (!Session.FitTrail(CurrentShip, CurrentPort, cosmeticId))
+            return;
+        RefreshCrew();
+        SelectFirst();
+    }
+
+    private string BadgesText(ShipState crew)
+    {
+        var text = new System.Text.StringBuilder($"<b>{crew.name}'s badges</b>");
+        if (crew.badges.Count == 0)
+            return text.Append("\nNo badges yet. Help a community goal to earn your first one!").ToString();
+        for (int i = crew.badges.Count - 1; i >= 0; i--)
+        {
+            Badge b = crew.badges[i];
+            Session.Content.TryGet(b.templateId, out GoalTemplateDefinition t);
+            Session.Content.TryGet(b.systemId, out SolarSystemDefinition system);
+            string colour = t != null && t.cosmetic != null ? ColorUtility.ToHtmlStringRGB(t.cosmetic.flame) : "FFD966";
+            string title = t != null && !string.IsNullOrWhiteSpace(t.title) ? t.title : b.templateId;
+            string where = system != null && !string.IsNullOrEmpty(system.displayName) ? $" · {system.displayName}" : "";
+            string when = DateTimeOffset.FromUnixTimeSeconds((long)b.earnedAtUtc).ToLocalTime().ToString("MMM d");
+            text.Append($"\n<color=#{colour}>•</color> {title}{where} <alpha=#B0>· {when}</alpha>");
+        }
+        return text.ToString();
     }
 
     /// <summary>The goal the board explains away from its drop-off: the one picked, else the first.</summary>

@@ -337,6 +337,59 @@ public class GoalTests
     }
 
     [Test]
+    public void MetGoal_GivesEveryHelpingCrewItsBadgeAndTrail_Once()
+    {
+        goals.Update();
+        GoalState goal = goals.Showing()[0];
+        GoalTemplateDefinition t = goals.Template(goal);
+        t.cosmetic = Make<CosmeticDefinition>("cos_test_trail");
+        t.cosmetic.displayName = "Test Glow";
+        goals.Contribute(goal, "ship_a", 1, 0);
+        goals.Contribute(goal, "ship_b", goal.targetPoints, 0);
+
+        StringAssert.Contains("the Test Glow engine trail", news.Last(n => n.kind == GoalNewsKind.Met).text);
+        var crewA = new ShipState { id = "ship_a" };
+        foreach ((GoalState g, GoalReward r) in goals.RewardsFor("ship_a"))
+            Assert.AreEqual((true, true), CrewRewards.Grant(crewA, g, r.cosmeticId, 5));
+        Assert.AreEqual(1, crewA.badges.Count, "a crew with 1 point still earns the badge");
+        Assert.AreEqual(goal.templateId, crewA.badges[0].templateId);
+        CollectionAssert.AreEqual(new[] { "cos_test_trail" }, crewA.cosmeticIds);
+
+        goals.ClaimBonuses("ship_a");
+        foreach ((GoalState g, GoalReward r) in goals.RewardsFor("ship_a"))
+            Assert.AreEqual((false, false), CrewRewards.Grant(crewA, g, r.cosmeticId, 9), "claimed rewards stay listed but don't grant twice");
+        Assert.AreEqual(1, crewA.badges.Count);
+        Assert.IsEmpty(goals.RewardsFor("ship_c"), "crews that didn't help get nothing");
+    }
+
+    [Test]
+    public void CrewsFitOnlyTrailsTheyOwn()
+    {
+        var crew = new ShipState();
+        Assert.IsTrue(CrewRewards.Owns(crew, ""), "the standard flame is always yours");
+        Assert.IsFalse(CrewRewards.Owns(crew, "cos_test_trail"));
+        crew.cosmeticIds.Add("cos_test_trail");
+        Assert.IsTrue(CrewRewards.Owns(crew, "cos_test_trail"));
+    }
+
+    [Test]
+    public void TrailFade_KeepsTheEffectsTimingAndTransparency()
+    {
+        var original = new Gradient();
+        original.SetKeys(
+            new[] { new GradientColorKey(Color.white, 0.5f), new GradientColorKey(Color.red, 0.75f) },
+            new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0f, 1f) });
+
+        Gradient faded = EngineTrail.FadeTo(original, Color.blue);
+
+        Color early = faded.Evaluate(0.4f), late = faded.Evaluate(0.8f);
+        Assert.AreEqual(1f, Mathf.Min(early.r, early.g, early.b), 1e-3, "white until the original fade starts");
+        Assert.AreEqual(0f, late.r, 1e-3);
+        Assert.AreEqual(1f, late.b, 1e-3, "the trail's fade colour after the last key");
+        Assert.AreEqual(0f, faded.Evaluate(1f).a, 1e-3, "keeps the original fade-out");
+    }
+
+    [Test]
     public void SellBonusPerk_OnlyRaisesTheGoalsOwnItems()
     {
         goals.Update();

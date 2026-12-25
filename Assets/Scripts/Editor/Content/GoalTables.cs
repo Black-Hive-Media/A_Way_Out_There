@@ -9,7 +9,7 @@ using UnityEditor;
 /// min_condition, dropoff_port_ids (|, all in one system), target_points_local, duration_hours_min,
 /// duration_hours_max, contribution_premium, base_bonus, per_point_bonus, bonus_cap,
 /// npc_contribution_cap, perk (None, RepairDiscount, FuelDiscount, UpgradeDiscount, SellBonus),
-/// perk_amount. Story lines may use {system} and {port}. Every hand-in goal must be worth a starter
+/// perk_amount, cosmetic_id (cosmetics.csv; every helping crew unlocks it). Story lines may use {system} and {port}. Every hand-in goal must be worth a starter
 /// ship's trip (GoalTrips.WorthTheTrip); DeliveredHere goals are paid by passenger fares instead.
 /// </summary>
 public sealed class GoalTemplateTable : ContentTable<GoalTemplateDefinition>
@@ -23,6 +23,7 @@ public sealed class GoalTemplateTable : ContentTable<GoalTemplateDefinition>
         "accepted_item_ids", "accepted_category_ids", "twist", "min_condition", "dropoff_port_ids",
         "target_points_local", "duration_hours_min", "duration_hours_max", "contribution_premium",
         "base_bonus", "per_point_bonus", "bonus_cap", "npc_contribution_cap", "perk", "perk_amount",
+        "cosmetic_id",
     };
 
     [MenuItem(ContentEditorUtility.MenuRoot + "Import CSV/Goals", priority = 59)]
@@ -110,6 +111,8 @@ public sealed class GoalTemplateTable : ContentTable<GoalTemplateDefinition>
                 report.Error($"{where}: perk '{text}' isn't one of {string.Join(", ", Enum.GetNames(typeof(GoalPerk)))}.", g);
         }
         g.perkAmount = TableCells.Float(row, "perk_amount", g.perkAmount, where, report, FileName);
+        g.cosmetic = TableCells.Ref(row, "cosmetic_id", g.cosmetic,
+            ContentEditorUtility.IndexById(ContentEditorUtility.FindAll<CosmeticDefinition>()), where, report);
 
         Validate(g, where, report);
     }
@@ -142,6 +145,8 @@ public sealed class GoalTemplateTable : ContentTable<GoalTemplateDefinition>
             report.Error($"{where}: npc_contribution_cap is a share of the target, from 0 to 1.", g);
         if (g.perk != GoalPerk.None && (g.perkAmount <= 0f || g.perkAmount > 0.5f))
             report.Error($"{where}: perk_amount is a share from above 0 to 0.5 (0.1 = 10%).", g);
+        if (g.cosmetic == null)
+            report.Warn($"{where}: no cosmetic_id, so helping crews get only the badge.", g);
         if (system != null && g.twist != GoalTwist.DeliveredHere && (g.acceptedItems.Count > 0 || g.acceptedCategoryIds.Count > 0))
             CheckWorthTheTrip(g, where, report);
     }
@@ -195,6 +200,7 @@ public sealed class GoalTemplateTable : ContentTable<GoalTemplateDefinition>
             TableCells.Num(g.targetPointsLocal), TableCells.Num(g.durationHoursMin), TableCells.Num(g.durationHoursMax),
             TableCells.Num(g.contributionPremium), TableCells.Num(g.baseBonus), TableCells.Num(g.perPointBonus),
             TableCells.Num(g.bonusCap), TableCells.Num(g.npcContributionCap), g.perk.ToString(), TableCells.Num(g.perkAmount),
+            g.cosmetic != null ? g.cosmetic.Id : "",
         };
     }
 }

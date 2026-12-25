@@ -430,21 +430,68 @@ public class GameSession : MonoBehaviour
         return credits;
     }
 
-    /// <summary>Pays a docking crew the bonuses of goals met since they last docked, with a comms line each.</summary>
+    /// <summary>
+    /// Gives a docking crew what goals met since they last docked owe them: the bonus, the goal's badge
+    /// and its engine trail, with one comms line per goal. Badges and trails are also granted for
+    /// rewards already paid (saves from before step 15d).
+    /// </summary>
     public int ClaimGoalBonuses(Ship ship)
     {
         if (ship == null)
             return 0;
         int total = 0;
-        foreach ((GoalState goal, GoalReward reward) in Goals.ClaimBonuses(ship.Id))
+        var paid = new HashSet<GoalReward>();
+        foreach ((GoalState _, GoalReward reward) in Goals.ClaimBonuses(ship.Id))
         {
             ship.AddCredits(reward.bonusCredits);
             total += reward.bonusCredits;
-            ship.Post("Community Board", $"Bonus for {GoalService.Title(Goals.Template(goal), goal)}: +{reward.bonusCredits:N0} credits. Thank you for helping!", DialogChannel.OpenComms);
+            paid.Add(reward);
         }
-        if (total > 0)
+
+        bool changed = paid.Count > 0;
+        foreach ((GoalState goal, GoalReward reward) in Goals.RewardsFor(ship.Id))
+        {
+            (bool badge, bool trail) = CrewRewards.Grant(ship.State, goal, reward.cosmeticId, System.Math.Max(Goals.Now, 1));
+            bool bonus = paid.Contains(reward);
+            if (!bonus && !badge && !trail)
+                continue;
+            changed = true;
+            string title = GoalService.Title(Goals.Template(goal), goal);
+            var line = new System.Text.StringBuilder(bonus ? $"{title}: +{reward.bonusCredits:N0} credits" : title);
+            if (badge)
+                line.Append(bonus ? " and" : ":").Append(" a new badge");
+            if (trail)
+                line.Append($", plus the {CosmeticName(reward.cosmeticId)} engine trail. Fit it free at a paint shop");
+            line.Append(". Thank you for helping!");
+            ship.Post("Community Board", line.ToString(), DialogChannel.OpenComms);
+        }
+        if (changed)
             RequestAutosave("goal bonus");
         return total;
+    }
+
+    /// <summary>A cosmetic's name, or its id when the content is missing.</summary>
+    public string CosmeticName(string cosmeticId) =>
+        content.TryGet(cosmeticId, out CosmeticDefinition c) && !string.IsNullOrEmpty(c.displayName) ? c.displayName : cosmeticId;
+
+    /// <summary>The goal that unlocks this cosmetic, or null when none does.</summary>
+    public GoalTemplateDefinition GoalUnlocking(CosmeticDefinition cosmetic)
+    {
+        foreach (GoalTemplateDefinition t in content.All<GoalTemplateDefinition>())
+            if (t != null && t.cosmetic == cosmetic)
+                return t;
+        return null;
+    }
+
+    /// <summary>Fits an owned engine trail at a port with a paint shop (the Cosmetics service). Free.</summary>
+    public bool FitTrail(Ship ship, SpacePortDefinition port, string cosmeticId)
+    {
+        if (ship == null || port == null || (port.services & SpacePortDefinition.PortServices.Cosmetics) == 0)
+            return false;
+        if (!ship.FitTrail(cosmeticId))
+            return false;
+        RequestAutosave("trail");
+        return true;
     }
 
     /// <summary>

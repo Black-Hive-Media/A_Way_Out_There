@@ -40,6 +40,13 @@ public class ListRow : MonoBehaviour
         icon.enabled = sprite != null;
     }
 
+    /// <summary>Tints the row's picture (an engine trail's colour on the Crew page).</summary>
+    public void SetIconColor(Color colour)
+    {
+        if (icon != null)
+            icon.color = colour;
+    }
+
     public void SetText(string name, string value)
     {
         if (nameText != null)
