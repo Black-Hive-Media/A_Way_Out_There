@@ -703,6 +703,8 @@ public class SpacePortUI : MonoBehaviour
             case UpgradeOfferState.NeedsPrerequisite:
                 UpgradeDefinition needed = offer.upgrade.prerequisite;
                 return needed != null ? $"Needs {needed.DisplayName}" : "Locked";
+            case UpgradeOfferState.SoldElsewhere:
+                return $"Only at a {string.Join(" or ", offer.upgrade.soldAtPortTypes)}";
             default:
                 if (offer.tradeIn <= 0)
                     return $"{offer.Cost} CR";

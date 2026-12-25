@@ -29,6 +29,9 @@ public class UpgradeDefinition : ContentDefinition
     [Tooltip("Sold at Upgrade ports in systems with one of these industries. Empty = every Upgrade port.")]
     public IndustryDefinition[] soldInIndustries = new IndustryDefinition[0];
 
+    [Tooltip("Sold only at Upgrade ports of these types (Shipyard...). Empty = any port type.")]
+    public SpacePortDefinition.PortType[] soldAtPortTypes = new SpacePortDefinition.PortType[0];
+
     [Tooltip("Share of the trade-in basis refunded when this part is replaced (× its condition).")]
     [Range(0, 1)] public float tradeInRate = 0.6f;
 
@@ -67,8 +70,16 @@ public class UpgradeDefinition : ContentDefinition
         return UpgradeMath.Effective(value, performanceFloor, condition, StatKeys.LowerIsBetter(key));
     }
 
-    /// <summary>Refund for this part when it's replaced: basis × trade-in rate × condition.</summary>
-    public int TradeInValue(int tradeInBasis, float condition) => UpgradeMath.TradeIn(tradeInBasis, tradeInRate, condition);
+    /// <summary>
+    /// Refund for this part when it's replaced: basis × trade-in rate × the port's multiplier ×
+    /// condition. The rate never goes above 100% of the basis.
+    /// </summary>
+    public int TradeInValue(int tradeInBasis, float condition, float portMultiplier = 1f) =>
+        UpgradeMath.TradeIn(tradeInBasis, Mathf.Min(1f, tradeInRate * Mathf.Max(0f, portMultiplier)), condition);
+
+    /// <summary>True if a port of this type may sell it (empty list = any type).</summary>
+    public bool IsSoldAtType(SpacePortDefinition.PortType type) =>
+        soldAtPortTypes == null || soldAtPortTypes.Length == 0 || Array.IndexOf(soldAtPortTypes, type) >= 0;
 
     /// <summary>True if a system with these industries sells it (empty list = every Upgrade port).</summary>
     public bool IsSoldIn(SolarSystemDefinition system)

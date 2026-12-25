@@ -89,7 +89,7 @@ ShipHull
 id, name, crew_seats (2), base_cargo_units, base_speed, base_fuel, base_hull_hp
 
 UpgradeDefinition
-id, slot, tier, cost, prerequisite_id, sold_in_industries[], trade_in_rate, damage_resistance, performance_floor
+id, slot, tier, cost, prerequisite_id, sold_in_industries[], sold_at_port_types[], trade_in_rate, damage_resistance, performance_floor
 slot = Cargo, MiningLaser, Tractor, Thrusters, Hyperdrive, FuelTank, Cosmetic; replaces ShipUpgrade
 UpgradeStat
 upgrade_id, stat_key, value
@@ -568,7 +568,7 @@ Why: the 9b flight HUD takes too much of the screen and the comms panel covers t
 Changes from this design
 Decisions made while building that differ from the sections above. The code follows these.
 •  Upgrade stats are columns in upgrades.csv (one per stat key, such as mining_speed) instead of a separate UpgradeStat sheet; each part still holds a list of stats.
-•  Upgrades are sold at every port with the Upgrade service until industry content exists; sold_in_industries narrows that once it does.
+•  Upgrades are sold at every port with the Upgrade service until industry content exists; sold_in_industries narrows that once it does. sold_at_port_types narrows it by port type (Shipyard extras).
 •  ShipHull holds name, crew_seats, base_cargo_units, base_fuel, base_hull_hp and starting parts. Step 9 replaces base_hull_hp with a performance_floor and adds a list_value.
 •  The CSV importer runs sheets in a fixed order (ImportOrder), so sheets that point at others, such as ship_hulls.csv, import after them.
 •  The words for ship health are Condition and Wear, never damage or HP (see GLOSSARY.md). DamageRule becomes WearRule.
@@ -601,6 +601,7 @@ Decisions made while building that differ from the sections above. The code foll
 •  Step 16b: Sol's City, Settlement and Bounty ports now exist in the scene (Bounty moved to 55, −15 to fit inside the edge), and each new system has one port: Blue Harbor, Green Meadow Station, Red Forge and Star Beacon. Every port sells fuel. New systems reuse Sol's item spawns and art (tinted) for now.
 •  Step 16b: fuel offers in ship-to-ship trades (with fuel_min_reserve) are not built yet; they come with the next trading change. The full system map with every system's links also waits.
 •  Fuel trades (after step 16): crews sell, buy and gift fuel while docked, choosing the amount with left and right in steps of 5; the price starts at amount × fuel_price and can be changed between crews. The reserve (15% of the tank) applies to sales as well as gifts. NPC traders have no tank: they sell fuel to fill a crew up at fuel_price × npc_fuel_markup (1.5) and refuse fuel. Fuel isn't an item, so fuel trades write no ItemLedger rows.
+•  Shipyard extras (after step 16): Red Forge has its own Port Control voice, shipyard_proud (proud, warm engineers), instead of borrowing refinery_busy. The top tier in every slot (Cargo Hold +8, Laser 5, Tractor Beam 3, Thrusters 3, Hyperdrive 3) is sold only at Shipyards (sold_at_port_types = Shipyard in upgrades.csv); other Upgrade ports list it as "Only at a Shipyard" so crews know where to fly. Parts already installed are kept. Each port has a trade_in_multiplier (1 by default); Red Forge's is 1.25, so a part's 60% trade-in rate becomes 75% there. The rate never goes above 100% of the basis.
 •  Step 15a: goals run for hours, not days, to suit short family sessions. Each template has duration_hours_min and duration_hours_max (2 to 4 for the starter themes); deadlines stay at least goal_stagger_minutes (30) apart, and a met goal shows its success story for goal_showcase_minutes (10). These and active_goals (2, at most 3) are in EconomySettings. Goals still use the real-time clock, saved in Universe.goals, and a clock set backwards freezes them.
 •  Step 15a: goals.csv (id, theme, title, story_intro, story_milestones, story_success, story_expired, accepted_item_ids, accepted_category_ids, twist, min_condition, dropoff_port_ids, target_points_local, duration_hours_min, duration_hours_max, contribution_premium). Each template has one rule twist: Purity, GoodCondition, Salvaged or CollectedHere. A goal's system is its drop-off ports' system, so the importer rejects drop-off ports in different systems. target_points_online waits until goals go online.
 •  Step 15a: starter goals are one per system: Sniffle season (Sol, City and Settlement ports), Debris cleanup (Blue Harbor), Station construction (Green Meadow Station) and Beacon repair (Star Beacon). Food shortage, The big move, Science expedition and Starfall festival wait for more content.
@@ -617,7 +618,7 @@ Decisions made while building that differ from the sections above. The code foll
 Open questions
 [ ] Quick-chat options for ship-to-ship comms: which preset lines and emotes, and how they're grouped in the menu. The set includes at least: "Any trades?", a request to dock sent to any ship in the same system, "Any good salvage?" and "Any good mining?".
 [ ] Does the buyback rule expire after some sim time, or apply forever to that item at that port? Decided: forever.
-[ ] Can players buy upgrades at any port with an Upgrade service, or only certain tiers at certain port types? Decided: by the system's industry, through sold_in_industries[]. A Medical system offers only fuel and basic repairs; a Tech system offers the widest range of upgrades.
+[ ] Can players buy upgrades at any port with an Upgrade service, or only certain tiers at certain port types? Decided: by the system's industry, through sold_in_industries[]. A Medical system offers only fuel and basic repairs; a Tech system offers the widest range of upgrades. Since the Shipyard extras, the top tier in each slot is also limited to Shipyards through sold_at_port_types[].
 [ ] Perishables (medical supplies): when one perishes, does it vanish, or become a low-value item? Decided: it becomes a low-value item.
 [ ] Do NPC traders also run deliveries, or only trade goods? Decided: they also run deliveries.
 [ ] Market events (for example a festival doubling food demand in one system): in the first version, or later? Decided: first version.

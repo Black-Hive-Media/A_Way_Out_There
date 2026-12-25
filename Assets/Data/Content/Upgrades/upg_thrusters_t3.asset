@@ -18,8 +18,10 @@ MonoBehaviour:
   slot: 3
   tier: 3
   cost: 275
+  forSale: 1
   prerequisite: {fileID: 11400000, guid: a43e5ab3a48c9f24187e9871bdc1fde0, type: 2}
   soldInIndustries: []
+  soldAtPortTypes: 04000000i
   tradeInRate: 0.6
   damageResistance: 0
   performanceFloor: 0.85
@@ -28,6 +30,3 @@ MonoBehaviour:
     value: 14
   - key: turn_speed
     value: 6.5
-  type: 0
-  upgradeData: {fileID: 0}
-  numericValue: 0

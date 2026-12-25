@@ -18,14 +18,13 @@ MonoBehaviour:
   slot: 0
   tier: 4
   cost: 400
+  forSale: 1
   prerequisite: {fileID: 11400000, guid: ce1a04bae57370d459ea3f539c8618f5, type: 2}
   soldInIndustries: []
+  soldAtPortTypes: 04000000i
   tradeInRate: 0.6
   damageResistance: 0
   performanceFloor: 1
   stats:
   - key: cargo_units
     value: 8
-  type: 0
-  upgradeData: {fileID: 0}
-  numericValue: 0

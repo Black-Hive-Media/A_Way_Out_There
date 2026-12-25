@@ -18,6 +18,7 @@ MonoBehaviour:
   portType: 4
   position: {x: 0, y: -21}
   services: 31
-  personalityKey: refinery_busy
+  personalityKey: shipyard_proud
   dockingCapacity: 4
+  tradeInMultiplier: 1.25
   retiredInto: {fileID: 0}

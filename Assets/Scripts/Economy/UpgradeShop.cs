@@ -14,6 +14,8 @@ public enum UpgradeOfferState
     AlreadyBetter,
     /// <summary>This port doesn't sell it (no Upgrade service, or not this system's industries).</summary>
     NotSoldHere,
+    /// <summary>This port sells upgrades, but this part only at other port types (a Shipyard).</summary>
+    SoldElsewhere,
 }
 
 /// <summary>One line of the port's Upgrades list.</summary>
@@ -54,8 +56,11 @@ public static class UpgradeShop
 
     public static InstalledLookup LookupFor(Ship ship) => slot => (ship.GetInstalled(slot), ship.GetInstalledRecord(slot));
 
-    /// <summary>True if this port has the Upgrade service and its system's industries sell the part.</summary>
+    /// <summary>True if this port has the Upgrade service, its system's industries sell the part and its type may.</summary>
     public static bool IsSoldAt(UpgradeDefinition upgrade, SpacePortDefinition port) =>
+        SellsLikeThis(upgrade, port) && upgrade.IsSoldAtType(port.portType);
+
+    private static bool SellsLikeThis(UpgradeDefinition upgrade, SpacePortDefinition port) =>
         upgrade != null && port != null && upgrade.forSale &&
         (port.services & SpacePortDefinition.PortServices.Upgrade) != 0 &&
         upgrade.IsSoldIn(port.system);
@@ -70,11 +75,12 @@ public static class UpgradeShop
         return have != null && (have == needed || (have.slot == needed.slot && have.tier >= needed.tier));
     }
 
-    /// <summary>The refund for the part in this slot if it's replaced now.</summary>
-    public static int TradeInFor(UpgradeSlot slot, InstalledLookup installed)
+    /// <summary>The refund for the part in this slot if it's replaced at this port now.</summary>
+    public static int TradeInFor(UpgradeSlot slot, InstalledLookup installed, SpacePortDefinition port)
     {
         var (part, record) = installed(slot);
-        return part != null && record != null ? part.TradeInValue(record.tradeInBasis, record.condition) : 0;
+        float multiplier = port != null ? port.tradeInMultiplier : 1f;
+        return part != null && record != null ? part.TradeInValue(record.tradeInBasis, record.condition, multiplier) : 0;
     }
 
     public static UpgradeOffer Quote(UpgradeDefinition upgrade, SpacePortDefinition port, InstalledLookup installed)
@@ -88,14 +94,14 @@ public static class UpgradeShop
 
         var (current, _) = installed(upgrade.slot);
         offer.replaces = current;
-        offer.tradeIn = TradeInFor(upgrade.slot, installed);
+        offer.tradeIn = TradeInFor(upgrade.slot, installed, port);
 
         if (current == upgrade)
             offer.state = UpgradeOfferState.Installed;
         else if (current != null && current.tier >= upgrade.tier)
             offer.state = UpgradeOfferState.AlreadyBetter;
         else if (!IsSoldAt(upgrade, port))
-            offer.state = UpgradeOfferState.NotSoldHere;
+            offer.state = SellsLikeThis(upgrade, port) ? UpgradeOfferState.SoldElsewhere : UpgradeOfferState.NotSoldHere;
         else if (!HasPrerequisite(upgrade, installed))
             offer.state = UpgradeOfferState.NeedsPrerequisite;
         else
@@ -105,7 +111,7 @@ public static class UpgradeShop
 
     /// <summary>
     /// The Upgrades list for a port: per slot, the installed part, then every higher tier this port
-    /// sells (available or waiting on a prerequisite). Sorted by slot, then tier.
+    /// sells (available or waiting on a prerequisite) or that another port type sells. Sorted by slot, then tier.
     /// </summary>
     public static List<UpgradeOffer> Offers(IEnumerable<UpgradeDefinition> all, SpacePortDefinition port, InstalledLookup installed)
     {
@@ -124,6 +130,7 @@ public static class UpgradeShop
                     break;
                 case UpgradeOfferState.Available:
                 case UpgradeOfferState.NeedsPrerequisite:
+                case UpgradeOfferState.SoldElsewhere:
                     offers.Add(offer);
                     break;
             }
@@ -173,7 +180,7 @@ public static class UpgradeShop
                 item = item,
                 part = part,
                 replaces = installed(part.slot).part,
-                tradeIn = TradeInFor(part.slot, installed),
+                tradeIn = TradeInFor(part.slot, installed, port),
             });
         }
         return offers;
@@ -195,7 +202,7 @@ public static class UpgradeShop
         if (part == null)
             return null;
 
-        refund = TradeInFor(part.slot, LookupFor(ship));
+        refund = TradeInFor(part.slot, LookupFor(ship), port);
         ItemInstance item = ship.RemoveCargo(instanceId);
         int basis = Mathf.RoundToInt(part.cost * Mathf.Clamp01(salvageBasisRate));
         InstalledUpgrade old = ship.InstallUpgrade(part, PartSource.Salvaged, basis);
@@ -238,7 +245,8 @@ public static class UpgradeShop
         {
             case UpgradeOfferState.Installed: return UpgradePurchaseResult.AlreadyInstalled;
             case UpgradeOfferState.AlreadyBetter: return UpgradePurchaseResult.AlreadyBetter;
-            case UpgradeOfferState.NotSoldHere: return UpgradePurchaseResult.NotSoldHere;
+            case UpgradeOfferState.NotSoldHere:
+            case UpgradeOfferState.SoldElsewhere: return UpgradePurchaseResult.NotSoldHere;
             case UpgradeOfferState.NeedsPrerequisite: return UpgradePurchaseResult.NeedsPrerequisite;
         }
 
