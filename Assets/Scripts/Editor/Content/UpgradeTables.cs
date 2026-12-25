@@ -6,7 +6,7 @@ using UnityEditor;
 /// <summary>
 /// upgrades.csv. Columns: id, name, description, slot (Cargo, MiningLaser, Tractor, Thrusters,
 /// Hyperdrive, FuelTank, Cosmetic), tier, cost, prerequisite_id, sold_in_industries (|),
-/// trade_in_rate, damage_resistance, performance_floor, then one column per stat key (StatKeys:
+/// sold_at_port_types (| PortType names such as Shipyard; empty = any), trade_in_rate, damage_resistance, performance_floor, then one column per stat key (StatKeys:
 /// cargo_units, mining_speed...). A number in a stat column sets that stat (design table
 /// UpgradeStat); an empty cell means the part doesn't set it. for_sale (true/false, empty = true)
 /// is false for parts that only come from salvage.
@@ -25,7 +25,7 @@ public sealed class UpgradeTable : ContentTable<UpgradeDefinition>
     public override string[] Columns => new[]
     {
         "id", "name", "description", "slot", "tier", "cost", "prerequisite_id", "sold_in_industries",
-        "trade_in_rate", "damage_resistance", "performance_floor", "for_sale",
+        "sold_at_port_types", "trade_in_rate", "damage_resistance", "performance_floor", "for_sale",
     }.Concat(StatColumns).ToArray();
 
     [MenuItem(ContentEditorUtility.MenuRoot + "Import CSV/Upgrades", priority = 45)]
@@ -78,6 +78,22 @@ public sealed class UpgradeTable : ContentTable<UpgradeDefinition>
                     report.Error($"{where}: unknown industry '{id}' in sold_in_industries.", u);
             }
             u.soldInIndustries = list.ToArray();
+        }
+
+        if (row.Has("sold_at_port_types"))
+        {
+            var types = new List<SpacePortDefinition.PortType>();
+            foreach (string name in row.List("sold_at_port_types"))
+            {
+                if (Enum.TryParse(name, true, out SpacePortDefinition.PortType type) && Enum.IsDefined(typeof(SpacePortDefinition.PortType), type))
+                {
+                    if (!types.Contains(type))
+                        types.Add(type);
+                }
+                else
+                    report.Error($"{where}: port type '{name}' in sold_at_port_types isn't one of {string.Join(", ", Enum.GetNames(typeof(SpacePortDefinition.PortType)))}.", u);
+            }
+            u.soldAtPortTypes = types.ToArray();
         }
 
         foreach (string key in StatColumns)
@@ -136,6 +152,7 @@ public sealed class UpgradeTable : ContentTable<UpgradeDefinition>
             TableCells.Num(u.cost),
             u.prerequisite != null ? u.prerequisite.Id : "",
             JoinList(u.soldInIndustries?.Where(i => i != null).Select(i => i.Id).ToArray(), u, "sold_in_industries", report),
+            JoinList(u.soldAtPortTypes?.Select(t => t.ToString()).ToArray(), u, "sold_at_port_types", report),
             TableCells.Num(u.tradeInRate),
             TableCells.Num(u.damageResistance),
             TableCells.Num(u.performanceFloor),

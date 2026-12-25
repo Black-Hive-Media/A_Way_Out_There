@@ -141,6 +141,49 @@ public class UpgradeTests
     }
 
     [Test]
+    public void ShipyardOnlyPart_ShowsAsElsewhere_AtOtherPorts_AndSellsAtAShipyard()
+    {
+        Ship ship = MakeShip(1000);
+        laser2.soldAtPortTypes = new[] { SpacePortDefinition.PortType.Shipyard };
+        port.portType = SpacePortDefinition.PortType.Refinery;
+
+        List<UpgradeOffer> offers = UpgradeShop.Offers(new[] { laser1, laser2 }, port, UpgradeShop.LookupFor(ship));
+        Assert.AreEqual(UpgradeOfferState.SoldElsewhere, offers.Find(o => o.upgrade == laser2).state);
+        Assert.AreEqual(UpgradePurchaseResult.NotSoldHere, UpgradeShop.Purchase(ship, laser2, port, null, 0));
+        Assert.AreEqual(laser1, ship.GetInstalled(UpgradeSlot.MiningLaser));
+
+        port.portType = SpacePortDefinition.PortType.Shipyard;
+        Assert.AreEqual(UpgradePurchaseResult.Installed, UpgradeShop.Purchase(ship, laser2, port, null, 0));
+        Assert.AreEqual(laser2, ship.GetInstalled(UpgradeSlot.MiningLaser));
+    }
+
+    [Test]
+    public void ShipyardOnlyPart_IsStillHidden_WherePortsSellNoUpgrades()
+    {
+        Ship ship = MakeShip(0);
+        laser2.soldAtPortTypes = new[] { SpacePortDefinition.PortType.Shipyard };
+        port.services = SpacePortDefinition.PortServices.Sell;
+        List<UpgradeOffer> offers = UpgradeShop.Offers(new[] { laser1, laser2 }, port, UpgradeShop.LookupFor(ship));
+        Assert.IsFalse(offers.Exists(o => o.upgrade == laser2));
+    }
+
+    [Test]
+    public void PortTradeInMultiplier_RaisesTheRefund_ButNeverPastTheBasis()
+    {
+        Ship ship = MakeShip(100);
+        port.tradeInMultiplier = 1.25f;
+        Assert.AreEqual(30, UpgradeShop.Quote(laser2, port, UpgradeShop.LookupFor(ship)).tradeIn); // 40 × 0.75
+
+        var log = new List<ServiceLogRow>();
+        UpgradeShop.Purchase(ship, laser2, port, log, 0);
+        Assert.AreEqual(100 - 70, ship.Credits);
+        Assert.AreEqual(30, log[0].credits);
+
+        port.tradeInMultiplier = 5f;
+        Assert.AreEqual(100, UpgradeShop.Quote(laser3, port, UpgradeShop.LookupFor(ship)).tradeIn); // capped at 100% of basis
+    }
+
+    [Test]
     public void Offers_NothingWithoutUpgradeService()
     {
         Ship ship = MakeShip(0);

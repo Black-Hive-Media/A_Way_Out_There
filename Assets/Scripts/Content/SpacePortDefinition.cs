@@ -37,6 +37,9 @@ public class SpacePortDefinition : ContentDefinition
 
     [Min(1)] public int dockingCapacity = 4;
 
+    [Tooltip("Scales the trade-in refund for a replaced part here (1 = the part's own rate; Shipyards pay more).")]
+    [Min(0)] public float tradeInMultiplier = 1f;
+
     [Tooltip("Set when this port no longer exists in the game: the port that took its place. "
              + "Kept so old saves and the ID still resolve; nothing is simulated or offered here.")]
     public SpacePortDefinition retiredInto;

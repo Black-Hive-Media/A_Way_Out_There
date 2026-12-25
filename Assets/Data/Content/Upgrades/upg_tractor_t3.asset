@@ -18,8 +18,10 @@ MonoBehaviour:
   slot: 2
   tier: 3
   cost: 300
+  forSale: 1
   prerequisite: {fileID: 11400000, guid: b00b45bf089ff3840a2ab62722c43644, type: 2}
   soldInIndustries: []
+  soldAtPortTypes: 04000000i
   tradeInRate: 0.6
   damageResistance: 0
   performanceFloor: 0.85
@@ -30,6 +32,3 @@ MonoBehaviour:
     value: 15
   - key: tractor_cool_rate
     value: 7.5
-  type: 0
-  upgradeData: {fileID: 0}
-  numericValue: 0

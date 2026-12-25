@@ -18,8 +18,10 @@ MonoBehaviour:
   slot: 1
   tier: 5
   cost: 500
+  forSale: 1
   prerequisite: {fileID: 11400000, guid: f222c339b6b7cd74aa95ff3625a4de9b, type: 2}
   soldInIndustries: []
+  soldAtPortTypes: 04000000i
   tradeInRate: 0.6
   damageResistance: 0
   performanceFloor: 0.85
@@ -32,6 +34,3 @@ MonoBehaviour:
     value: 0.35
   - key: max_asteroid_size
     value: 3
-  type: 1
-  upgradeData: {fileID: 11400000, guid: 676a7c5f5bd9d504a81defb7dfca94e2, type: 2}
-  numericValue: 0

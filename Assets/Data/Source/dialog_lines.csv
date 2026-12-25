@@ -165,6 +165,13 @@ dlg_port_refinery_answer_sell,PortAnswerSell,PortControl,refinery_busy,PortComms
 dlg_port_bounty_answer_visiting,PortAnswerVisiting,PortControl,bounty_brisk,PortComms,Any,Just visiting? Keep your hands where I can see them. Kidding! Welcome.,1,0,,,
 dlg_port_default_answer_leave,PortAnswerLeave,PortControl,,PortComms,Any,"No problem! Fly safe, {ship}. | Okay! Doors are open whenever you're ready.",1,0,,,
 dlg_port_settlement_answer_leave,PortAnswerLeave,PortControl,settlement_cozy,PortComms,Any,"Off already? Take care out there, {ship}!",1,0,,,
+dlg_port_shipyard_welcome,PortWelcome,PortControl,shipyard_proud,PortComms,Any,"Welcome to {port}, {ship}! Ooh, nice lines on that hull. | {port} here. Come on in, {ship}, let's have a look at her.",1,0,,,"Red Forge (Shipyard): proud, warm engineers"
+dlg_port_shipyard_farewell,PortFarewell,PortControl,shipyard_proud,PortComms,Any,"Off you go, {ship}. She's flying beautifully! | Clear to launch, {ship}. Show the galaxy what a good ship looks like!",1,0,,,
+dlg_port_shipyard_arrival,PortArrival,PortControl,shipyard_proud,PortComms,Any,"Welcome to {port}, {ship}! Finest workshop in the galaxy. What can we build for you? | Ooh, {ship}, come in! New parts, a polish, or a fair trade-in?",1,0,,,
+dlg_port_shipyard_arrival_worn,PortArrivalWorn,PortControl,shipyard_proud,PortComms,Any,"Oh, {ship}, who's been bumping you about? Bring her in, we'll make her shine again. | Look at those dents! Don't worry, {ship}, our crew loves a fixer-upper.",1,0,,,
+dlg_port_shipyard_answer_upgrades,PortAnswerUpgrades,PortControl,shipyard_proud,PortComms,Any,"Now we're talking! Our finest parts, and a generous trade-in for your old ones. | Upgrades! Our engineers have been looking forward to this all week.",1,0,,,
+dlg_port_shipyard_answer_repairs,PortAnswerRepairs,PortControl,shipyard_proud,PortComms,Any,"Repairs it is. She'll be better than new! | Our repair crew is the best around. Hold still, this won't take long.",1,0,,,
+dlg_port_shipyard_answer_sell,PortAnswerSell,PortControl,shipyard_proud,PortComms,Any,Metal and ship parts? We'll take all you've got! | Bring it in. Every scrap ends up in a ship somewhere.,1,0,,,
 dlg_ai_jump_offer_helpful,JumpRingOffer,ShipAI,,ShipAI,Helpful,Jump Ring ahead! Pick where to go. We have {fuel} fuel. | This ring can take us to another system. Where to? Fuel: {fuel}.,1,0,,,
 dlg_ai_jump_offer_cheeky,JumpRingOffer,ShipAI,,ShipAI,Cheeky,"Ooh, a big shiny ring. Where are we going? We have {fuel} fuel. | Ring time! Choose wisely. Or randomly. I won't tell.",1,0,,,
 dlg_ai_jump_start,JumpStart,ShipAI,,ShipAI,Any,"Spinning up the Hyperdrive... next stop, {system}! | Hold on to something. Jumping to {system}!",1,0,,,

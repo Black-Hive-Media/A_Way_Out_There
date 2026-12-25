@@ -21,6 +21,7 @@ MonoBehaviour:
   forSale: 1
   prerequisite: {fileID: 11400000, guid: c7954ed0e83f4594494cbebf6d98256c, type: 2}
   soldInIndustries: []
+  soldAtPortTypes: 04000000i
   tradeInRate: 0.6
   damageResistance: 0
   performanceFloor: 0.85
