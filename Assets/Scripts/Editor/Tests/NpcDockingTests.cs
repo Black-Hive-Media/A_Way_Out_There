@@ -88,6 +88,32 @@ public class NpcDockingTests
             ? NpcTradeJudge.Pays(resale, Margin) : NpcTradeJudge.Asks(item, resale, Margin), out counter, out _);
 
     [Test]
+    public void AnNpc_SellsFuelAtItsMarkup_ButNeverTakesFuel()
+    {
+        hull.baseFuel = 100;
+        DockingSession session = Dock();
+        Assert.IsTrue(crew.TrySpendFuel(50));
+        int asks = NpcTradeJudge.FuelAsks(20, fuelPrice: 1f, markup: 1.5f);
+        Assert.AreEqual(30, asks);
+
+        TradeOffer cheap = docking.Propose(session, crew, OfferKind.Buy, new string[0], 10, fuel: 20);
+        Assert.AreEqual(NpcVerdict.WantMore, NpcTradeJudge.Judge(cheap, medic, item => 0, out int counter, out _, asks));
+        Assert.AreEqual(30, counter);
+        docking.Respond(cheap, false);
+
+        TradeOffer fair = docking.Propose(session, crew, OfferKind.Buy, new string[0], 30, fuel: 20);
+        Assert.AreEqual(NpcVerdict.Accept, NpcTradeJudge.Judge(fair, medic, item => 0, out _, out _, asks));
+        Assert.AreEqual(TradeResult.Done, docking.Respond(fair, true));
+        Assert.AreEqual(70f, crew.Fuel, 0.001f);
+        Assert.AreEqual((70, 230), (crew.Credits, npc.Credits));
+
+        TradeOffer sell = docking.Propose(session, crew, OfferKind.Sell, new string[0], 5, fuel: 10);
+        Assert.AreEqual(NpcVerdict.CantCarry, NpcTradeJudge.Judge(sell, medic, item => 0, out _, out _));
+        Assert.AreEqual(TradeResult.TankFull, docking.Respond(sell, true), "an NPC has no tank to fill");
+        Assert.AreEqual(70f, crew.Fuel, 0.001f);
+    }
+
+    [Test]
     public void AnNpc_BuysForAtMostItsResalePriceLessItsMargin()
     {
         DockingSession session = Dock();

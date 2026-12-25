@@ -16,13 +16,17 @@ public enum NpcVerdict
 /// An NPC trader's set prices and how it answers a crew's offer (step 12b). Crews trade at these
 /// prices; nothing is haggled. It buys only what its kind carries, paying what it could resell for
 /// less its profit margin, and sells for what it paid plus that margin (and never for less than it
-/// would pay). Gifts it can carry are always welcome. Room and credits are checked later by
-/// DockingService.
+/// would pay). Gifts it can carry are always welcome. It sells fuel at the port price plus a markup
+/// and never takes fuel (it has no tank). Room and credits are checked later by DockingService.
 /// </summary>
 public static class NpcTradeJudge
 {
     /// <summary>What the NPC pays for an item it could resell for this much.</summary>
     public static int Pays(int resale, float margin) => (int)Math.Floor(resale / (1.0 + margin) + 1e-4); // the epsilon keeps 120 / 1.2 at 100
+
+    /// <summary>What the NPC charges for this much fuel.</summary>
+    public static int FuelAsks(int fuel, float fuelPrice, float markup) =>
+        fuel <= 0 ? 0 : Math.Max(1, (int)Math.Ceiling(fuel * fuelPrice * markup - 1e-4));
 
     /// <summary>What the NPC charges for an item from its hold.</summary>
     public static int Asks(ItemInstance item, int resale, float margin) =>
@@ -43,13 +47,16 @@ public static class NpcTradeJudge
     }
 
     /// <param name="price">The NPC's set price for one item in this kind of trade.</param>
+    /// <param name="fuelPrice">What the NPC charges for the offer's fuel (FuelAsks).</param>
     public static NpcVerdict Judge(TradeOffer offer, NpcTraderArchetype archetype,
-        Func<ItemInstance, int> price, out int counterPrice, out ItemInstance refused)
+        Func<ItemInstance, int> price, out int counterPrice, out ItemInstance refused, int fuelPrice = 0)
     {
         counterPrice = 0;
         refused = null;
         if (offer.kind != OfferKind.Buy)
         {
+            if (offer.fuel > 0)
+                return NpcVerdict.CantCarry; // no tank to put it in
             // Items come to the NPC: it must carry their kind
             foreach (string id in offer.instanceIds)
             {
@@ -69,6 +76,7 @@ public static class NpcTradeJudge
                     counterPrice += Math.Max(0, price(offer.ItemGiver.FindCargo(id)));
                 return offer.credits <= counterPrice ? NpcVerdict.Accept : NpcVerdict.PayLess;
             case OfferKind.Buy:
+                counterPrice = Math.Max(0, fuelPrice);
                 foreach (string id in offer.instanceIds)
                 {
                     ItemInstance item = offer.ItemGiver.FindCargo(id);

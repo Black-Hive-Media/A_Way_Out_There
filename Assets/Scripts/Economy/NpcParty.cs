@@ -5,6 +5,9 @@ using UnityEngine;
 /// <summary>An NPC trader as a ship-to-ship trading partner (step 12b). Changes its saved NpcTraderState.</summary>
 public class NpcParty : ITradeParty
 {
+    /// <summary>Fuel an NPC trader can sell in one go: more than any tank holds, so it can always fill a crew up.</summary>
+    public const float FuelSupply = 1000f;
+
     private readonly Func<Vector2> position;
 
     public NpcTraderState Npc { get; }
@@ -59,4 +62,9 @@ public class NpcParty : ITradeParty
         if (amount > 0)
             Npc.credits += amount;
     }
+
+    public float Fuel => FuelSupply;
+    public float FuelMax => 0f;
+    public bool TrySpendFuel(float amount) => amount >= 0f && amount <= FuelSupply;
+    public float AddFuel(float amount) => 0f;
 }

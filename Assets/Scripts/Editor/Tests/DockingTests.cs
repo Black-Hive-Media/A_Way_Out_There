@@ -114,6 +114,33 @@ public class DockingTests
     }
 
     [Test]
+    public void Fuel_SellsForCredits_ButNeverTakesTheGiverBelowItsReserve_OrOverfillsATank()
+    {
+        hull.baseFuel = 100;
+        var withReserve = new DockingService(() => 0, (e, item, from, to, price) => ledger.Add((e, item.itemId, from.Id, to.Id, price)), () => 0.15f);
+        withReserve.Request(one, two, out DockingSession session);
+        withReserve.Answer(session, true);
+        Assert.IsTrue(two.TrySpendFuel(60));
+        Assert.AreEqual(85f, withReserve.FuelToSpare(one), 0.001f, "15% of a 100 tank stays aboard");
+        Assert.AreEqual(60f, DockingService.FuelRoom(two), 0.001f);
+
+        TradeOffer tooMuch = withReserve.Propose(session, one, OfferKind.Sell, new string[0], 10, fuel: 90);
+        Assert.AreEqual(TradeResult.NotEnoughFuel, withReserve.Respond(tooMuch, true));
+        Assert.AreEqual(100f, one.Fuel, 0.001f, "nothing moved");
+
+        TradeOffer sale = withReserve.Propose(session, one, OfferKind.Sell, new string[0], 50, fuel: 50);
+        Assert.AreEqual(TradeResult.Done, withReserve.Respond(sale, true));
+        Assert.AreEqual(50f, one.Fuel, 0.001f);
+        Assert.AreEqual(90f, two.Fuel, 0.001f);
+        Assert.AreEqual((150, 50), (one.Credits, two.Credits));
+        Assert.AreEqual(0, ledger.Count, "fuel isn't an item, so no ledger rows");
+
+        TradeOffer gift = withReserve.Propose(session, one, OfferKind.Gift, new string[0], 0, fuel: 20);
+        Assert.AreEqual(TradeResult.TankFull, withReserve.Respond(gift, true), "two has room for 10");
+        Assert.AreEqual(50f, one.Fuel, 0.001f);
+    }
+
+    [Test]
     public void AcceptingASale_MovesTheItemsAndTheCredits_AndWritesTradedRows()
     {
         DockingSession session = Dock();

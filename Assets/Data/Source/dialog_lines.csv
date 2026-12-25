@@ -68,6 +68,10 @@ dlg_ai_trade_hold_full_ours,TradeHoldFullOurs,ShipAI,,ShipAI,Any,Your hold is to
 dlg_ai_trade_hold_full_theirs,TradeHoldFullTheirs,ShipAI,,ShipAI,Any,{other}'s hold is too full for that.,1,0,,,Tokens: {other}
 dlg_ai_trade_no_credits_ours,TradeNoCreditsOurs,ShipAI,,ShipAI,Any,You don't have enough credits for that.,1,0,,,
 dlg_ai_trade_no_credits_theirs,TradeNoCreditsTheirs,ShipAI,,ShipAI,Any,{other} doesn't have enough credits for that.,1,0,,,Tokens: {other}
+dlg_ai_trade_fuel_low_ours,TradeFuelLowOurs,ShipAI,,ShipAI,Any,We'd dip into our fuel reserve with that. Let's keep a little for ourselves.,1,0,,,
+dlg_ai_trade_fuel_low_theirs,TradeFuelLowTheirs,ShipAI,,ShipAI,Any,{other} can't spare that much fuel right now.,1,0,,,Tokens: {other}
+dlg_ai_trade_tank_full_ours,TradeTankFullOurs,ShipAI,,ShipAI,Any,Our tank can't hold that much fuel.,1,0,,,
+dlg_ai_trade_tank_full_theirs,TradeTankFullTheirs,ShipAI,,ShipAI,Any,{other}'s tank can't hold that much fuel.,1,0,,,Tokens: {other}
 dlg_ai_trade_items_gone,TradeItemsGone,ShipAI,,ShipAI,Any,Some of those items aren't aboard any more.,1,0,,,
 dlg_ai_trade_not_docked,TradeNotDocked,ShipAI,,ShipAI,Any,You're not docked any more.,1,0,,,
 dlg_ai_trade_declined,TradeDeclined,ShipAI,,ShipAI,Any,{other} said no thanks.,1,0,,,Tokens: {other}
