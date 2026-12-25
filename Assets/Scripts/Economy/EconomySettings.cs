@@ -59,6 +59,12 @@ public class EconomySettings : ContentDefinition
     [Tooltip("Credits a port charges for one unit of fuel.")]
     [Min(0)] public float fuelPrice = 1f;
 
+    [Tooltip("Share of its tank a ship always keeps: it can't give or sell fuel below this (fuel_min_reserve).")]
+    [Range(0, 1)] public float fuelMinReserve = 0.15f;
+
+    [Tooltip("NPC traders sell fuel to crews at the port fuel price times this. They never buy fuel.")]
+    [Min(1)] public float npcFuelMarkup = 1.5f;
+
     [Header("Community goals (step 15)")]
     [Tooltip("How many community goals run at once (2 or 3), each in a different system.")]
     [Range(2, 3)] public int activeGoals = 2;

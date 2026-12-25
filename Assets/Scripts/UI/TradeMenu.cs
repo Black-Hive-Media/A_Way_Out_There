@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 
 /// <summary>
 /// Ship-to-ship docking on one crew's flight HUD (step 12). Answers dock requests, then, while
-/// docked, sells, buys and gives items and credits through offers the other Pilot (or NPC trader,
+/// docked, sells, buys and gives items, fuel and credits through offers the other Pilot (or NPC trader,
 /// answered by NpcDocking) accepts or declines. Docked ships hold still with the crew's input on the UI controls. The rules live in
 /// DockingService; this only shows them.
 /// </summary>
@@ -50,6 +50,10 @@ public class TradeMenu : MonoBehaviour
     private string offerItem;
     private int price;
     private ListRow priceRow;
+    /// <summary>Fuel on the Confirm page (0 when it's an item or credits).</summary>
+    private int offerFuel;
+    private ListRow amountRow;
+    private const int FuelStep = 5;
     private float askedAt;
     private int heldDirection;
     private float repeatAt;
@@ -61,7 +65,13 @@ public class TradeMenu : MonoBehaviour
     /// <summary>Selling to or buying from an NPC: it names its price, which can't be changed.</summary>
     private bool FixedPrice => dock != null && dock.Npc != null && picking != OfferKind.Gift;
     /// <summary>The Confirm page's price row can be changed with left and right.</summary>
-    private bool PriceAdjustable => !FixedPrice && !(picking == OfferKind.Gift && offerItem != null);
+    private bool PriceAdjustable => !FixedPrice && !(picking == OfferKind.Gift && (offerItem != null || offerFuel > 0));
+
+    private ITradeParty FuelGiver => picking == OfferKind.Buy ? Other : ship;
+    private ITradeParty FuelTaker => picking == OfferKind.Buy ? ship : Other;
+    /// <summary>The most fuel this trade can move: what the giver can spare and the taker's tank can hold.</summary>
+    private int MaxFuel => Mathf.FloorToInt(Mathf.Min(Docking.FuelToSpare(FuelGiver), DockingService.FuelRoom(FuelTaker)) + 0.001f);
+    private float FuelPrice => session.Markets.Settings.fuelPrice;
 
     private void Awake()
     {
@@ -213,14 +223,17 @@ public class TradeMenu : MonoBehaviour
             if (Vector2.Distance(ship.Position, Other.Position) > session.DockingRules.breakRange)
                 Docking.End(dock);
             else if (page == Page.Confirm)
-                NudgePrice();
+                Nudge();
         }
     }
 
-    /// <summary>Left and right on the price row change it, repeating while held.</summary>
-    private void NudgePrice()
+    /// <summary>Left and right on the fuel amount or price row change it, repeating while held.</summary>
+    private void Nudge()
     {
-        if (!PriceAdjustable || priceRow == null || navigate == null || eventSystem.currentSelectedGameObject != priceRow.gameObject)
+        GameObject selected = eventSystem.currentSelectedGameObject;
+        bool onAmount = amountRow != null && selected == amountRow.gameObject;
+        bool onPrice = PriceAdjustable && priceRow != null && selected == priceRow.gameObject;
+        if ((!onAmount && !onPrice) || navigate == null)
         {
             heldDirection = 0;
             return;
@@ -230,7 +243,10 @@ public class TradeMenu : MonoBehaviour
         if (direction != 0 && (direction != heldDirection || Time.unscaledTime >= repeatAt))
         {
             repeatAt = Time.unscaledTime + (direction != heldDirection ? 0.4f : 0.08f);
-            SetPrice(price + direction * PriceStep(price));
+            if (onAmount)
+                SetFuel(direction > 0 ? (offerFuel / FuelStep + 1) * FuelStep : (offerFuel - 1) / FuelStep * FuelStep);
+            else
+                SetPrice(price + direction * PriceStep(price));
         }
         heldDirection = direction;
     }
@@ -245,6 +261,17 @@ public class TradeMenu : MonoBehaviour
             price = Mathf.Clamp(value, 0, picking == OfferKind.Sell ? 99999 : ship.Credits); // you can't offer credits you don't have
         if (priceRow != null)
             priceRow.SetText(PriceLabel, FixedPrice ? $"{price:N0} CR" : $"< {price:N0} CR >");
+    }
+
+    /// <summary>Sets the fuel amount (whole units, up to MaxFuel); its price follows it.</summary>
+    private void SetFuel(int value)
+    {
+        int max = MaxFuel;
+        offerFuel = Mathf.Clamp(value, Mathf.Min(1, max), max);
+        if (amountRow != null)
+            amountRow.SetText("Fuel", $"< {offerFuel} of {max} >");
+        if (priceRow != null)
+            SetPrice(dock.Npc != null ? npcDocking.FuelQuote(offerFuel) : Mathf.RoundToInt(offerFuel * FuelPrice));
     }
 
     private string PriceLabel => picking switch
@@ -282,7 +309,7 @@ public class TradeMenu : MonoBehaviour
         ITradeParty other = Other;
         if (other == null)
             return;
-        Show(Page.Docked, $"Docked with {other.DisplayName}\n<size=60%>You have {ship.Credits:N0} CR · {other.DisplayName} has {other.Credits:N0} CR</size>");
+        Show(Page.Docked, $"Docked with {other.DisplayName}\n<size=60%>You have {ship.Credits:N0} CR, {Mathf.FloorToInt(ship.Fuel)} fuel · {other.DisplayName} has {other.Credits:N0} CR</size>");
         rows.Add($"Sell to {other.DisplayName}", Count(ship), null, () => StartPick(OfferKind.Sell));
         rows.Add($"Buy from {other.DisplayName}", Count(other), null, () => StartPick(OfferKind.Buy));
         rows.Add("Give a gift", "", null, () => StartPick(OfferKind.Gift));
@@ -319,6 +346,7 @@ public class TradeMenu : MonoBehaviour
             _ => $"A gift for {other.DisplayName}",
         });
 
+        AddFuelRow();
         bool any = false;
         foreach (ItemInstance item in source.Cargo)
         {
@@ -339,6 +367,42 @@ public class TradeMenu : MonoBehaviour
             rows.Add("Give credits", "", null, () => ShowConfirm(null));
         rows.Add("Back", "", null, ShowDocked);
         rows.Select(select);
+    }
+
+    /// <summary>The Fuel row, or why fuel can't go this way. NPC traders only sell fuel.</summary>
+    private void AddFuelRow()
+    {
+        if (Other.IsNpc && picking != OfferKind.Buy)
+            return;
+        ITradeParty giver = FuelGiver, taker = FuelTaker;
+        bool mineGoes = TradeParties.Same(giver, ship);
+        string why = Docking.FuelToSpare(giver) < 1f
+            ? (mineGoes ? "Keeping your reserve" : $"{giver.DisplayName} has none to spare")
+            : DockingService.FuelRoom(taker) < 1f
+                ? (mineGoes ? $"{taker.DisplayName}'s tank is full" : "Your tank is full")
+                : null;
+        string detail = why ?? (Other.IsNpc ? $"{npcDocking.FuelQuote(FuelStep):N0} CR per {FuelStep}" : $"up to {MaxFuel}");
+        rows.Add("Fuel", detail, null, why == null ? new UnityEngine.Events.UnityAction(ShowFuelConfirm) : null);
+    }
+
+    /// <summary>How much fuel (left and right, in steps of 5) and, unless it's a gift, its price.</summary>
+    private void ShowFuelConfirm()
+    {
+        string other = Other.DisplayName;
+        Show(Page.Confirm, picking switch
+        {
+            OfferKind.Sell => $"Sell fuel to {other}?",
+            OfferKind.Buy => $"Buy fuel from {other}?",
+            _ => $"Give fuel to {other}?",
+        });
+        offerItem = null;
+        amountRow = rows.Add("Fuel", "", null, null);
+        if (picking != OfferKind.Gift)
+            priceRow = rows.Add(PriceLabel, "", null, null);
+        SetFuel(Mathf.Min(MaxFuel, 4 * FuelStep));
+        rows.Add("Confirm", "", commsIcon, Send);
+        rows.Add("Cancel", "", null, () => ShowPick(0));
+        rows.Select(0);
     }
 
     /// <summary>
@@ -380,8 +444,8 @@ public class TradeMenu : MonoBehaviour
     private void Send()
     {
         var items = offerItem != null ? new[] { offerItem } : new string[0];
-        int credits = picking == OfferKind.Gift && offerItem != null ? 0 : price;
-        if (Docking.Propose(dock, ship, picking, items, credits) == null)
+        int credits = picking == OfferKind.Gift && (offerItem != null || offerFuel > 0) ? 0 : price;
+        if (Docking.Propose(dock, ship, picking, items, credits, offerFuel) == null)
             Say(DialogTriggers.TradePickCredits);
     }
 
@@ -420,6 +484,8 @@ public class TradeMenu : MonoBehaviour
             if (row != null && item.Definition != null)
                 row.SetIcon(item.Definition.icon);
         }
+        if (offer.fuel > 0)
+            rows.Add("Fuel", $"{offer.fuel} (worth {Mathf.RoundToInt(offer.fuel * FuelPrice):N0} CR)", null, null);
         if (offer.kind == OfferKind.Gift)
         {
             if (offer.credits > 0)
@@ -466,7 +532,7 @@ public class TradeMenu : MonoBehaviour
         ITradeParty otherParty = proposer ? offer.to : offer.from;
         int n = offer.instanceIds.Count;
         Say(trigger, ("other", otherParty.DisplayName), ("price", offer.credits.ToString("N0")),
-            ("things", n == 0 ? "credits" : n == 1 ? "1 item" : $"{n} items"));
+            ("things", n > 0 ? (n == 1 ? "1 item" : $"{n} items") : offer.fuel > 0 ? $"{offer.fuel} fuel" : "credits"));
     }
 
     /// <summary>Which line fits the result, or null for none (NPCs say why they refused themselves).</summary>
@@ -484,6 +550,10 @@ public class TradeMenu : MonoBehaviour
                 return TradeParties.Same(offer.ItemTaker, me) ? DialogTriggers.TradeHoldFullOurs : DialogTriggers.TradeHoldFullTheirs;
             case TradeResult.NotEnoughCredits:
                 return TradeParties.Same(offer.Payer, me) ? DialogTriggers.TradeNoCreditsOurs : DialogTriggers.TradeNoCreditsTheirs;
+            case TradeResult.NotEnoughFuel:
+                return TradeParties.Same(offer.ItemGiver, me) ? DialogTriggers.TradeFuelLowOurs : DialogTriggers.TradeFuelLowTheirs;
+            case TradeResult.TankFull:
+                return TradeParties.Same(offer.ItemTaker, me) ? DialogTriggers.TradeTankFullOurs : DialogTriggers.TradeTankFullTheirs;
             case TradeResult.ItemGone:
                 return DialogTriggers.TradeItemsGone;
             case TradeResult.NotDocked:
@@ -506,6 +576,8 @@ public class TradeMenu : MonoBehaviour
         }
         page = next;
         priceRow = null;
+        amountRow = null;
+        offerFuel = 0;
         title.text = heading;
         rows.Clear();
     }
@@ -514,6 +586,8 @@ public class TradeMenu : MonoBehaviour
     {
         incoming = null;
         priceRow = null;
+        amountRow = null;
+        offerFuel = 0;
         if (page == Page.Closed)
             return;
         page = Page.Closed;

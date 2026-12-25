@@ -191,6 +191,10 @@ public static class DialogTriggers
     public const string GiftLoved = "GiftLoved";
     public const string GiftReceived = "GiftReceived";
     public const string TradeHoldFullOurs = "TradeHoldFullOurs";
+    public const string TradeFuelLowOurs = "TradeFuelLowOurs";
+    public const string TradeFuelLowTheirs = "TradeFuelLowTheirs";
+    public const string TradeTankFullOurs = "TradeTankFullOurs";
+    public const string TradeTankFullTheirs = "TradeTankFullTheirs";
     public const string TradeHoldFullTheirs = "TradeHoldFullTheirs";
     public const string TradeNoCreditsOurs = "TradeNoCreditsOurs";
     public const string TradeNoCreditsTheirs = "TradeNoCreditsTheirs";

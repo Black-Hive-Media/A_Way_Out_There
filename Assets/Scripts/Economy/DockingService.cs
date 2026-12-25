@@ -8,14 +8,14 @@ public enum DockStatus { Requested, Active, Declined, Ended }
 public enum DockRefusal { None, SameShip, TooFar, TooFast, Busy, AlreadyDocked }
 
 /// <summary>
-/// Sell: the proposer's items for the receiver's credits. Buy: the receiver's items for the
-/// proposer's credits. Gift: the proposer's items and credits, nothing back.
+/// Sell: the proposer's items and fuel for the receiver's credits. Buy: the receiver's items and fuel
+/// for the proposer's credits. Gift: the proposer's items, fuel and credits, nothing back.
 /// </summary>
 public enum OfferKind { Sell, Buy, Gift }
 
 public enum OfferStatus { Proposed, Accepted, Declined, Cancelled }
 
-public enum TradeResult { Done, Declined, NoRoom, NotEnoughCredits, ItemGone, NotDocked }
+public enum TradeResult { Done, Declined, NoRoom, NotEnoughCredits, ItemGone, NotDocked, NotEnoughFuel, TankFull }
 
 /// <summary>How close and slow two ships must be to dock (step 12).</summary>
 [Serializable]
@@ -54,10 +54,12 @@ public class TradeOffer
     public ITradeParty to;
     public OfferKind kind;
     public List<string> instanceIds = new List<string>();
+    /// <summary>Fuel that goes with the items (whole units).</summary>
+    public int fuel;
     public int credits;
     public OfferStatus status;
 
-    /// <summary>The ship the items leave.</summary>
+    /// <summary>The ship the items and fuel leave.</summary>
     public ITradeParty ItemGiver => kind == OfferKind.Buy ? to : from;
     public ITradeParty ItemTaker => kind == OfferKind.Buy ? from : to;
     /// <summary>The ship the credits leave.</summary>
@@ -67,6 +69,7 @@ public class TradeOffer
 
 /// <summary>
 /// Ship-to-ship docking and trading (step 12): dock requests, offers and the transfers they make.
+/// Fuel can go with an offer; a ship never gives or sells away its reserve, and NPC traders only sell fuel.
 /// Passengers can't be traded (they're delivered). Trades don't touch port markets; each item moved
 /// writes a Traded or Gifted ledger row. The receiving Pilot (or NPC) accepts or declines; there are
 /// no counter-offers (a declined offer can be changed and sent again). Crews and NPC traders
@@ -76,6 +79,7 @@ public class DockingService
 {
     private readonly Func<double> now;
     private readonly Action<LedgerEvent, ItemInstance, ITradeParty, ITradeParty, int> record;
+    private readonly Func<float> fuelReserve;
     private readonly List<DockingSession> sessions = new List<DockingSession>();
     private int nextId = 1;
 
@@ -90,11 +94,21 @@ public class DockingService
     public event Action<ITradeParty, ITradeParty, QuickChatDefinition> Chatted;
 
     /// <param name="record">Writes a ledger row: event, item, from ship, to ship, price.</param>
-    public DockingService(Func<double> now, Action<LedgerEvent, ItemInstance, ITradeParty, ITradeParty, int> record)
+    /// <param name="fuelReserve">Share of its tank a ship keeps when giving or selling fuel (none if null).</param>
+    public DockingService(Func<double> now, Action<LedgerEvent, ItemInstance, ITradeParty, ITradeParty, int> record,
+        Func<float> fuelReserve = null)
     {
         this.now = now;
         this.record = record;
+        this.fuelReserve = fuelReserve;
     }
+
+    /// <summary>Fuel this party can give or sell now: what's aboard above its reserve.</summary>
+    public float FuelToSpare(ITradeParty party) =>
+        party == null ? 0f : Mathf.Max(0f, party.Fuel - (fuelReserve != null ? fuelReserve() : 0f) * party.FuelMax);
+
+    /// <summary>Fuel this party can take before its tank is full (0 for NPC traders).</summary>
+    public static float FuelRoom(ITradeParty party) => party == null ? 0f : Mathf.Max(0f, party.FuelMax - party.Fuel);
 
     /// <summary>The distance and speed rule for asking to dock.</summary>
     public static DockRefusal Check(DockingRules rules, float distance, float speedA, float speedB)
@@ -163,11 +177,11 @@ public class DockingService
 
     /// <summary>
     /// Sends an offer to the other ship. Null if the ships aren't docked, an offer is already waiting,
-    /// or the offer is empty (Sell and Buy need items; a Gift needs items or credits).
+    /// or the offer is empty (Sell and Buy need items or fuel; a Gift needs items, fuel or credits).
     /// </summary>
-    public TradeOffer Propose(DockingSession session, ITradeParty from, OfferKind kind, IEnumerable<string> instanceIds, int credits)
+    public TradeOffer Propose(DockingSession session, ITradeParty from, OfferKind kind, IEnumerable<string> instanceIds, int credits, int fuel = 0)
     {
-        if (session == null || session.status != DockStatus.Active || !session.Has(from) || session.pending != null || credits < 0)
+        if (session == null || session.status != DockStatus.Active || !session.Has(from) || session.pending != null || credits < 0 || fuel < 0)
             return null;
         var offer = new TradeOffer
         {
@@ -177,11 +191,12 @@ public class DockingService
             to = session.Other(from),
             kind = kind,
             credits = credits,
+            fuel = fuel,
             status = OfferStatus.Proposed,
         };
         if (instanceIds != null)
             offer.instanceIds.AddRange(instanceIds);
-        bool empty = offer.instanceIds.Count == 0 && (kind != OfferKind.Gift || credits == 0);
+        bool empty = offer.instanceIds.Count == 0 && fuel == 0 && (kind != OfferKind.Gift || credits == 0);
         if (empty)
             return null;
         session.pending = offer;
@@ -226,7 +241,7 @@ public class DockingService
     /// <summary>True if this cargo can be traded (passengers can't).</summary>
     public static bool IsTradeable(ItemInstance item) => item != null && !DeliveryService.IsPassenger(item);
 
-    private static TradeResult Validate(TradeOffer offer)
+    private TradeResult Validate(TradeOffer offer)
     {
         if (offer.session.status != DockStatus.Active)
             return TradeResult.NotDocked;
@@ -240,6 +255,10 @@ public class DockingService
         }
         if (units > offer.ItemTaker.CargoUnitsFree)
             return TradeResult.NoRoom;
+        if (offer.fuel > 0 && offer.fuel > FuelToSpare(offer.ItemGiver) + 0.001f)
+            return TradeResult.NotEnoughFuel;
+        if (offer.fuel > 0 && offer.fuel > FuelRoom(offer.ItemTaker) + 0.001f)
+            return TradeResult.TankFull;
         if (offer.Payer.Credits < offer.credits)
             return TradeResult.NotEnoughCredits;
         return TradeResult.Done;
@@ -258,6 +277,8 @@ public class DockingService
             int share = gift ? 0 : offer.credits / count + (i < offer.credits % count ? 1 : 0);
             record?.Invoke(gift ? LedgerEvent.Gifted : LedgerEvent.Traded, item, giver, taker, share);
         }
+        if (offer.fuel > 0 && giver.TrySpendFuel(offer.fuel))
+            taker.AddFuel(offer.fuel);
         if (offer.credits > 0 && offer.Payer.TrySpendCredits(offer.credits))
             offer.Payee.AddCredits(offer.credits);
     }

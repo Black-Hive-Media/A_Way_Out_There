@@ -171,13 +171,13 @@ public class NpcDocking : MonoBehaviour
             yield break;
 
         NpcVerdict verdict = NpcTradeJudge.Judge(offer, npc.Archetype,
-            item => Quote(npc, item, offer.kind, offer.ItemGiver.Cargo), out int counter, out ItemInstance refused);
+            item => Quote(npc, item, offer.kind, offer.ItemGiver.Cargo), out int counter, out ItemInstance refused, FuelQuote(offer.fuel));
         if (verdict != NpcVerdict.Accept)
         {
             Docking.Respond(offer, false);
             string trigger = verdict == NpcVerdict.PayLess ? DialogTriggers.PayLess
                 : verdict == NpcVerdict.WantMore ? DialogTriggers.WantMore : DialogTriggers.CantCarry;
-            Say(npc, offer.from, trigger, refused != null ? session.Items.NameOf(refused) : "", counter);
+            Say(npc, offer.from, trigger, refused != null ? session.Items.NameOf(refused) : offer.fuel > 0 ? "fuel" : "", counter);
             yield break;
         }
         if (Docking.Respond(offer, true) == TradeResult.Done)
@@ -200,6 +200,10 @@ public class NpcDocking : MonoBehaviour
             ? NpcTradeJudge.Pays(BestResale(unit), margin)
             : NpcTradeJudge.Asks(unit, BestResale(unit), margin));
     }
+
+    /// <summary>What an NPC trader charges a crew for this much fuel.</summary>
+    public int FuelQuote(int fuel) =>
+        NpcTradeJudge.FuelAsks(fuel, session.Markets.Settings.fuelPrice, session.Markets.Settings.npcFuelMarkup);
 
     /// <summary>The most any port pays for this item right now: what an NPC could resell it for.</summary>
     private int BestResale(ItemInstance item)

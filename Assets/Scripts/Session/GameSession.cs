@@ -100,7 +100,8 @@ public class GameSession : MonoBehaviour
         Deliveries = new DeliveryService(() => universe, content, Dialog);
         Docking = new DockingService(() => universe.clock.Now,
             (e, item, from, to, price) => Record(e, item, fromShipId: from.IsNpc ? "" : from.Id, toShipId: to.IsNpc ? "" : to.Id,
-                price: price, npcId: from.IsNpc ? from.Id : to.IsNpc ? to.Id : ""));
+                price: price, npcId: from.IsNpc ? from.Id : to.IsNpc ? to.Id : ""),
+            () => Markets.Settings.fuelMinReserve);
         Goals = new GoalService(() => universe, () => content.All<GoalTemplateDefinition>(), GoalService.UnixNow, () => Markets.Settings);
         Goals.News += OnGoalNews;
         Items.GoalRunning = Goals.IsRunning;

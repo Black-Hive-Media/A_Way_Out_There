@@ -235,7 +235,8 @@ kind = QuickChat, Emote, System
 Rules
 • Ship-to-ship trades do not change port markets or stock.
 • Every transfer writes an ItemLedger row (Traded or Gifted), so history shows who it came from.
-• A fuel gift cannot take the giver below fuel_min_reserve.
+• A fuel gift or sale cannot take the giver below fuel_min_reserve, and fuel can't overfill the taker's tank.
+• NPC traders sell fuel at fuel_price × npc_fuel_markup (1.5) and never buy or take fuel.
 • Cargo capacity is checked on the receiving ship before an offer can be accepted.
 • NPC traders accept player offers only above their min_profit_margin and within their caps.
 • Chat is preset quick-chat lines and emotes, not typed text: controller-friendly, family-safe, and it avoids the text-filtering and parental-control requirements Xbox and Nintendo apply to free text between players.
@@ -522,7 +523,7 @@ performance_floor
 Worst case: a part at 0% works at 85%
 fuel_min_reserve
 15% of tank
-Fuel a ship keeps when gifting
+Fuel a ship keeps when gifting or selling fuel
 delivery bonus
 +50% of base_reward
 If delivered inside the bonus window
@@ -599,6 +600,7 @@ Decisions made while building that differ from the sections above. The code foll
 •  Step 16b: flying into a ring holds the ship while the Ship AI offers the links on the comms panel, with fuel costs; links out of range or too costly say why. Refuelling is the first row of the Repairs page (now labelled Fuel & Repairs) at any port with Refuel; it fills the tank, or as much as the crew can afford. There is no free fuel: a crew low on fuel and credits mines or salvages locally and sells at the system's port.
 •  Step 16b: Sol's City, Settlement and Bounty ports now exist in the scene (Bounty moved to 55, −15 to fit inside the edge), and each new system has one port: Blue Harbor, Green Meadow Station, Red Forge and Star Beacon. Every port sells fuel. New systems reuse Sol's item spawns and art (tinted) for now.
 •  Step 16b: fuel offers in ship-to-ship trades (with fuel_min_reserve) are not built yet; they come with the next trading change. The full system map with every system's links also waits.
+•  Fuel trades (after step 16): crews sell, buy and gift fuel while docked, choosing the amount with left and right in steps of 5; the price starts at amount × fuel_price and can be changed between crews. The reserve (15% of the tank) applies to sales as well as gifts. NPC traders have no tank: they sell fuel to fill a crew up at fuel_price × npc_fuel_markup (1.5) and refuse fuel. Fuel isn't an item, so fuel trades write no ItemLedger rows.
 •  Step 15a: goals run for hours, not days, to suit short family sessions. Each template has duration_hours_min and duration_hours_max (2 to 4 for the starter themes); deadlines stay at least goal_stagger_minutes (30) apart, and a met goal shows its success story for goal_showcase_minutes (10). These and active_goals (2, at most 3) are in EconomySettings. Goals still use the real-time clock, saved in Universe.goals, and a clock set backwards freezes them.
 •  Step 15a: goals.csv (id, theme, title, story_intro, story_milestones, story_success, story_expired, accepted_item_ids, accepted_category_ids, twist, min_condition, dropoff_port_ids, target_points_local, duration_hours_min, duration_hours_max, contribution_premium). Each template has one rule twist: Purity, GoodCondition, Salvaged or CollectedHere. A goal's system is its drop-off ports' system, so the importer rejects drop-off ports in different systems. target_points_online waits until goals go online.
 •  Step 15a: starter goals are one per system: Sniffle season (Sol, City and Settlement ports), Debris cleanup (Blue Harbor), Station construction (Green Meadow Station) and Beacon repair (Star Beacon). Food shortage, The big move, Science expedition and Starfall festival wait for more content.
