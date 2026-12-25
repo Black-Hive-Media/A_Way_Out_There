@@ -142,6 +142,21 @@ public class DeliveryTests
     }
 
     [Test]
+    public void APassengerCanEndTheirTripElsewhere_OnlyWhenAGoalSaysSo()
+    {
+        Ship ship = MakeShip();
+        ItemInstance item = PickUp(ship, 0);
+        deliveries.EnsureContract(ship, item, sol.Id, 0);
+
+        Assert.AreEqual(0, deliveries.CompleteAt(ship, settlement, sol.Id, 30).Count, "bound for the city, so they stay aboard");
+        List<DeliveryResult> moved = deliveries.CompleteAt(ship, settlement, sol.Id, 30, s => s.itemId == cat.Id);
+
+        Assert.AreEqual(1, moved.Count);
+        Assert.AreEqual(300, moved[0].reward + moved[0].bonus, "the full fare, as if they'd reached the city");
+        Assert.IsNull(ship.State.FindCargo(item.instanceId));
+    }
+
+    [Test]
     public void ArrivingLate_StillPaysTheBase_DeliveriesNeverFail()
     {
         Ship ship = MakeShip();

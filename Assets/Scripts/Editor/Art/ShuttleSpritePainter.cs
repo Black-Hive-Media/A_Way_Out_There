@@ -1,22 +1,19 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using UnityEditor;
 using UnityEngine;
+using static SpritePainter;
 
 /// <summary>
 /// Paints the Shuttle NPC ship (a space bus, nose up) into Assets/Art/NPCShips/npc_ship_shuttle.png
 /// in the player ship's style: boxy rounded hull, thick dark-brown outlines, bevelled panels,
 /// speckled weathering, a glowing green windscreen and hazard-striped wings.
-/// Shapes are signed distance fields drawn back to front; each gets an outline, then its fill.
 /// </summary>
 public static class ShuttleSpritePainter
 {
     public const string OutputPath = "Assets/Art/NPCShips/npc_ship_shuttle.png";
     private const int Size = 1024;
-    private const float Outline = 13f;
 
-    private static readonly Color Ink = Hex("2B2216");
     private static readonly Color Mustard = Hex("DDAA3C");
     private static readonly Color MustardDark = Hex("BE8B2E");
     private static readonly Color Cream = Hex("F0E2BE");
@@ -27,21 +24,6 @@ public static class ShuttleSpritePainter
     private static readonly Color Lamp = Hex("FFE9A6");
     private static readonly Color Hazard = Hex("F2C232");
 
-    private delegate float Sdf(Vector2 p);
-    private delegate Color Paint(Vector2 p, Color baseColor);
-
-    private sealed class Shape
-    {
-        public Sdf sdf;
-        public Color fill;
-        public float outline = Outline;
-        public float bevel = 10f;
-        public bool speckled = true;
-        public Paint pattern;
-        public float glow;
-        public Color glowColor;
-    }
-
     [MenuItem("Tools/Art/Paint Shuttle Sprite")]
     public static void PaintMenu()
     {
@@ -49,86 +31,16 @@ public static class ShuttleSpritePainter
         Debug.Log($"[Art] Painted {OutputPath}.");
     }
 
-    public static void Run()
-    {
-        List<Shape> shapes = Design();
-        var pixels = new Color[Size * Size];
-        float[] speckle = SpeckleMask(7);
-        var light = new Vector2(-0.6f, -0.8f).normalized;
-
-        for (int y = 0; y < Size; y++)
-        for (int x = 0; x < Size; x++)
-        {
-            var p = new Vector2(x + 0.5f, y + 0.5f);
-            Color c = Color.clear;
-            foreach (Shape s in shapes)
-            {
-                float d = s.sdf(p);
-                if (s.glow > 0f && d > 0f && d < s.glow)
-                {
-                    float a = Mathf.Pow(1f - d / s.glow, 2f) * 0.55f;
-                    c = Over(c, new Color(s.glowColor.r, s.glowColor.g, s.glowColor.b, a));
-                }
-                if (s.outline > 0f)
-                {
-                    float ca = Mathf.Clamp01(0.5f - (d - s.outline));
-                    if (ca > 0f)
-                        c = Over(c, new Color(Ink.r, Ink.g, Ink.b, ca));
-                }
-                float fa = Mathf.Clamp01(0.5f - d);
-                if (fa <= 0f)
-                    continue;
-                Color f = s.pattern != null ? s.pattern(p, s.fill) : s.fill;
-                if (s.bevel > 0f && -d < s.bevel)
-                {
-                    Vector2 n = Gradient(s.sdf, p);
-                    float t = 1f - (-d / s.bevel);
-                    float shade = Vector2.Dot(n, light) * 0.22f * t;
-                    f = shade > 0 ? Color.Lerp(f, Color.white, shade) : Color.Lerp(f, Ink, -shade);
-                }
-                if (s.speckled && speckle[y * Size + x] > 0f)
-                    f = Color.Lerp(f, Ink, 0.22f * speckle[y * Size + x]);
-                f.a = fa;
-                c = Over(c, f);
-            }
-            pixels[(Size - 1 - y) * Size + x] = c;
-        }
-
-        var tex = new Texture2D(Size, Size, TextureFormat.RGBA32, false);
-        tex.SetPixels(pixels);
-        tex.Apply();
-        File.WriteAllBytes(OutputPath, tex.EncodeToPNG());
-        UnityEngine.Object.DestroyImmediate(tex);
-        AssetDatabase.ImportAsset(OutputPath, ImportAssetOptions.ForceUpdate);
-        ApplyImportSettings();
-    }
-
     /// <summary>Same import settings as the other NPC ships: single sprite, 160 pixels per unit.</summary>
-    private static void ApplyImportSettings()
-    {
-        var importer = (TextureImporter)AssetImporter.GetAtPath(OutputPath);
-        importer.textureType = TextureImporterType.Sprite;
-        importer.spriteImportMode = SpriteImportMode.Single;
-        importer.spritePixelsPerUnit = 160f;
-        importer.alphaIsTransparency = true;
-        importer.mipmapEnabled = false;
-        importer.filterMode = FilterMode.Bilinear;
-        importer.maxTextureSize = 2048;
-        importer.SaveAndReimport();
-    }
+    public static void Run() => Save(OutputPath, Render(Design(), Size, 7, 1400), Size, 160f);
 
     // ---------------------------------------------------------------- the design (pixels, y down)
 
     private static List<Shape> Design()
     {
         const float cx = Size / 2f;
-        var shapes = new List<Shape>();
-        void Add(Sdf sdf, Color fill, Action<Shape> tweak = null)
-        {
-            var s = new Shape { sdf = sdf, fill = fill };
-            tweak?.Invoke(s);
-            shapes.Add(s);
-        }
+        var canvas = new SpritePainter.ShapeList();
+        void Add(Sdf sdf, Color fill, Action<Shape> tweak = null) => canvas.Add(sdf, fill, tweak);
         Sdf Box(float x0, float y0, float x1, float y1, float r) => p => RoundBox(p, x0, y0, x1, y1, r);
         Sdf Mirror(Sdf left) => p => Mathf.Min(left(p), left(new Vector2(2f * cx - p.x, p.y)));
 
@@ -175,7 +87,7 @@ public static class ShuttleSpritePainter
             float vy = 640 + i * 34;
             Add(Box(cx - 40, vy, cx + 40, vy + 12, 6), Tan, s => { s.outline = 7; s.bevel = 0; s.speckled = false; });
         }
-        return shapes;
+        return canvas.shapes;
     }
 
     /// <summary>Diagonal stripes in a left-side box, mirrored onto the right side.</summary>
@@ -193,60 +105,4 @@ public static class ShuttleSpritePainter
         float left = p.x < Size / 2f ? x0 : Size - x0 - width;
         return p.x - left < 16f && p.y - y0 < 30f ? Color.Lerp(c, Color.white, 0.55f) : c;
     };
-
-    // ---------------------------------------------------------------- helpers
-
-    private static float RoundBox(Vector2 p, float x0, float y0, float x1, float y1, float r)
-    {
-        var c = new Vector2((x0 + x1) / 2f, (y0 + y1) / 2f);
-        var h = new Vector2((x1 - x0) / 2f - r, (y1 - y0) / 2f - r);
-        var q = new Vector2(Mathf.Abs(p.x - c.x) - h.x, Mathf.Abs(p.y - c.y) - h.y);
-        return new Vector2(Mathf.Max(q.x, 0f), Mathf.Max(q.y, 0f)).magnitude + Mathf.Min(Mathf.Max(q.x, q.y), 0f) - r;
-    }
-
-    private static float Circle(Vector2 p, float x, float y, float r) => (p - new Vector2(x, y)).magnitude - r;
-
-    private static Vector2 Gradient(Sdf sdf, Vector2 p)
-    {
-        const float e = 1f;
-        var g = new Vector2(sdf(p + Vector2.right * e) - sdf(p - Vector2.right * e),
-                            sdf(p + Vector2.up * e) - sdf(p - Vector2.up * e));
-        return g.sqrMagnitude > 1e-6f ? g.normalized : Vector2.zero;
-    }
-
-    /// <summary>Small soft dark dots scattered over the hull (fixed seed, so repaints match).</summary>
-    private static float[] SpeckleMask(int seed)
-    {
-        var mask = new float[Size * Size];
-        var rng = new System.Random(seed);
-        for (int i = 0; i < 1400; i++)
-        {
-            float x = (float)rng.NextDouble() * Size, y = (float)rng.NextDouble() * Size;
-            float r = 1.5f + (float)rng.NextDouble() * 3.5f;
-            float strength = 0.4f + (float)rng.NextDouble() * 0.6f;
-            for (int py = Mathf.Max(0, (int)(y - r - 1)); py < Mathf.Min(Size, (int)(y + r + 2)); py++)
-            for (int px = Mathf.Max(0, (int)(x - r - 1)); px < Mathf.Min(Size, (int)(x + r + 2)); px++)
-            {
-                float a = Mathf.Clamp01(r - new Vector2(px + 0.5f - x, py + 0.5f - y).magnitude) * strength;
-                mask[py * Size + px] = Mathf.Max(mask[py * Size + px], a);
-            }
-        }
-        return mask;
-    }
-
-    private static Color Over(Color dst, Color src)
-    {
-        float a = src.a + dst.a * (1f - src.a);
-        if (a <= 0f)
-            return Color.clear;
-        Color rgb = (src * src.a + dst * dst.a * (1f - src.a)) / a;
-        rgb.a = a;
-        return rgb;
-    }
-
-    private static Color Hex(string hex)
-    {
-        ColorUtility.TryParseHtmlString("#" + hex, out Color c);
-        return c;
-    }
 }

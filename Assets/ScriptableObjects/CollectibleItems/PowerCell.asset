@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c519b100538684e4190b13784cf89e93, type: 3}
+  m_Name: PowerCell
+  m_EditorClassIdentifier: Assembly-CSharp::TechItem
+  id: itm_power_cell
+  movementStyle: 2
+  driftSpeed: 0.5
+  rotationSpeed: 5
+  jitterIntensity: 0.5
+  itemName: Power Cell
+  description: A fully charged cell. Handle with a smile.
+  visualPrefab: {fileID: 7963463850076906481, guid: 448a1db7f36797d4eacfc6801e5f1891, type: 3}
+  foundInSystem: {fileID: 11400000, guid: 7efa200f816dd334d8c3fd6d76b80af2, type: 2}
+  baseValue: 90
+  targetSpacePort: {fileID: 0}
+  minPrice: 0
+  maxPrice: 0
+  maxPriceStep: 0
+  perishSeconds: 0
+  perishedItem: {fileID: 0}
+  cargoUnitsRequired: 1
+  prefabForHud: {fileID: 9066168658963401772, guid: 4a784662a2599ca458900a4b934b262d, type: 3}
+  worldSprite: {fileID: 21300000, guid: 8b964ed9671f5aa4fa8388bf70788eef, type: 3}
+  icon: {fileID: 21300000, guid: 07d19bf45948ea7418e8a9b85a6d4f9b, type: 3}

@@ -100,6 +100,8 @@ public enum GoalRefusal
     NotFromHere,
     /// <summary>A passenger on a delivery contract.</summary>
     OnDelivery,
+    /// <summary>RareFinds goals: a plain item, not a rarer variant.</summary>
+    NotRare,
 }
 
 /// <summary>
@@ -150,6 +152,7 @@ public class GoalService
     private int TargetActive => Mathf.Clamp(Settings.activeGoals, MinActive, MaxActive);
     private double ShowcaseSeconds => Settings.goalShowcaseMinutes * 60.0;
     private double GapSeconds => Settings.goalStaggerMinutes * 60.0;
+    private double PerkSeconds => Settings.goalPerkHours * 3600.0;
 
     // ---------------------------------------------------------------- Lookups
 
@@ -218,10 +221,77 @@ public class GoalService
         return list;
     }
 
+    // ---------------------------------------------------------------- System perks
+
+    /// <summary>True while a met goal's perk still runs in its system.</summary>
+    public bool PerkRunning(GoalState g)
+    {
+        GoalTemplateDefinition t = Template(g);
+        return g != null && t != null && t.perk != GoalPerk.None && g.status == GoalStatus.Met && Now < g.endedAtUtc + PerkSeconds;
+    }
+
+    /// <summary>The goal whose perk runs in this system now (the latest met), or null.</summary>
+    public GoalState PerkGoalIn(string systemId)
+    {
+        GoalState best = null;
+        foreach (GoalState g in Board.goals)
+            if (g.systemId == systemId && PerkRunning(g) && (best == null || g.endedAtUtc > best.endedAtUtc))
+                best = g;
+        return best;
+    }
+
+    public double PerkSecondsLeft(GoalState g) => g == null ? 0 : Math.Max(0, g.endedAtUtc + PerkSeconds - Now);
+
+    /// <summary>
+    /// The price factor a running perk gives in this system: below 1 for a discount of this kind,
+    /// above 1 for a SellBonus on one of the goal's items, else 1.
+    /// </summary>
+    public float PerkFactor(string systemId, GoalPerk kind, CollectibleItem item = null)
+    {
+        if (kind == GoalPerk.None || string.IsNullOrEmpty(systemId))
+            return 1f;
+        GoalState g = PerkGoalIn(systemId);
+        GoalTemplateDefinition t = Template(g);
+        if (t == null || t.perk != kind)
+            return 1f;
+        if (kind == GoalPerk.SellBonus)
+            return t.Accepts(item) ? 1f + t.perkAmount : 1f;
+        return Mathf.Clamp01(1f - t.perkAmount);
+    }
+
+    /// <summary>"20% off fuel", "10% more for Refinable": short enough for the minimap.</summary>
+    public static string PerkLabel(GoalTemplateDefinition t, string goalItems)
+    {
+        if (t == null || t.perk == GoalPerk.None)
+            return "";
+        int percent = Mathf.RoundToInt(t.perkAmount * 100f);
+        return t.perk switch
+        {
+            GoalPerk.RepairDiscount => $"{percent}% off repairs",
+            GoalPerk.FuelDiscount => $"{percent}% off fuel",
+            GoalPerk.UpgradeDiscount => $"{percent}% off upgrades",
+            GoalPerk.SellBonus => $"{percent}% more for {goalItems}",
+            _ => "",
+        };
+    }
+
+    private string PerkNews(GoalTemplateDefinition t)
+    {
+        string label = PerkLabel(t, "these items");
+        SolarSystemDefinition system = t != null ? t.System : null;
+        if (label.Length == 0 || system == null || PerkSeconds <= 0)
+            return "";
+        double hours = PerkSeconds / 3600.0;
+        string length = Math.Abs(hours - Math.Round(hours)) < 0.01 ? (Math.Round(hours) == 1 ? "hour" : $"{Math.Round(hours)} hours") : FormatTime(PerkSeconds);
+        return $" As a thank-you, {system.displayName} has {label} for the next {length}.";
+    }
+
     // ---------------------------------------------------------------- Hand-in rules
 
     /// <summary>Whether this item can be handed in to the goal.</summary>
-    public static GoalRefusal Check(GoalTemplateDefinition t, GoalState g, ItemInstance item, CollectibleItem definition, bool onDelivery)
+    /// <param name="valueMultiplier">The item's variant value multiplier (1 = the plain item).</param>
+    public static GoalRefusal Check(GoalTemplateDefinition t, GoalState g, ItemInstance item, CollectibleItem definition, bool onDelivery,
+        float valueMultiplier = 1f)
     {
         if (t == null || item == null || !t.Accepts(definition))
             return GoalRefusal.NotWanted;
@@ -232,8 +302,12 @@ public class GoalService
         if (t.twist == GoalTwist.CollectedHere &&
             ((item.source != AcquisitionSource.Debris && item.source != AcquisitionSource.Mined) || item.acquiredSystemId != g.systemId))
             return GoalRefusal.NotFromHere;
+        if (t.twist == GoalTwist.RareFinds && !IsRare(valueMultiplier))
+            return GoalRefusal.NotRare;
         return GoalRefusal.None;
     }
+
+    private static bool IsRare(float valueMultiplier) => valueMultiplier > 1.001f;
 
     /// <summary>
     /// Points an accepted item adds: 1, or 2 for a rarer variant (worth more than the plain item),
@@ -241,9 +315,12 @@ public class GoalService
     /// </summary>
     public static int Points(GoalTemplateDefinition t, ItemInstance item, CollectibleItem definition, float valueMultiplier)
     {
-        int points = valueMultiplier > 1.001f ? 2 : 1;
+        int points = IsRare(valueMultiplier) ? 2 : 1;
         switch (t.twist)
         {
+            case GoalTwist.RareFinds:
+                // 1.3x (Pristine) = 3 points, 1.4x (Pure) = 4, 1.5x (Glittering) = 5.
+                return Mathf.Max(1, Mathf.RoundToInt((valueMultiplier - 1f) * 10f));
             case GoalTwist.Purity:
                 if (definition is RefinableItem ore)
                     return Mathf.Max(1, Mathf.CeilToInt(ore.purityPercentage / 100f * valueMultiplier - 0.0001f));
@@ -324,7 +401,7 @@ public class GoalService
                     if (!helper.IsNpc)
                         g.rewards.Add(new GoalReward { shipId = helper.shipId, bonusCredits = Bonus(t, helper.points) });
                 string collect = g.rewards.Count > 0 ? " Every crew that helped can collect a bonus at any port." : "";
-                Announce(GoalNewsKind.Met, g, t, 100, $"{Title(t, g)}: we did it! {Fill(t != null ? t.storySuccess : "", t)}{collect}".Trim());
+                Announce(GoalNewsKind.Met, g, t, 100, $"{Title(t, g)}: we did it! {Fill(t != null ? t.storySuccess : "", t)}{collect}{PerkNews(t)}".Trim());
             }
         }
         return true;

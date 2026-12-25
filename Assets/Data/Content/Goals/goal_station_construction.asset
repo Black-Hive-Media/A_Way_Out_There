@@ -33,3 +33,9 @@ MonoBehaviour:
   durationHoursMin: 2
   durationHoursMax: 4
   contributionPremium: 1.25
+  baseBonus: 200
+  perPointBonus: 20
+  bonusCap: 1500
+  npcContributionCap: 0.2
+  perk: 4
+  perkAmount: 0.1

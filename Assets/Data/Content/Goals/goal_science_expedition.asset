@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 865e3939951f91e4cb3de6a542a3bee6, type: 3}
+  m_Name: goal_science_expedition
+  m_EditorClassIdentifier: Assembly-CSharp::GoalTemplateDefinition
+  id: goal_science_expedition
+  theme: science
+  title: Science expedition
+  storyIntro: Researchers at {port} are building a museum of unusual finds. Bring them Glittering Gold, Pure Tritanium and Pristine parts!
+  storyMilestones:
+  - The first exhibit is up. Ooh, shiny!
+  - Half the cases are full. The researchers are delighted!
+  - Just a few empty cases left!
+  storySuccess: The museum in {system} is open, and every case is full. Thank you, explorers!
+  storyExpired: The museum opened with a few empty cases. What a collection, though!
+  acceptedItems: []
+  acceptedCategoryIds:
+  - cat_refinable
+  - cat_ship_part
+  twist: 5
+  minCondition: 0.8
+  dropoffPorts:
+  - {fileID: 11400000, guid: e6f97ed911693b0499a43ed67d4aae20, type: 2}
+  targetPointsLocal: 30
+  durationHoursMin: 2
+  durationHoursMax: 4
+  contributionPremium: 1.25
+  baseBonus: 200
+  perPointBonus: 20
+  bonusCap: 1500
+  npcContributionCap: 0.2
+  perk: 4
+  perkAmount: 0.1

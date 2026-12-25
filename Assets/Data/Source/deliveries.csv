@@ -5,3 +5,4 @@ dlv_found_outlaw,itm_outlaw,sys_sol,Found,port_star_beacon,,250,125,420,psg_outl
 dlv_board_commuter,itm_person,,Board,,City,120,60,240,psg_person,Pip,Offered at every port with a delivery board except the City
 dlv_board_worker,itm_person,,Board,port_refinery,,140,70,240,psg_person,Mo,A shift worker heading to Sol's Refinery
 dlv_board_cat,itm_cat_in_pet_carrier,,Board,,Settlement,100,50,240,psg_cat,Biscuit,A cat going home to the Settlement (Green Meadow Station)
+dlv_board_settler,itm_person,,Board,port_red_forge,,180,90,300,psg_person,Rosa,A settler moving to Red Forge

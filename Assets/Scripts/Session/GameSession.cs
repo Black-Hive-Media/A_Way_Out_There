@@ -106,6 +106,7 @@ public class GameSession : MonoBehaviour
         Goals.News += OnGoalNews;
         Items.GoalRunning = Goals.IsRunning;
         Economy.GoalPriceMultiplier = GoalDemand;
+        Markets.SaleBonus = (portId, item) => Goals.PerkFactor(SystemIdOf(portId), GoalPerk.SellBonus, item);
         Economy.NpcHandIn = NpcHandIn;
         Economy.BoardOffers = ShuttleOffers;
         Economy.PassengerDelivered += OnNpcPassengerDelivered;
@@ -154,9 +155,24 @@ public class GameSession : MonoBehaviour
     /// <summary>Lands the ship's passengers bound for this port, pays them out and writes a ledger row each.</summary>
     public List<DeliveryResult> CompleteDeliveries(Ship ship, SpacePortDefinition port)
     {
-        List<DeliveryResult> results = Deliveries.CompleteAt(ship, port, port.system != null ? port.system.Id : ship.SystemId, universe.clock.Now);
+        GoalState goal = Goals.GoalAt(port.Id);
+        GoalTemplateDefinition template = Goals.Template(goal);
+        bool moveIn = template != null && template.twist == GoalTwist.DeliveredHere;
+        bool CountsForGoal(DeliveryState s) =>
+            moveIn && content.TryGet(s.itemId, out CollectibleItem passenger) && template.Accepts(passenger);
+
+        List<DeliveryResult> results = Deliveries.CompleteAt(ship, port, port.system != null ? port.system.Id : ship.SystemId, universe.clock.Now,
+            CountsForGoal);
+        int points = 0;
         foreach (DeliveryResult r in results)
+        {
             Record(LedgerEvent.Delivered, r.passenger, fromShipId: ship.Id, portId: port.Id, price: r.reward + r.bonus);
+            if (CountsForGoal(r.state))
+                points += GoalService.Points(template, r.passenger, r.passenger.Resolve(content), Items.ValueMultiplier(r.passenger));
+        }
+        if (points > 0 && Goals.Contribute(goal, ship.Id, points, 0))
+            ship.Post("Community Board", $"{GoalService.Title(template, goal)}: +{points} pts for the passengers you brought. Welcome to their new home!",
+                DialogChannel.OpenComms);
         return results;
     }
 
@@ -334,7 +350,7 @@ public class GameSession : MonoBehaviour
     {
         GoalTemplateDefinition template = Goals.Template(goal);
         return GoalBriefs.Build(template, goal, goal != null ? Goals.SecondsLeft(goal) : 0,
-            content.All<CollectibleItem>(), content.All<ItemCategoryDefinition>(), Items.Spawns, PortsSelling);
+            content.All<CollectibleItem>(), content.All<ItemCategoryDefinition>(), Items.Spawns, PortsSelling, Markets.Settings.goalPerkHours);
     }
 
     /// <summary>Ports where a crew can buy this item (they have the Buy service and stock it).</summary>
@@ -343,6 +359,46 @@ public class GameSession : MonoBehaviour
         foreach (SpacePortDefinition port in content.All<SpacePortDefinition>())
             if (!port.Retired && (port.services & SpacePortDefinition.PortServices.Buy) != 0 && Markets.SellsItem(port.Id, item))
                 yield return port;
+    }
+
+    private string SystemIdOf(string portId)
+    {
+        return content.TryGet(portId, out SpacePortDefinition port) && port.system != null ? port.system.Id : "";
+    }
+
+    /// <summary>The price factor a met goal's perk gives at this port (1 = none).</summary>
+    public float PerkFactor(SpacePortDefinition port, GoalPerk kind) =>
+        port != null && port.system != null ? Goals.PerkFactor(port.system.Id, kind) : 1f;
+
+    /// <summary>"20% off fuel" for the perk running in this system, or "".</summary>
+    public string PerkLabel(SolarSystemDefinition system)
+    {
+        GoalTemplateDefinition template = Goals.Template(system != null ? Goals.PerkGoalIn(system.Id) : null);
+        return GoalService.PerkLabel(template, GoalItemsName(template));
+    }
+
+    /// <summary>"20% off fuel · 1h 12m left" for the perk running in this system, or "".</summary>
+    public string PerkLine(SolarSystemDefinition system)
+    {
+        string label = PerkLabel(system);
+        return label.Length > 0 ? $"{label} · {GoalService.FormatTime(Goals.PerkSecondsLeft(Goals.PerkGoalIn(system.Id)))} left" : "";
+    }
+
+    /// <summary>The goal's item kinds by name ("Refinable", "Food and Drink and Tech").</summary>
+    public string GoalItemsName(GoalTemplateDefinition template)
+    {
+        if (template == null)
+            return "";
+        var names = new List<string>();
+        foreach (string categoryId in template.acceptedCategoryIds)
+        {
+            names.Add(content.TryGet(categoryId, out ItemCategoryDefinition category) && !string.IsNullOrWhiteSpace(category.displayName)
+                ? category.displayName : categoryId);
+        }
+        foreach (CollectibleItem item in template.acceptedItems)
+            if (item != null && !template.acceptedCategoryIds.Contains(item.CategoryId))
+                names.Add(string.IsNullOrWhiteSpace(item.itemName) ? item.name : item.itemName);
+        return names.Count > 0 ? string.Join(" and ", names) : "goal items";
     }
 
     /// <summary>While a goal runs, its drop-off ports pay more for the goal's items, so NPC traders bring some.</summary>
@@ -362,7 +418,7 @@ public class GameSession : MonoBehaviour
         GoalState goal = port != null ? Goals.GoalAt(port.Id) : null;
         GoalTemplateDefinition template = Goals.Template(goal);
         CollectibleItem definition = item != null ? item.Resolve(content) : null;
-        if (template == null || GoalService.Check(template, goal, item, definition, false) != GoalRefusal.None)
+        if (template == null || GoalService.Check(template, goal, item, definition, false, Items.ValueMultiplier(item)) != GoalRefusal.None)
             return -1;
         int points = GoalService.Points(template, item, definition, Items.ValueMultiplier(item));
         int portPrice = Markets.SellsItem(port.Id, definition) ? Markets.QuoteSale(port.Id, item) : 0;
@@ -439,7 +495,8 @@ public class GameSession : MonoBehaviour
         GoalTemplateDefinition template = Goals.Template(goal);
         CollectibleItem definition = item.Resolve(content);
         DeliveryState delivery = Deliveries.Find(item.instanceId);
-        quote.refusal = GoalService.Check(template, goal, item, definition, delivery != null && delivery.status == DeliveryStatus.Carrying);
+        quote.refusal = GoalService.Check(template, goal, item, definition, delivery != null && delivery.status == DeliveryStatus.Carrying,
+            Items.ValueMultiplier(item));
         if (quote.refusal != GoalRefusal.None)
             return quote;
         quote.points = GoalService.Points(template, item, definition, Items.ValueMultiplier(item));

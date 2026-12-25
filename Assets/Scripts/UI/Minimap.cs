@@ -52,6 +52,7 @@ public class Minimap : MonoBehaviour
     private float pressedAt = -1f, nextRefresh;
     private bool held, started;
     private string systemTitle = "";
+    private string perk = "";
 
     public Zoom CurrentZoom => zoom;
     /// <summary>The big map is open (the HUD shows the minimap even in Hidden mode).</summary>
@@ -93,9 +94,11 @@ public class Minimap : MonoBehaviour
         {
             nextRefresh = Time.unscaledTime + refreshSeconds;
             string title = minimap.SystemTitle(ship);
-            if (title != systemTitle)
+            string perkNow = minimap.PerkLabel(ship);
+            if (title != systemTitle || perkNow != perk)
             {
                 systemTitle = title;
+                perk = perkNow;
                 ApplySize();
             }
             Refresh();
@@ -138,7 +141,8 @@ public class Minimap : MonoBehaviour
     {
         frame.sizeDelta = held ? bigSize : smallSize;
         string mode = held ? "System map" : zoom == Zoom.Local ? "Local" : "System";
-        zoomLabel.text = string.IsNullOrEmpty(systemTitle) ? mode : $"<b>{systemTitle}</b>\n<size=80%><alpha=#B0>{mode}</size>";
+        string second = string.IsNullOrEmpty(perk) ? $"<alpha=#B0>{mode}" : $"<alpha=#B0>{mode} · <color=#7fe3c4>Perk: {perk}</color>";
+        zoomLabel.text = string.IsNullOrEmpty(systemTitle) ? mode : $"<b>{systemTitle}</b>\n<size=80%>{second}</size>";
     }
 
     private bool ShowingSystem => held || zoom == Zoom.System;

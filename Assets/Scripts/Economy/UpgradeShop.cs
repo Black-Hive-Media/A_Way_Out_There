@@ -27,8 +27,10 @@ public struct UpgradeOffer
     public int tradeIn;
     /// <summary>The part it replaces, or null.</summary>
     public UpgradeDefinition replaces;
+    /// <summary>What the part costs here: its list cost, less any perk discount.</summary>
+    public int price;
 
-    public int Cost => upgrade != null ? upgrade.cost : 0;
+    public int Cost => price;
     /// <summary>What the crew pays: cost − trade-in (negative = the crew is paid).</summary>
     public int NetPrice => Cost - tradeIn;
 }
@@ -83,7 +85,8 @@ public static class UpgradeShop
         return part != null && record != null ? part.TradeInValue(record.tradeInBasis, record.condition, multiplier) : 0;
     }
 
-    public static UpgradeOffer Quote(UpgradeDefinition upgrade, SpacePortDefinition port, InstalledLookup installed)
+    /// <param name="priceFactor">Scales the list cost (a goal perk's discount; 1 = list price).</param>
+    public static UpgradeOffer Quote(UpgradeDefinition upgrade, SpacePortDefinition port, InstalledLookup installed, float priceFactor = 1f)
     {
         var offer = new UpgradeOffer { upgrade = upgrade };
         if (upgrade == null)
@@ -91,6 +94,7 @@ public static class UpgradeShop
             offer.state = UpgradeOfferState.NotSoldHere;
             return offer;
         }
+        offer.price = Mathf.Max(0, Mathf.RoundToInt(upgrade.cost * Mathf.Max(0f, priceFactor)));
 
         var (current, _) = installed(upgrade.slot);
         offer.replaces = current;
@@ -113,7 +117,8 @@ public static class UpgradeShop
     /// The Upgrades list for a port: per slot, the installed part, then every higher tier this port
     /// sells (available or waiting on a prerequisite) or that another port type sells. Sorted by slot, then tier.
     /// </summary>
-    public static List<UpgradeOffer> Offers(IEnumerable<UpgradeDefinition> all, SpacePortDefinition port, InstalledLookup installed)
+    public static List<UpgradeOffer> Offers(IEnumerable<UpgradeDefinition> all, SpacePortDefinition port, InstalledLookup installed,
+        float priceFactor = 1f)
     {
         var offers = new List<UpgradeOffer>();
         var installedShown = new HashSet<UpgradeSlot>();
@@ -121,7 +126,7 @@ public static class UpgradeShop
         {
             if (upgrade == null)
                 continue;
-            UpgradeOffer offer = Quote(upgrade, port, installed);
+            UpgradeOffer offer = Quote(upgrade, port, installed, priceFactor);
             switch (offer.state)
             {
                 case UpgradeOfferState.Installed:
@@ -235,12 +240,12 @@ public static class UpgradeShop
     /// crew pays cost − refund, and both are written to the service log.
     /// </summary>
     public static UpgradePurchaseResult Purchase(Ship ship, UpgradeDefinition upgrade, SpacePortDefinition port,
-        List<ServiceLogRow> serviceLog, double now)
+        List<ServiceLogRow> serviceLog, double now, float priceFactor = 1f)
     {
         if (ship == null || upgrade == null)
             return UpgradePurchaseResult.Invalid;
 
-        UpgradeOffer offer = Quote(upgrade, port, LookupFor(ship));
+        UpgradeOffer offer = Quote(upgrade, port, LookupFor(ship), priceFactor);
         switch (offer.state)
         {
             case UpgradeOfferState.Installed: return UpgradePurchaseResult.AlreadyInstalled;
@@ -257,7 +262,7 @@ public static class UpgradeShop
             ship.AddCredits(-net);
 
         string portId = port != null ? port.Id : "";
-        InstalledUpgrade old = ship.InstallUpgrade(upgrade, PartSource.Bought, upgrade.cost);
+        InstalledUpgrade old = ship.InstallUpgrade(upgrade, PartSource.Bought, offer.Cost);
         if (serviceLog != null)
         {
             if (old != null)
@@ -268,11 +273,11 @@ public static class UpgradeShop
                 });
             serviceLog.Add(new ServiceLogRow
             {
-                shipId = ship.Id, eventType = ServiceEvent.Purchase, upgradeId = upgrade.Id, credits = upgrade.cost,
+                shipId = ship.Id, eventType = ServiceEvent.Purchase, upgradeId = upgrade.Id, credits = offer.Cost,
                 conditionBefore = 1f, conditionAfter = 1f, portId = portId, simTime = now,
             });
         }
-        Debug.Log($"[Upgrades] {ship.Id} bought {upgrade.Id} at {portId} for {upgrade.cost} CR" +
+        Debug.Log($"[Upgrades] {ship.Id} bought {upgrade.Id} at {portId} for {offer.Cost} CR" +
                   (old != null ? $", trading in {old.upgradeId} for {offer.tradeIn} CR" : "") + $" (paid {net} CR).");
         return UpgradePurchaseResult.Installed;
     }

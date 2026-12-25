@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 865e3939951f91e4cb3de6a542a3bee6, type: 3}
+  m_Name: goal_food_shortage
+  m_EditorClassIdentifier: Assembly-CSharp::GoalTemplateDefinition
+  id: goal_food_shortage
+  theme: food
+  title: Food shortage
+  storyIntro: An asteroid bumped Luna's farm domes in {system}, and the pantry is running low! Bring food and drink to {port}.
+  storyMilestones:
+  - The first crates are in. Luna is all smiles!
+  - Halfway there! The kitchen smells wonderful.
+  - The shelves are nearly full. Just a little more!
+  storySuccess: The pantry is full and the farm domes are fixed. Luna says thank you, everyone!
+  storyExpired: Luna's farm pulled through, just barely. Every crate helped!
+  acceptedItems: []
+  acceptedCategoryIds:
+  - cat_food_drink
+  twist: 0
+  minCondition: 0.8
+  dropoffPorts:
+  - {fileID: 11400000, guid: 46f87ceb9502b084e83f03bf28b0342e, type: 2}
+  targetPointsLocal: 24
+  durationHoursMin: 2
+  durationHoursMax: 4
+  contributionPremium: 1.25
+  baseBonus: 200
+  perPointBonus: 20
+  bonusCap: 1500
+  npcContributionCap: 0.2
+  perk: 2
+  perkAmount: 0.2

@@ -184,6 +184,17 @@ public class UpgradeTests
     }
 
     [Test]
+    public void UpgradeDiscountPerk_LowersThePrice_AndTheTradeInBasis()
+    {
+        Ship ship = MakeShip(100);
+        Assert.AreEqual(90, UpgradeShop.Quote(laser2, port, UpgradeShop.LookupFor(ship), 0.9f).Cost);
+
+        Assert.AreEqual(UpgradePurchaseResult.Installed, UpgradeShop.Purchase(ship, laser2, port, null, 0, 0.9f));
+        Assert.AreEqual(100 - (90 - 24), ship.Credits);
+        Assert.AreEqual(90, ship.GetInstalledRecord(UpgradeSlot.MiningLaser).tradeInBasis, "trade-in follows what was paid");
+    }
+
+    [Test]
     public void Offers_NothingWithoutUpgradeService()
     {
         Ship ship = MakeShip(0);

@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 099bc6f437dfb14429a1bd54d2b3866c, type: 3}
+  m_Name: SpoiledFood
+  m_EditorClassIdentifier: Assembly-CSharp::SpoiledGoods
+  id: itm_spoiled_food
+  movementStyle: 2
+  driftSpeed: 0.5
+  rotationSpeed: 5
+  jitterIntensity: 0.5
+  itemName: Spoiled Food
+  description: Past its best. A refinery will still compost it.
+  visualPrefab: {fileID: 7963463850076906481, guid: 448a1db7f36797d4eacfc6801e5f1891, type: 3}
+  foundInSystem: {fileID: 11400000, guid: 7efa200f816dd334d8c3fd6d76b80af2, type: 2}
+  baseValue: 8
+  targetSpacePort: {fileID: 0}
+  minPrice: 0
+  maxPrice: 0
+  maxPriceStep: 0
+  perishSeconds: 0
+  perishedItem: {fileID: 0}
+  cargoUnitsRequired: 1
+  prefabForHud: {fileID: 9066168658963401772, guid: 4a784662a2599ca458900a4b934b262d, type: 3}
+  worldSprite: {fileID: 21300000, guid: 63fe985a05a4aeb44909db87a47fcda2, type: 3}
+  icon: {fileID: 21300000, guid: ee615ce2885901a489a2e99b302e4c94, type: 3}

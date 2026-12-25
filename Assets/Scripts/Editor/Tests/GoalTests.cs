@@ -311,6 +311,62 @@ public class GoalTests
     }
 
     [Test]
+    public void MetGoalGivesItsSystemAPerk_ForTwoHours()
+    {
+        goals.Update();
+        GoalState goal = goals.Showing()[0];
+        GoalTemplateDefinition t = goals.Template(goal);
+        t.perk = GoalPerk.RepairDiscount;
+        t.perkAmount = 0.1f;
+        string otherSystem = goal.systemId == sol.Id ? blue.Id : sol.Id;
+
+        Assert.AreEqual(1f, goals.PerkFactor(goal.systemId, GoalPerk.RepairDiscount), "no perk while it's still running");
+        goals.Contribute(goal, "ship_a", goal.targetPoints, 0);
+
+        Assert.AreEqual(0.9f, goals.PerkFactor(goal.systemId, GoalPerk.RepairDiscount), 1e-5);
+        Assert.AreEqual(1f, goals.PerkFactor(goal.systemId, GoalPerk.FuelDiscount), "only its own kind of perk");
+        Assert.AreEqual(1f, goals.PerkFactor(otherSystem, GoalPerk.RepairDiscount), "only in its own system");
+        StringAssert.Contains("10% off repairs for the next 2 hours", news.Last(n => n.kind == GoalNewsKind.Met).text);
+
+        device += 2 * Hour - 60;
+        goals.Update();
+        Assert.AreEqual(0.9f, goals.PerkFactor(goal.systemId, GoalPerk.RepairDiscount), 1e-5);
+        device += 120;
+        goals.Update();
+        Assert.AreEqual(1f, goals.PerkFactor(goal.systemId, GoalPerk.RepairDiscount), "the perk ends after two hours");
+    }
+
+    [Test]
+    public void SellBonusPerk_OnlyRaisesTheGoalsOwnItems()
+    {
+        goals.Update();
+        GoalState goal = goals.Showing()[0];
+        GoalTemplateDefinition t = goals.Template(goal);
+        t.perk = GoalPerk.SellBonus;
+        t.perkAmount = 0.1f;
+        goals.Contribute(goal, "ship_a", goal.targetPoints, 0);
+
+        CollectibleItem wanted = t.Accepts(ore) ? (CollectibleItem)ore : bandages;
+        CollectibleItem other = wanted == ore ? (CollectibleItem)bandages : ore;
+        Assert.AreEqual(1.1f, goals.PerkFactor(goal.systemId, GoalPerk.SellBonus, wanted), 1e-5);
+        Assert.AreEqual(1f, goals.PerkFactor(goal.systemId, GoalPerk.SellBonus, other));
+    }
+
+    [Test]
+    public void RareFinds_TakesOnlyRarerVariants_AndScoresByRarity()
+    {
+        GoalTemplateDefinition t = Template("goal_test_science", "science", GoalTwist.RareFinds, bluePort, ItemCategories.Refinable);
+        var g = new GoalState { systemId = blue.Id };
+        var plain = new ItemInstance { itemId = ore.Id, condition = 1f };
+
+        Assert.AreEqual(GoalRefusal.NotRare, GoalService.Check(t, g, plain, ore, false, 1f));
+        Assert.AreEqual(GoalRefusal.None, GoalService.Check(t, g, plain, ore, false, 1.5f));
+        Assert.AreEqual(3, GoalService.Points(t, plain, ore, 1.3f), "Pristine");
+        Assert.AreEqual(4, GoalService.Points(t, plain, ore, 1.4f), "Pure");
+        Assert.AreEqual(5, GoalService.Points(t, plain, ore, 1.5f), "Glittering");
+    }
+
+    [Test]
     public void ExpiredGoalPaysNoBonus()
     {
         goals.Update();

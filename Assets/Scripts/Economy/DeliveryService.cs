@@ -319,9 +319,11 @@ public class DeliveryService
 
     /// <summary>
     /// Lands the ship's passengers bound for this port: takes them off, pays base plus any bonus,
-    /// and marks each contract Delivered. Passengers bound elsewhere stay aboard.
+    /// and marks each contract Delivered. Passengers bound elsewhere stay aboard, unless
+    /// `endsHere` says their trip may end here too (a community goal moving people in).
     /// </summary>
-    public List<DeliveryResult> CompleteAt(Ship ship, SpacePortDefinition port, string systemId, double now)
+    public List<DeliveryResult> CompleteAt(Ship ship, SpacePortDefinition port, string systemId, double now,
+        Func<DeliveryState, bool> endsHere = null)
     {
         var results = new List<DeliveryResult>();
         if (ship == null || port == null)
@@ -330,7 +332,7 @@ public class DeliveryService
 
         foreach (DeliveryState s in Carrying(ship.Id))
         {
-            if (s.destinationPortId != port.Id)
+            if (s.destinationPortId != port.Id && (endsHere == null || !endsHere(s)))
                 continue;
             ItemInstance passenger = ship.RemoveCargo(s.instanceId);
             if (passenger == null)

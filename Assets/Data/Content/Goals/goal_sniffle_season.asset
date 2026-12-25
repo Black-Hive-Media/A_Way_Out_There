@@ -37,3 +37,5 @@ MonoBehaviour:
   perPointBonus: 20
   bonusCap: 1500
   npcContributionCap: 0.2
+  perk: 1
+  perkAmount: 0.1

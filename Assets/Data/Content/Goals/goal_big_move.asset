@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 865e3939951f91e4cb3de6a542a3bee6, type: 3}
+  m_Name: goal_big_move
+  m_EditorClassIdentifier: Assembly-CSharp::GoalTemplateDefinition
+  id: goal_big_move
+  theme: move
+  title: The big move
+  storyIntro: A colony is moving to {system}, people, pets and all! Fly passengers to {port} and they'll happily make it their new home.
+  storyMilestones:
+  - The first families have moved in. Welcome!
+  - Half the colony has arrived. The new street is busy!
+  - Nearly everyone's here. Just a few more to go!
+  storySuccess: The whole colony has moved in to {system}. They're throwing a housewarming party!
+  storyExpired: Most of the colony made it to {system}. The rest will catch the next shuttle!
+  acceptedItems: []
+  acceptedCategoryIds:
+  - cat_living_cargo
+  twist: 6
+  minCondition: 0.8
+  dropoffPorts:
+  - {fileID: 11400000, guid: a913fafd3506cdd4da590c522240dc55, type: 2}
+  targetPointsLocal: 8
+  durationHoursMin: 2
+  durationHoursMax: 4
+  contributionPremium: 1.25
+  baseBonus: 200
+  perPointBonus: 20
+  bonusCap: 1500
+  npcContributionCap: 0.2
+  perk: 3
+  perkAmount: 0.1
