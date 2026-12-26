@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6aff36d1dd19ad24bba372b73ffa3043, type: 3}
+  m_Name: dlv_found_outlaw_any
+  m_EditorClassIdentifier: Assembly-CSharp::DeliveryDefinition
+  id: dlv_found_outlaw_any
+  item: {fileID: 11400000, guid: 337aa29d292af634dba741b4b7fadcdb, type: 2}
+  originSystem: {fileID: 0}
+  source: 0
+  destinationPort: {fileID: 11400000, guid: bb909d8ced0ec034282b13c669d5d200, type: 2}
+  anyPortOfType: 0
+  destinationPortType: 0
+  baseReward: 250
+  bonusReward: 125
+  bonusWindowSeconds: 420
+  passengerName: 
+  dialogKey: psg_outlaw

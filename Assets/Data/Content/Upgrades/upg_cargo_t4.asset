@@ -17,7 +17,7 @@ MonoBehaviour:
   description: A deep hold for serious haulers.
   slot: 0
   tier: 4
-  cost: 400
+  cost: 12500
   forSale: 1
   prerequisite: {fileID: 11400000, guid: ce1a04bae57370d459ea3f539c8618f5, type: 2}
   soldInIndustries: []

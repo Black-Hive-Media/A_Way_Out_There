@@ -17,7 +17,7 @@ MonoBehaviour:
   description: The finest cutter money can buy. Steady as a rock.
   slot: 1
   tier: 5
-  cost: 500
+  cost: 17500
   forSale: 1
   prerequisite: {fileID: 11400000, guid: f222c339b6b7cd74aa95ff3625a4de9b, type: 2}
   soldInIndustries: []

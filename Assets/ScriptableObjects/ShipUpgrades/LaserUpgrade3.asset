@@ -17,9 +17,11 @@ MonoBehaviour:
   description: Heavy-duty beam for large rocks.
   slot: 1
   tier: 4
-  cost: 350
+  cost: 7500
+  forSale: 1
   prerequisite: {fileID: 11400000, guid: 742c0db03e6a2a847b0ca7be2f7644d0, type: 2}
   soldInIndustries: []
+  soldAtPortTypes: 
   tradeInRate: 0.6
   damageResistance: 0
   performanceFloor: 0.85
@@ -32,6 +34,3 @@ MonoBehaviour:
     value: 0.2
   - key: max_asteroid_size
     value: 3
-  type: 1
-  upgradeData: {fileID: 11400000, guid: 7beb491272f7b54408fd38ac9408829f, type: 2}
-  numericValue: 0
