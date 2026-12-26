@@ -571,19 +571,43 @@ public class GameSession : MonoBehaviour
         return quote;
     }
 
+    // ---------------------------------------------------------------- Codex
+
+    /// <summary>
+    /// A first find for this universe: the finding crew's Ship AI cheers and they get the Codex bonus;
+    /// every other crew hears who found it on open comms.
+    /// </summary>
+    private void OnFirstFind(string finderId, ItemInstance item)
+    {
+        string name = Items != null ? Items.NameOf(item) : item.itemId;
+        int bonus = Markets != null ? Markets.Settings.codexFirstFindBonus : 0;
+        Ship finder = null;
+        foreach (Ship ship in ships)
+            if (ship != null && ship.Id == finderId)
+                finder = ship;
+        if (finder != null && bonus > 0)
+            finder.AddCredits(bonus);
+        finder?.Say(DialogTriggers.CodexFirstFind, ("item", name), ("credits", bonus.ToString("N0")));
+        string who = finder != null ? finder.DisplayName : "A crew";
+        foreach (Ship ship in ships)
+            if (ship != null && ship != finder && ship.isActiveAndEnabled)
+                ship.Post("Codex", $"{who} found the very first {name}! It's in the Codex now.", DialogChannel.OpenComms);
+    }
+
     // ---------------------------------------------------------------- Ledger
 
     /// <summary>
-    /// Writes a ledger row stamped with the current sim time. An item collected or mined from space
-    /// also goes in the Codex if it's the first of its item and variant.
+    /// Writes a ledger row stamped with the current sim time. An item collected or mined from space,
+    /// or one that went off aboard, also goes in the Codex if it's the first of its item and variant.
     /// </summary>
     public LedgerRow Record(LedgerEvent eventType, ItemInstance item, string fromShipId = "", string toShipId = "", string portId = "", int price = 0, string npcId = "")
     {
-        if (eventType == LedgerEvent.Collected || eventType == LedgerEvent.Mined)
+        if (eventType == LedgerEvent.Collected || eventType == LedgerEvent.Mined || eventType == LedgerEvent.Perished)
         {
-            CodexEntry first = Codex.NoteFind(universe.codex, item, toShipId, universe.clock.Now);
+            string finderId = eventType == LedgerEvent.Perished ? fromShipId : toShipId;
+            CodexEntry first = Codex.NoteFind(universe.codex, item, finderId, universe.clock.Now);
             if (first != null)
-                Debug.Log($"[Codex] First find: {(Items != null ? Items.NameOf(item) : item.itemId)} by {toShipId}.");
+                OnFirstFind(finderId, item);
         }
         LedgerRow row = universe.ledger.Record(eventType, item != null ? item.instanceId : "", item != null ? item.itemId : "", universe.clock.Now, fromShipId, toShipId, portId, price);
         row.npcId = npcId ?? "";

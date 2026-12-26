@@ -74,6 +74,10 @@ public class EconomySettings : ContentDefinition
     [Min(0)] public float goalShowcaseMinutes = 10f;
     [Tooltip("A met goal's system perk (cheaper repairs, fuel...) lasts this many real hours.")]
     [Min(0)] public float goalPerkHours = 2f;
+
+    [Header("Codex")]
+    [Tooltip("Credits a crew gets for the first find of an item or variant in the universe.")]
+    [Min(0)] public int codexFirstFindBonus = 25;
     [Tooltip("While a goal runs, its drop-off ports pay this many times the price for the goal's items, so NPC traders bring some.")]
     [Min(1)] public float goalDemandMultiplier = 1.5f;
 
