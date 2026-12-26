@@ -248,7 +248,13 @@ public class DeliveryService
         if (existing != null)
         {
             if (existing.status == DeliveryStatus.Carrying)
+            {
                 existing.shipId = ship.Id;
+                // Saves from before the found-anywhere rows booked passengers to a retired port.
+                SpacePortDefinition booked = Port(existing.destinationPortId);
+                if (booked != null && booked.Retired)
+                    existing.destinationPortId = booked.retiredInto.Id;
+            }
             return existing;
         }
 

@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 public class AsteroidSpawner : MonoBehaviour
@@ -12,6 +13,7 @@ public class AsteroidSpawner : MonoBehaviour
     [SerializeField, Required] private GameSession session;
     public GameObject[] asteroidPrefabs;
     public float spawnRadius = 50f;
+    [Tooltip("Old: never used. The cap is Max Per System now.")]
     public int maxAsteroids = 10;
 
     [Header("Spawn Controls")]
@@ -21,7 +23,16 @@ public class AsteroidSpawner : MonoBehaviour
     public float itemSpacingRadius = 15f; // "Poisson" spacing
     public LayerMask layersToIgnore;
 
-    private List<GameObject> activeAsteroids = new List<GameObject>();
+    [Header("Per-system cap (upgrade balance)")]
+    [Tooltip("Most asteroids one system holds at once. A system fills up to this the first time a crew flies there.")]
+    [Min(0)] public int maxPerSystem = 6;
+    [Tooltip("Once a system has filled, one new asteroid comes this often while it's below the cap.")]
+    [Min(1)] public float refillSeconds = 15f;
+
+    private const float CheckSeconds = 0.5f;
+    private readonly List<GameObject> active = new List<GameObject>();
+    private SpawnBudget budget;
+    private float nextCheck;
 
     [Header("Safe Zone Settings")]
     [Tooltip("Old (before step 16b): the one system's edge. Each system's own edge (Galaxy) is used now; remove once 16b is confirmed.")]
@@ -36,13 +47,24 @@ public class AsteroidSpawner : MonoBehaviour
     }
     void Update()
     {
-        // Every ship that's showing (step 11a) gets spawns around it once it's this far from the spawner.
+        if (Time.time < nextCheck)
+            return;
+        nextCheck = Time.time + CheckSeconds;
+        active.RemoveAll(o => o == null || !o.activeInHierarchy);
+        budget ??= new SpawnBudget(maxPerSystem, refillSeconds);
+
+        // Every ship that's showing (step 11a) gets asteroids around it in its own system, up to the
+        // system's cap; crews in one system share them (upgrade balance step).
         foreach (Ship crew in session.Ships)
         {
             if (crew == null || !crew.isActiveAndEnabled)
                 continue;
-            if (Vector2.Distance(crew.transform.position, transform.position) >= distanceBetweenSpawnChecks)
-                TrySpawnItem(crew.transform.position);
+            if (Vector2.Distance(crew.transform.position, transform.position) < distanceBetweenSpawnChecks)
+                continue;
+            string systemId = session.SystemIdAt(crew.transform.position);
+            int count = active.Count(o => session.SystemIdAt(o.transform.position) == systemId);
+            if (budget.MaySpawn(systemId, count, Time.time) && TrySpawnItem(crew.transform.position, systemId))
+                budget.Spawned(systemId, Time.time);
         }
     }
     /*IEnumerator MaintainPopulation()
@@ -72,7 +94,7 @@ public class AsteroidSpawner : MonoBehaviour
 
         activeAsteroids.Add(asteroid);
     }*/
-    void TrySpawnItem(Vector2 around)
+    bool TrySpawnItem(Vector2 around, string systemId)
     {
         Vector2 spawnPos = Vector2.zero;
         bool isValid = false;
@@ -89,7 +111,7 @@ public class AsteroidSpawner : MonoBehaviour
              
             // 2. CHECK: Is this specific point inside the map's collider?
             // Note: For CompositeColliders, set "Geometry Type" to "Polygons" for this to work.
-            if (session.Galaxy.Inside(spawnPos))
+            if (session.Galaxy.Inside(spawnPos) && session.SystemIdAt(spawnPos) == systemId)
             {
                 // 3. SECOND CHECK: Is it clear of other asteroids/items?
                 if (!Physics2D.OverlapCircle(spawnPos, itemSpacingRadius, ~layersToIgnore))
@@ -106,12 +128,9 @@ public class AsteroidSpawner : MonoBehaviour
 
             asteroid.transform.position = spawnPos;
 
-            activeAsteroids.Add(asteroid);
+            active.Add(asteroid);
         }
-        else
-        {
-            // AI Snark: "Sector density too high. Deployment failed."
-        }
+        return isValid;
     }
 
     private void OnDrawGizmosSelected()

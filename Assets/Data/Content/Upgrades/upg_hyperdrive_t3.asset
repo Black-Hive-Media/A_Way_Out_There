@@ -17,7 +17,7 @@ MonoBehaviour:
   description: Big hops across the whole galaxy.
   slot: 4
   tier: 3
-  cost: 800
+  cost: 17500
   forSale: 1
   prerequisite: {fileID: 11400000, guid: c7954ed0e83f4594494cbebf6d98256c, type: 2}
   soldInIndustries: []

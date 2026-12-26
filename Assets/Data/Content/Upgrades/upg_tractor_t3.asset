@@ -17,7 +17,7 @@ MonoBehaviour:
   description: A strong pull that barely gets warm.
   slot: 2
   tier: 3
-  cost: 300
+  cost: 7000
   forSale: 1
   prerequisite: {fileID: 11400000, guid: b00b45bf089ff3840a2ab62722c43644, type: 2}
   soldInIndustries: []

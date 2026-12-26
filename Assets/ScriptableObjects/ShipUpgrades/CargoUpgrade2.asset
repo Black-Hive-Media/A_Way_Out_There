@@ -17,15 +17,14 @@ MonoBehaviour:
   description: A roomier hold with sturdier racks.
   slot: 0
   tier: 3
-  cost: 150
+  cost: 3500
+  forSale: 1
   prerequisite: {fileID: 11400000, guid: 7aada177dbeab1e4583557132a8e22ee, type: 2}
   soldInIndustries: []
+  soldAtPortTypes: 
   tradeInRate: 0.6
   damageResistance: 0
   performanceFloor: 1
   stats:
   - key: cargo_units
     value: 5
-  type: 0
-  upgradeData: {fileID: 0}
-  numericValue: 5

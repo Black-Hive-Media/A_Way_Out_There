@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Pool;
 
@@ -24,22 +25,44 @@ public class CollectibleItemSpawner : MonoBehaviour
     public Collider2D mapBoundary;
     public int maxSpawnAttempts = 10; // Failsafe to prevent infinite loops
 
+    [Header("Per-system cap (upgrade balance)")]
+    [Tooltip("Most floating items one system holds at once. A system fills up to this the first time a crew flies there.")]
+    [Min(0)] public int maxPerSystem = 10;
+    [Tooltip("Once a system has filled, one new item comes this often while it's below the cap.")]
+    [Min(1)] public float refillSeconds = 15f;
+
+    private const float CheckSeconds = 0.5f;
+    private readonly List<GameObject> active = new List<GameObject>();
+    private SpawnBudget budget;
+    private float nextCheck;
+
 
     private void Awake() => Wiring.Check(this);
 
     void Update()
     {
-        // Every ship that's showing (step 11a) gets spawns around it once it's this far from the spawner.
+        if (Time.time < nextCheck)
+            return;
+        nextCheck = Time.time + CheckSeconds;
+        active.RemoveAll(o => o == null || !o.activeInHierarchy);
+        budget ??= new SpawnBudget(maxPerSystem, refillSeconds);
+
+        // Every ship that's showing (step 11a) gets floating items around it in its own system, up to the
+        // system's cap; crews in one system share them (upgrade balance step).
         foreach (Ship crew in session.Ships)
         {
             if (crew == null || !crew.isActiveAndEnabled)
                 continue;
-            if (Vector2.Distance(crew.transform.position, transform.position) >= distanceBetweenSpawnChecks)
-                TrySpawnItem(crew.transform.position);
+            if (Vector2.Distance(crew.transform.position, transform.position) < distanceBetweenSpawnChecks)
+                continue;
+            string systemId = session.SystemIdAt(crew.transform.position);
+            int count = active.Count(o => session.SystemIdAt(o.transform.position) == systemId);
+            if (budget.MaySpawn(systemId, count, Time.time) && TrySpawnItem(crew.transform.position, systemId))
+                budget.Spawned(systemId, Time.time);
         }
     }
 
-    void TrySpawnItem(Vector2 around)
+    bool TrySpawnItem(Vector2 around, string systemId)
     {
         Vector2 spawnPos = Vector2.zero;
         bool isValid = false;
@@ -56,7 +79,7 @@ public class CollectibleItemSpawner : MonoBehaviour
 
             // 2. CHECK: Is this specific point inside the map's collider?
             // Note: For CompositeColliders, set "Geometry Type" to "Polygons" for this to work.
-            if (session.Galaxy.Inside(spawnPos))
+            if (session.Galaxy.Inside(spawnPos) && session.SystemIdAt(spawnPos) == systemId)
             {
                 // 3. SECOND CHECK: Is it clear of other asteroids/items?
                 if (!Physics2D.OverlapCircle(spawnPos, itemSpacingRadius, ~layersToIgnore))
@@ -67,19 +90,18 @@ public class CollectibleItemSpawner : MonoBehaviour
         }
 
         // 4. Success? Spawn it.
-        if (isValid)
+        if (!isValid)
+            return false;
+        CollectibleItem selectedData = session.Items.PickSpawn(systemId, ItemSpawnDefinition.Source.DebrisField, 1);
+        if (selectedData == null)
         {
-            string systemId = session.SystemIdAt(spawnPos);
-            CollectibleItem selectedData = session.Items.PickSpawn(systemId, ItemSpawnDefinition.Source.DebrisField, 1);
-            if (selectedData == null)
-            {
-                Debug.LogWarning($"[Spawns] No item_spawns.csv row for DebrisField in {systemId}; nothing spawned.", this);
-                return;
-            }
-            SpawnItemWorldObject(selectedData, session.Items.PickVariant(selectedData), spawnPos);
+            Debug.LogWarning($"[Spawns] No item_spawns.csv row for DebrisField in {systemId}; nothing spawned.", this);
+            return false;
         }
+        active.Add(SpawnItemWorldObject(selectedData, session.Items.PickVariant(selectedData), spawnPos));
+        return true;
     }
-    void SpawnItemWorldObject(CollectibleItem data, ItemVariantDefinition variant, Vector2 position)
+    GameObject SpawnItemWorldObject(CollectibleItem data, ItemVariantDefinition variant, Vector2 position)
     {
         // Use Object Pooling here for performance in 2026
         /* GameObject itemObj = pool.GetFromPool();
@@ -98,6 +120,7 @@ public class CollectibleItemSpawner : MonoBehaviour
         {
             display.Setup(data, itemObj, AcquisitionSource.Debris, variant);
         }
+        return itemObj;
     }
 }
 

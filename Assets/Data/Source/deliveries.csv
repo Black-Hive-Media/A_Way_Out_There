@@ -6,3 +6,6 @@ dlv_board_commuter,itm_person,,Board,,City,120,60,240,psg_person,Pip,Offered at 
 dlv_board_worker,itm_person,,Board,port_refinery,,140,70,240,psg_person,Mo,A shift worker heading to Sol's Refinery
 dlv_board_cat,itm_cat_in_pet_carrier,,Board,,Settlement,100,50,240,psg_cat,Biscuit,A cat going home to the Settlement (Green Meadow Station)
 dlv_board_settler,itm_person,,Board,port_red_forge,,180,90,300,psg_person,Rosa,A settler moving to Red Forge
+dlv_found_person_any,itm_person,,Found,port_green_meadow,,300,150,420,psg_person,,Found floating outside Sol; wants to get home to Green Meadow Station
+dlv_found_cat_any,itm_cat_in_pet_carrier,,Found,port_blue_harbor,,200,100,420,psg_cat,,Found floating outside Sol; a family at Blue Harbor misses this cat
+dlv_found_outlaw_any,itm_outlaw,,Found,port_star_beacon,,250,125,420,psg_outlaw,,Found floating outside Sol; Star Beacon would like a word
