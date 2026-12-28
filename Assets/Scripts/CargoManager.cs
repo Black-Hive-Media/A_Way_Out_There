@@ -31,6 +31,10 @@ public class CargoManager : MonoBehaviour
     /// <summary>HUD icon and slot for each cargo instance, by instanceId.</summary>
     private readonly Dictionary<string, HudIcon> iconsById = new Dictionary<string, HudIcon>();
 
+    private const float PickupLineDelay = 1f;
+    private readonly List<ItemInstance> pendingPickups = new List<ItemInstance>();
+    private float pickupLineAt;
+
     public Ship Ship => ship;
 
     private void Awake() => Wiring.Check(this);
@@ -73,11 +77,17 @@ public class CargoManager : MonoBehaviour
 
     private void OnCargoAdded(ItemInstance item)
     {
-        ship.Say(DialogTriggers.GenericPickup);
+        // Reeled in or mined (passengers have their own lines): named a moment later, so a rock's drops come as one line.
+        if ((item.source == AcquisitionSource.Debris || item.source == AcquisitionSource.Mined) && !(item.Definition is LivingCargo))
+        {
+            pendingPickups.Add(item);
+            pickupLineAt = Time.time + PickupLineDelay;
+        }
         UpdateFill();
 
         if (ship.IsCargoFull && !cargoFullImg.activeInHierarchy)
         {
+            SayPickups();
             cargoFullImg.SetActive(true);
             ship.Say(DialogTriggers.CargoBayFull);
         }
@@ -97,6 +107,29 @@ public class CargoManager : MonoBehaviour
                 Destroy(hud.icon);
             iconsById.Remove(item.instanceId);
         }
+    }
+
+    private void Update()
+    {
+        if (pendingPickups.Count > 0 && Time.time >= pickupLineAt)
+            SayPickups();
+    }
+
+    /// <summary>"Picked up 3 Gold." Refinery-bound finds get the ore line instead.</summary>
+    private void SayPickups()
+    {
+        if (pendingPickups.Count == 0)
+            return;
+        var names = new List<string>();
+        bool allOre = true;
+        foreach (ItemInstance item in pendingPickups)
+        {
+            names.Add(ship.Session != null && ship.Session.Items != null ? ship.Session.Items.NameOf(item) : item.itemId);
+            SpacePortDefinition goesTo = item.Definition != null ? item.Definition.targetSpacePort : null;
+            allOre &= goesTo != null && goesTo.portType == SpacePortDefinition.PortType.Refinery;
+        }
+        pendingPickups.Clear();
+        ship.Say(allOre ? DialogTriggers.PickedUpDirt : DialogTriggers.GenericPickup, ("item", PickupNames.Describe(names)));
     }
 
     private void OnCargoRejected(ItemInstance item)
