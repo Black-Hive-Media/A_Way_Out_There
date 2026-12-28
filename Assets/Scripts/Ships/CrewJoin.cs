@@ -39,7 +39,8 @@ public class CrewJoin : MonoBehaviour
 
     private void OnButton(InputControl control)
     {
-        if (!IsJoinButton(control) || prompt.IsOpen || IsInUse(control.device))
+        // Time stands still while the pause menu is open; joining waits until it closes.
+        if (!IsJoinButton(control) || prompt.IsOpen || IsInUse(control.device) || Time.timeScale == 0f)
             return;
         List<SeatChoice> options = Options();
         if (options.Count == 1)

@@ -83,13 +83,11 @@ public class ItemWorldDisplay : MonoBehaviour
         gameObject.name = $"Item_{data.itemName}";
     }
 
-    /// <summary>The ship AI's line for picking this item up, or null for none.</summary>
+    /// <summary>The ship AI's extra line for picking this item up, or null. Every other find is named by CargoManager.</summary>
     public string PickupLine()
     {
         if (itemData is LivingCargo cargo && cargo.isHostile)
             return DialogTriggers.PickedUpOutlaw;
-        if (itemData != null && itemData.targetSpacePort != null && itemData.targetSpacePort.portType == SpacePortDefinition.PortType.Refinery)
-            return DialogTriggers.PickedUpDirt;
         return null;
     }
     void FixedUpdate()
